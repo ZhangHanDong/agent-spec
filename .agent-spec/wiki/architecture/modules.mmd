@@ -4,6 +4,14 @@ graph TD
   atlas_eval["atlas_eval"]
   atlas_query_service["atlas_query_service"]
   main["main"]
+  milestone__ael["milestone::ael"]
+  milestone__bindings["milestone::bindings"]
+  milestone__evidence["milestone::evidence"]
+  milestone__graph["milestone::graph"]
+  milestone__main["milestone::main"]
+  milestone__present["milestone::present"]
+  milestone__runner["milestone::runner"]
+  milestone__spec["milestone::spec"]
   spec_archive["spec_archive"]
   spec_core["spec_core"]
   spec_core__ast["spec_core::ast"]
@@ -79,6 +87,7 @@ graph TD
   spec_wiki__model["spec_wiki::model"]
   spec_wiki__project_map["spec_wiki::project_map"]
   spec_wiki__sources["spec_wiki::sources"]
+  test_summary["test_summary"]
   vcs["vcs"]
   atlas_agent_eval --> atlas_eval
   main --> atlas_agent_eval
@@ -99,6 +108,7 @@ graph TD
   main --> spec_report
   main --> spec_verify
   main --> spec_wiki
+  main --> test_summary
   main --> vcs
   spec_core --> spec_core__ast
   spec_core --> spec_core__error
@@ -115,6 +125,7 @@ graph TD
   spec_gateway__lifecycle --> spec_report
   spec_gateway__lifecycle --> spec_verify
   spec_gateway__plan --> spec_core
+  spec_gateway__plan --> spec_verify
   spec_knowledge --> spec_knowledge__code_graph
   spec_knowledge --> spec_knowledge__compile_bundle
   spec_knowledge --> spec_knowledge__context
@@ -165,10 +176,13 @@ graph TD
   spec_knowledge__proposal --> spec_knowledge
   spec_knowledge__questions --> spec_core
   spec_knowledge__questions --> spec_knowledge
+  spec_knowledge__requirement --> spec_core
   spec_knowledge__requirement --> spec_knowledge
   spec_knowledge__requirement_graph --> spec_knowledge
   spec_knowledge__requirement_plan --> spec_knowledge
   spec_knowledge__sarif --> spec_core
+  spec_knowledge__scaffold --> spec_core
+  spec_knowledge__scaffold --> spec_knowledge
   spec_knowledge__status --> spec_core
   spec_knowledge__test_obligations --> spec_core
   spec_knowledge__test_obligations --> spec_knowledge
@@ -226,6 +240,7 @@ graph TD
   spec_verify__complexity --> spec_verify
   spec_verify__structural --> spec_core
   spec_verify__test_verifier --> spec_core
+  spec_verify__test_verifier --> test_summary
   spec_wiki --> spec_wiki__architecture
   spec_wiki --> spec_wiki__live
   spec_wiki --> spec_wiki__model

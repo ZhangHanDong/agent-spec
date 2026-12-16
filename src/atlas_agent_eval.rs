@@ -2437,7 +2437,7 @@ mod tests {
 
     #[test]
     fn test_agent_ab_opt_in_runners_require_explicit_commands() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = Path::new(env!("AGENT_SPEC_WORKSPACE"));
         for (script, variable, diagnostic) in [
             (
                 "scripts/atlas-eval/run-agent-ab-opt-in.sh",

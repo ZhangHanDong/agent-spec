@@ -4649,7 +4649,7 @@ The built-in Chinese docs lint always runs. Its initial project rules are:
 - `zh-no-replacement-char`: reject Unicode replacement characters that usually
   indicate encoding damage.
 - `zh-no-unresolved-placeholder`: reject unresolved placeholders such as
-  `TODO`, `TBD`, `待定`, `这里填写`, and lorem text outside template files.
+  `TODO`, `TBD`, `待定`, `这里填写`, and `lorem` text outside template files.
 ```
 
 Create `scripts/docs-lint.sh`:

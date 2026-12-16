@@ -680,7 +680,7 @@ mod tests {
     use std::fs;
 
     fn scip_fixture() -> PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/atlas/scip/index.json")
+        Path::new(env!("AGENT_SPEC_WORKSPACE")).join("fixtures/atlas/scip/index.json")
     }
 
     /// Temp tree: a tiny cargo crate (atlas source), a built graph, a

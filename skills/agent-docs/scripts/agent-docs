@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+# agent-docs managed command
+"""Create and check Markdown in an ordinary folder. Python 3.9+, standard library only."""
+
+import argparse
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+from urllib.parse import unquote
+
+# A small outline, not a frontmatter schema. Authors can edit every heading.
+OUTLINES = {
+    "tutorial": ("What you will build|Before you start|Steps|Check the result",
+                 "你将完成什么|准备工作|操作步骤|核对结果"),
+    "how-to": ("Goal|Prerequisites|Steps|Verify|Troubleshooting",
+               "目标|前置条件|操作步骤|验证结果|常见问题"),
+    "reference": ("Purpose|Inputs|Outputs|Errors|Example",
+                  "用途|输入|输出|错误|示例"),
+    "explanation": ("Question|How it works|Trade-offs|Limits",
+                    "要回答的问题|工作原理|取舍|适用范围"),
+    "internals": ("Entry point|Data flow|Invariants|Failure paths",
+                  "入口|数据流|不变量|失败路径"),
+    "adr": ("Context|Options|Decision|Consequences",
+            "背景|备选方案|决定|影响"),
+    "code-standard": ("Rule|Rationale|Example|Exceptions",
+                      "规则|理由|示例|例外"),
+    "landing": ("Start here|Common tasks|Further reading",
+                "从这里开始|常见任务|延伸阅读"),
+}
+EXCLUDED = {".git", ".hg", ".svn", "node_modules", "target", ".venv", "__pycache__"}
+EXTENSIONS = {".md", ".markdown"}
+PLACEHOLDER = re.compile(r"\b(?:TODO|TBD|lorem)\b|待定|这里填写", re.I)
+CODE = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+# Check straightforward inline file references offline. Lychee handles full syntax,
+# remote destinations, references and anchors when explicitly enabled.
+LINK = re.compile(r"(?<!\\)\]\(\s*(?:<([^>\n]+)>|([^\s<>()]+))(?:\s+[\"'][^)]*[\"'])?\s*\)")
+
+
+def new_page(args):
+    path = Path(args.path)
+    title = args.title.strip()
+    if path.suffix.lower() not in EXTENSIONS or not title or len(title.splitlines()) != 1:
+        raise ValueError("Use a Markdown path and a one-line title.")
+    zh = args.lang == "zh"
+    sections = OUTLINES[args.kind][zh].split("|")
+    body = "# " + title + "\n" + "".join(
+        "\n## " + section + "\n\n" + ("待定" if zh else "TODO") + "\n" for section in sections
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("x", encoding="utf-8") as out:
+        out.write(body)
+    print(path)
+
+
+def documents(paths):
+    if not paths:
+        paths = [p for p in ["README.md", "AGENTS.md", "docs", "book/src"] if Path(p).exists()]
+    files = set()
+    def visit(path):
+        if path.is_symlink():
+            raise ValueError(f"Expected a regular path, found a symlink: {path}")
+        if path.is_file() and path.suffix.lower() in EXTENSIONS:
+            files.add(path)
+        elif path.is_dir():
+            for child in path.iterdir():
+                if child.name in EXCLUDED or child.is_symlink():
+                    continue
+                if child.is_dir() or child.suffix.lower() in EXTENSIONS:
+                    visit(child)
+        else:
+            raise ValueError(f"Expected a Markdown file or directory: {path}")
+    for name in paths:
+        visit(Path(name))
+    if not files:
+        raise ValueError("No Markdown files found. Pass a Markdown file or directory.")
+    return sorted(files)
+
+
+def inspect(path):
+    fence = None
+    template = path.stem.endswith("-template")
+    with path.open(encoding="utf-8-sig") as source:
+        for number, line in enumerate(source, 1):
+            def finding(rule, message):
+                return {"path": str(path), "line": number, "rule": rule, "message": message}
+
+            if "\ufffd" in line:
+                yield finding("zh-no-replacement-char", "Check UTF-8 encoding")
+            if fence:
+                if re.fullmatch(r" {0,3}" + fence + r"[ \t]*", line.rstrip("\r\n")):
+                    fence = None
+                continue
+            start = FENCE.match(line)
+            if start:
+                fence = start[1][0] + "{" + str(len(start[1])) + ",}"
+                continue
+            prose = CODE.sub("", line)
+            if "\u3000" in prose:
+                yield finding("zh-no-fullwidth-space", "Replace the full-width space")
+            if not template and PLACEHOLDER.search(prose):
+                yield finding("zh-no-unresolved-placeholder", "Resolve the draft marker")
+            for match in LINK.finditer(prose):
+                link = match[1] or match[2]
+                if link.startswith(("#", "/", "?")) or re.match(r"[A-Za-z][\w+.-]*:", link):
+                    continue
+                target = unquote(re.split(r"[?#]", link, maxsplit=1)[0])
+                if not (path.parent / target).exists():
+                    yield finding("missing-local-link", target)
+
+
+def external(files, mode, advisory):
+    names = ("harper-cli", "harper")
+    harper = next((name for name in names if shutil.which(name)), names[0])
+    for name, flags in [(harper, ["lint"]), ("markdownlint-cli2", ["--no-globs"]), ("lychee", [])]:
+        row = {"tool": name}
+        if mode == "off":
+            row["state"] = "disabled"
+        elif not shutil.which(name):
+            row["state"] = "missing"
+        else:
+            # No shell. Literal paths protect spaces, leading dashes and Markdown glob characters.
+            prefix = ":" if name == "markdownlint-cli2" else ""
+            argv = [name, *flags, *(prefix + str(p.absolute()) for p in files)]
+            run = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                 text=True, errors="replace", check=False)
+            row.update(state="passed" if run.returncode == 0 else "failed",
+                       exit=run.returncode, output=run.stdout.rstrip())
+            if name == harper and advisory and run.returncode == 1:
+                row["state"] = "advisory"
+        yield row
+
+
+def check(args):
+    files = documents(args.paths)
+    findings = [item for path in files for item in inspect(path)]
+    tools = list(external(files, args.external, args.harper_advisory))
+    states = {row["state"] for row in tools}
+    code = 1 if findings or "failed" in states else 0
+    if args.external == "required" and "missing" in states:
+        code = 2
+    if args.json:
+        print(json.dumps(dict(files=len(files), findings=findings, tools=tools, exit=code),
+                         ensure_ascii=False))
+    else:
+        count = len(files)
+        issues = len(findings)
+        print(f"{count} Markdown file{'s' if count != 1 else ''} · "
+              f"{issues} local finding{'s' if issues != 1 else ''}")
+        for f in findings:
+            print("{path}:{line}  {rule}  {message}".format(**f))
+        for row in tools:
+            if row["state"] != "disabled":
+                print("{tool} · {state}".format(**row))
+                if row.get("output"):
+                    print(row["output"])
+    return code
+
+
+def main():
+    cli = argparse.ArgumentParser(prog="agent-docs", description=__doc__)
+    actions = cli.add_subparsers(dest="action", required=True)
+    new = actions.add_parser("new", help="Write a Markdown outline without replacing an existing page")
+    new.add_argument("kind", choices=OUTLINES)
+    new.add_argument("path")
+    new.add_argument("--title", required=True)
+    new.add_argument("--lang", choices=["en", "zh"], default="en")
+    lint = actions.add_parser("check", help="Check Markdown files and directories, offline by default")
+    lint.add_argument("paths", nargs="*", help="Defaults to existing README.md, AGENTS.md, docs and book/src")
+    lint.add_argument("--external", choices=["off", "available", "required"], default="off",
+                      help="Also run Harper, markdownlint-cli2 and lychee on trusted documents")
+    lint.add_argument("--harper-advisory", action="store_true", help="Show English prose findings without blocking")
+    lint.add_argument("--json", action="store_true", help="Emit a machine-readable check report")
+    args = cli.parse_args()
+    try:
+        return new_page(args) if args.action == "new" else check(args)
+    except (OSError, ValueError) as exc:
+        if getattr(args, "json", False):
+            print(json.dumps({"error": str(exc), "exit": 2}, ensure_ascii=False))
+        else:
+            print(f"agent-docs: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

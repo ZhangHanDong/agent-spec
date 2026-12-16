@@ -13,6 +13,9 @@ status: draft
 
 ## Role
 
+Use `agent-spec-full parse` to inspect the contract AST before applying quality gates.
+Short milestones have their own parser and do not carry a lint score.
+
 Spec quality analysis and contract smell detection.
 
 ## Maintenance

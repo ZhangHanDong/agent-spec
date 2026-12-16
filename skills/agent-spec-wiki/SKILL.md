@@ -5,7 +5,7 @@ description: Use when initializing, checking, enriching, or reviewing agent-spec
 
 # Agent-Spec Code Live Wiki Workflow
 
-> **Version:** 1.0.0 | **Last Updated:** 2026-08-14 | **Tracks:** agent-spec 1.4.0
+> **Version:** 1.0.0 | **Last Updated:** 2026-12-16 | **Tracks:** agent-spec 2.0.0-rc.1
 
 Use this skill for repo-local code live wiki maintenance and review.
 
@@ -38,21 +38,21 @@ Use this skill for repo-local code live wiki maintenance and review.
 ## Workflow
 
 ```bash
-agent-spec wiki init --code . --wiki .agent-spec/wiki
-agent-spec wiki seed --code . --wiki .agent-spec/wiki
-agent-spec wiki seed --code . --wiki .agent-spec/wiki --check
-agent-spec wiki status --code . --wiki .agent-spec/wiki
-agent-spec wiki query "intent compiler" --wiki .agent-spec/wiki
-agent-spec wiki inspect src/spec_wiki/live.rs --code . --wiki .agent-spec/wiki
-agent-spec wiki inventory --code . --format json
-agent-spec wiki inventory --code . --format mermaid
-agent-spec wiki project-map --code . --wiki .agent-spec/wiki --format json --out .agent-spec/wiki/architecture/project-map.json
-agent-spec wiki project-map --code . --wiki .agent-spec/wiki --format mermaid --out .agent-spec/wiki/architecture/project-map.mmd
-agent-spec wiki inspect-project brain-rs --code . --wiki .agent-spec/wiki --format text
-agent-spec wiki index --wiki .agent-spec/wiki
-agent-spec wiki lint --code . --wiki .agent-spec/wiki
-agent-spec wiki check --code . --wiki .agent-spec/wiki
-agent-spec wiki meta update --code . --wiki .agent-spec/wiki
+agent-spec-full wiki init --code . --wiki .agent-spec/wiki
+agent-spec-full wiki seed --code . --wiki .agent-spec/wiki
+agent-spec-full wiki seed --code . --wiki .agent-spec/wiki --check
+agent-spec-full wiki status --code . --wiki .agent-spec/wiki
+agent-spec-full wiki query "intent compiler" --wiki .agent-spec/wiki
+agent-spec-full wiki inspect src/spec_wiki/live.rs --code . --wiki .agent-spec/wiki
+agent-spec-full wiki inventory --code . --format json
+agent-spec-full wiki inventory --code . --format mermaid
+agent-spec-full wiki project-map --code . --wiki .agent-spec/wiki --format json --out .agent-spec/wiki/architecture/project-map.json
+agent-spec-full wiki project-map --code . --wiki .agent-spec/wiki --format mermaid --out .agent-spec/wiki/architecture/project-map.mmd
+agent-spec-full wiki inspect-project brain-rs --code . --wiki .agent-spec/wiki --format text
+agent-spec-full wiki index --wiki .agent-spec/wiki
+agent-spec-full wiki lint --code . --wiki .agent-spec/wiki
+agent-spec-full wiki check --code . --wiki .agent-spec/wiki
+agent-spec-full wiki meta update --code . --wiki .agent-spec/wiki
 bash scripts/docs-lint.sh
 ```
 
@@ -155,10 +155,10 @@ URLs, and repository identifiers from outside the current repository in
 After editing project or flow articles, run:
 
 ```bash
-agent-spec wiki project-map --code . --wiki .agent-spec/wiki --format json --out .agent-spec/wiki/architecture/project-map.json
-agent-spec wiki project-map --code . --wiki .agent-spec/wiki --format mermaid --out .agent-spec/wiki/architecture/project-map.mmd
-agent-spec wiki index --wiki .agent-spec/wiki
-agent-spec wiki check --code . --wiki .agent-spec/wiki
+agent-spec-full wiki project-map --code . --wiki .agent-spec/wiki --format json --out .agent-spec/wiki/architecture/project-map.json
+agent-spec-full wiki project-map --code . --wiki .agent-spec/wiki --format mermaid --out .agent-spec/wiki/architecture/project-map.mmd
+agent-spec-full wiki index --wiki .agent-spec/wiki
+agent-spec-full wiki check --code . --wiki .agent-spec/wiki
 ```
 
 The project-map JSON and Mermaid output are derived artifacts. The maintained

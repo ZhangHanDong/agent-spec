@@ -21,6 +21,10 @@ status: draft
 
 ## Role
 
+The milestone workflow lives in `README.md`. Use `docs/full-workflow.md` for governed
+contract authoring and `docs/full-cli.md` for command details. This split leaves the
+existing requirement corpus intact.
+
 Durable truth belongs in knowledge/, executable contracts in specs/, human docs in docs/, and agent working memory in .agent-spec/wiki/.
 
 Atlas graph shards, query indexes, and code bindings are derived working data.

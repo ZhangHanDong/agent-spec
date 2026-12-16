@@ -6,6 +6,70 @@ All notable changes to `agent-spec` are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.0.0-rc.1] - 2026-12-16
+
+This first 2.0 release candidate pairs `agent-spec 2.0.0-rc.1` with the optional
+`rust-atlas 0.4.0-rc.1`. The code graph provider stays at `0.1.0`.
+Test the CLI from the candidate checkout with `cargo build --locked` and
+`target/debug/agent-spec verify capacity --code examples/pool`.
+
+After upgrading Atlas, run `rust-atlas build --code .` to refresh Cargo target
+ownership. The updated cache key invalidates old input plans. A full rebuild
+is unnecessary for syntax-only graphs. If you use SCIP, rebuild the overlay
+with `rust-atlas build --code . --scip "$SCIP_INDEX"`.
+
+### Breaking changes
+
+- The five commands of `agent-spec` now read Markdown milestones. AEL plans
+  have an explicit verification path. Contract, Wiki and governance commands
+  are outside this interface.
+- The installer now provides one entry skill by default. Select `--atlas`,
+  `--formal` and `--docs` as needed. `--docs-only` installs just the
+  documentation tools.
+
+### Added
+
+- Human-readable English and Chinese summaries show open items first,
+  distinguish human review from tests and keep technical evidence expandable.
+- [Agent Docs](skills/agent-docs/SKILL.md) provides eight bilingual page
+  outlines, writing and review guides, and offline Markdown checks.
+- Both isolated AEL examples use `ael pin` and `.ael/ael.pins` from AEL 0.3.
+  Verification leaves a project's reviewed pins untouched.
+- AEL results can go directly to its delivery reader. Unexplained test
+  failures preserve the failed artifact and yield inconclusive evidence.
+- The [interactive tour](docs/learn.html) lets readers trace evidence,
+  try counterexamples and explore tool selection in Chinese and English.
+- The [Chinese handbook](book/src/SUMMARY.md) follows the 2.0 workflow from a
+  runnable example to optional tools and documentation engineering.
+- The entry skill chooses focused checks, consulting guides only as needed.
+  Install for Codex with `bash install-skills.sh --codex` or omit the flag for
+  Claude Code. The [capacity example](examples/pool/milestones/capacity.md)
+  demonstrates a passing boundary and an off-by-one regression.
+- `verify` runs selected Rust tests. `status`, `report` and `graph` reuse local
+  results. Editing a milestone or Rust inputs invalidates its test evidence.
+- `verify --ael <BINARY>` can use an existing AEL assurance plan, run native
+  Rust tests and submit revision-bound evidence for AEL to evaluate.
+- An optional `--producer <PROGRAM>` adds a separate AEL evidence bundle to
+  the same run. The new `agent-spec-formal` skill includes guidance for TLA+
+  models, Lean proofs, mutation checks and drift review.
+- `bash install-skills.sh --atlas` installs the workspace's `rust-atlas` CLI
+  alongside `agent-spec`. Combine it with `--formal` or `--docs` as needed.
+- The public crate contains the milestone CLI and its core tests. The
+  repository-only contract verifier builds separately with `--features full`.
+  The website offers an independent `agent-docs.zip` download.
+
+### Fixed
+
+- Cargo targets with `..` in their source paths retain their own module names
+  across graph rebuilds. The full CLI can again verify its Atlas symbol bindings.
+- Rust Atlas scopes SCIP local symbols to each document. Rebuild older
+  semantic overlays with `build --scip`. Existing syn-only graphs still work.
+  Concrete trait calls keep their exact target and can now expose a separate
+  heuristic reference to the corresponding declaration.
+- The full verifier no longer counts ignored tests as executed. The v1 YAML
+  exporter rejects duplicate node ids before writing. `guard --format json`
+  renders contract reviews from the same verification pass.
+
 ## [1.4.0] - 2026-08-14
 
 The **enforcement** release: the forward-walking pipeline stops reminding and
@@ -633,7 +697,10 @@ See git history. 0.2.x established the core contract pipeline: `parse`, `lint`,
 `verify`, `lifecycle`, `guard`, `explain`, `stamp`, `contract`, `plan`, `graph`,
 the four verifier layers, run logging, and VCS-aware checkpoints.
 
-[Unreleased]: https://github.com/ZhangHanDong/agent-spec/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/ZhangHanDong/agent-spec/compare/v2.0.0-rc.1...HEAD
+[2.0.0-rc.1]: https://github.com/ZhangHanDong/agent-spec/compare/v1.4.0...v2.0.0-rc.1
+[1.4.0]: https://github.com/ZhangHanDong/agent-spec/compare/v1.3.0...v1.4.0
+[1.3.0]: https://github.com/ZhangHanDong/agent-spec/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/ZhangHanDong/agent-spec/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/ZhangHanDong/agent-spec/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/ZhangHanDong/agent-spec/compare/v0.6.0...v1.0.0

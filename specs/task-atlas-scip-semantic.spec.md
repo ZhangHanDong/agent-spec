@@ -15,7 +15,7 @@ estimate: 1w
 语法基线(`Provenance::Syn`)必须保持离线 always-on,SCIP 层是 opt-in 的可选叠加。
 
 <!-- lint-ack: output-mode-coverage — scip-gen 的 index.scip 文件产出需真实 rust-analyzer,无法在单测断言;file-output 由 scip-gen 优雅失败场景间接覆盖 -->
-<!-- lint-ack: bdd-rule-grouping — 10 个场景按 P2-1/P2-2/P2-3 三里程碑线性排列,扁平结构即可 -->
+<!-- lint-ack: bdd-rule-grouping — 场景按 P2-1/P2-2/P2-3 三里程碑线性排列,扁平结构即可 -->
 
 
 ## Decisions
@@ -75,18 +75,33 @@ estimate: 1w
   并且 图中存在至少一条 `provenance=scip` 且 `resolution=resolved` 的边
 
 场景: 既有 JSON index 路径保持可用
-  测试: test_overlay_still_reads_json_index
-  Level: integration
+  测试:
+    过滤: test_overlay_still_reads_json_index
+    Level: integration
   假设 一个 JSON 形态的 SCIP index fixture
   当 以该 JSON index 运行 build
   那么 `capability.scip` 为 true
   并且 产出的 scip 边与升级前语义一致
+
+场景: 不同文档中的同名局部符号互不干扰
+  测试: test_scip_local_symbols_are_document_scoped
+  假设 两个文档各自定义编号为 local 41 的函数和类型
+  当 Atlas 解析两个文档的引用
+  那么 局部引用各自解析为本文件的调用和类型引用
+  并且 跨文件的全局函数调用仍解析到原函数
 
 场景: 方法调用产出 Calls 边
   测试: test_scip_emits_calls_for_method_target
   假设 index 中某引用的目标符号 kind 为 `Method` 或 `Function`
   当 overlay 消费该引用
   那么 生成的边 kind 为 `calls`
+
+场景: 区分具体调用和对应的 trait 声明
+  测试: test_scip_concrete_call_preserves_trait_declaration_reference
+  假设 SCIP 的调用指向 MemStore 实现的 get 方法
+  当 语法和 SCIP 都确认该实现属于 Store
+  那么 调用保留原目标并在同一位置记录对 Store::get 的声明引用
+  并且 关系证据不完整或声明有歧义时不生成该引用
 
 场景: 类型引用产出 UsesType 边
   测试: test_scip_emits_usestype_for_type_target
@@ -116,8 +131,9 @@ estimate: 1w
   但是 不发生 panic
 
 场景: SCIP overlay 跨增量刷新存活
-  测试: test_scip_survives_incremental_refresh
-  Level: integration
+  测试:
+    过滤: test_scip_survives_incremental_refresh
+    Level: integration
   假设 已用 `--scip` build 且 `Capability` 记录了仍存在的 index 路径与指纹
   当 一个源文件改动后触发增量 refresh
   那么 刷新后图中仍存在 `provenance=scip` 边
@@ -131,8 +147,9 @@ estimate: 1w
   并且 `capability.scip` 为 false
 
 场景: 无 SCIP 时纯 syn 路径行为不变
-  测试: test_build_without_scip_stays_syn_only
-  Level: integration
+  测试:
+    过滤: test_build_without_scip_stays_syn_only
+    Level: integration
   假设 不传 `--scip` 且无记录的 index
   当 运行 build
   那么 所有边 `provenance=syn`

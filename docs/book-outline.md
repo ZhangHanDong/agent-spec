@@ -1,51 +1,41 @@
-# agent-spec 1.0 Book — 大纲
+# agent-spec 2.0 中文手册写作与验收
 
-> Baseline: agent-spec 1.0.0（兼容性承诺生效版）。中文先行，英文版后续。
-> 组织：mdbook + mdbook-mermaid，源码在 `book/`，每章 ≥1 Mermaid 图。
-> 写作方式：spec 驱动 —— 本书自身有 KLL 需求（REQ-AGENT-SPEC-BOOK）与任务合同
-> （specs/task-agent-spec-book.spec.md），结构质量由绑定测试机械守卫。
+读者从一个会失败的例子出发，学会判断验收缺什么证据。全书用两个案例讲清操作、原因和适用边界。
+正文 12 个短章，全书约 7,000 到 10,000 个汉字，代码、命令输出和标识符另计。
+字数用于控制阅读负担。每章只回答一个具体问题。
 
-## 前言
+| 事项 | 约定 |
+| --- | --- |
+| 版本 | agent-spec 2.0.0-rc.1。示例与 `v2.0.0-rc.1` 对应，引用按文件和函数定位。 |
+| 稿件 | [目录](../book/src/SUMMARY.md)决定章节顺序，正文位于 `book/src/`。 |
+| 格式 | 使用中文全角标点，命令和输出保持原样。章首说明读者目标和前置条件，章末列出适用版本与可查实现。 |
+| 核对 | [附录 C](../book/src/appendix-c-sources.md)列出来源。对照 `src/milestone/`、测试、脚本与示例验证。 |
+| 验收 | [核心需求](../knowledge/requirements/req-milestone-core.md)与[核心合同](../specs/task-milestone-core.spec.md)覆盖 2.0 手册。 |
+| 归档 | 1.x 的[原目录](../book/v1/src/SUMMARY.md)、19 章和 4 个附录保留在 `book/v1/`，沿用[旧书合同](../specs/task-agent-spec-book.spec.md)。 |
 
-阅读准备、前置知识、两条阅读路径（速通实践者 / 深读架构师）、全书知识地图（Mermaid）、标记约定。
+## 内容分工
 
-## 第一部分 入门（由浅入深的起点）
+| 部分 | 章节 | 主问题与材料 |
+| --- | --- | --- |
+| 跑通一次验收 | 1 到 3 | 从 `examples/pool` 复现边界回归，理解 Markdown 格式与 Skill 的选择。 |
+| 守住关键行为 | 4 到 6 | 解释绑定、属性与变异、证据过期。以函数、测试名和实际输出核对。 |
+| 看任务与架构 | 7 到 8 | 任务状态、模块声明、调用引用各能说明什么。区分语法图和带语义的索引。 |
+| 验证长期规则 | 9 到 10 | 用本地 AEL 做判定。把过期读取交给 TLA+，把任意长度的计数性质交给 Lean。 |
+| 团队使用 | 11 到 12 | 保留验证退出码，复用报告，单独使用 agent-docs 选择读者、起草和检查文档。 |
+| 附录 | A 到 C | 速查、两条跨章节验收路径、案例来源与复现实验。 |
 
-- ch01 意图编译器是什么 —— 审查点位移、一图速览
-- ch02 安装与第一个合同 —— install / init / lint / lifecycle 五分钟跑通
-- ch03 七步工作流 —— 全景流程与每步命令
+旧书的历史版本、命令和输出保留在仓库内。官网只构建当前手册，搜索索引只包含新版章节。
 
-## 第二部分 合同（The Contract，核心用法）
+## 本地构建
 
-- ch04 合同四要素 —— Intent / Decisions / Boundaries / Completion Criteria
-- ch05 场景 DSL 与测试绑定 —— BDD 关键字、Test selector、表格、标签
-- ch06 质量门 lint —— linter 家族、lint-ack、Rule 分组
-- ch07 验证与重试 lifecycle —— 四层验证、五种 verdict、重试协议
-- ch08 边界、守卫与符号 —— BoundariesVerifier、guard、### Symbols（Linker 入口）
-- ch09 验收与追溯 —— explain / stamp / matrix / archive
+安装 mdBook 和 mdbook-mermaid 后，在仓库根目录运行下列命令。
 
-## 第三部分 意图编译（The Intent Compiler）
+```bash
+cargo test --locked --test book
+cargo test --locked --test onboarding
+python3 tests/agent_docs.py
+bash scripts/build-site.sh
+```
 
-- ch10 从 PRD 到需求 IR —— intake 标记块、requirements import、YAML 方言
-- ch11 治理与三轴状态 —— 状态机、transition/supersede、status、machine JSON
-- ch12 计划与工作单元 —— graph、work-units、plan --gate、draft-specs
-- ch13 溯源与重放 —— traceability、provenance v1/v2、verify-run
-- ch14 编译束与代码绑定 —— compile（agent-spec-v1/arc-v1）、bind、bundle
-
-## 第四部分 知识与生态
-
-- ch15 KLL 与 liveness —— knowledge/、四类文档、trace --gate、lint-knowledge
-- ch16 Rust Atlas —— 图构建/查询/新鲜度、MCP atlas 工具
-- ch17 Live Wiki 与 MCP —— wiki 家族、只读 MCP server
-
-## 第五部分 理念与架构
-
-- ch18 设计哲学 —— 确定性优先、skip≠pass、derived-never-stored、ADR-001
-- ch19 架构全景 —— 双 IR、Intent-Code Linker、五交付边界、schema 家族、1.0 承诺
-
-## 附录
-
-- A 命令速查表
-- B 场景 DSL 参考卡
-- C 本书的 Spec（自举）—— 本书需求与合同全文及其验证结果
-- D 端到端轨迹（E2E Traces）—— ①一条需求从 PRD 到 honored；②一次合同验证之旅
+从 `docs/index.html` 进入 `docs/book/index.html`，核对示例、交互教程和独立文档包。页面由
+[Pages 工作流](../.github/workflows/static.yml)构建，生成的 HTML 留在本地。

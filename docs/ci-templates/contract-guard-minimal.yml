@@ -1,13 +1,10 @@
-# agent-spec Contract Guard — Minimal Version
-#
-# A simpler workflow that just runs guard and posts the result.
-# Use this if you want the fastest possible setup.
-#
-# Copy to: .github/workflows/contract-guard.yml
-
+# Copy to .github/workflows/contract-guard.yml in a Rust project with specs/.
 name: Contract Guard
 
 on: [pull_request]
+
+permissions:
+  contents: read
 
 jobs:
   guard:
@@ -16,45 +13,39 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-
       - uses: Swatinem/rust-cache@v2
 
-      - name: Format
-        run: cargo fmt --check
-
-      - name: Clippy
-        run: cargo clippy --all-targets --all-features -- -D warnings
-
-      - name: Test
-        run: cargo test --quiet
-
-      - name: Cache agent-spec
-        uses: actions/cache@v4
-        with:
-          path: ~/.cargo/bin/agent-spec
-          key: agent-spec-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'src/**/*.rs', 'crates/**/Cargo.toml', 'crates/**/*.rs') }}
-
-      - name: Install agent-spec
+      - name: Check the project
         run: |
-          command -v agent-spec || cargo install --locked --path . --bin agent-spec
+          cargo fmt --check
+          cargo clippy --all-targets --all-features -- -D warnings
+          cargo test --quiet
 
-      - name: Build Atlas graph
+      - name: Get the verifier source
         run: |
-          agent-spec atlas build --code . --graph .agent-spec/graph
-          agent-spec atlas check --code . --graph .agent-spec/graph
+          git clone --depth 1 --branch v2.0.0-rc.1 \
+            https://github.com/ZhangHanDong/agent-spec.git "$RUNNER_TEMP/agent-spec"
 
-      - name: Contract Guard
-        run: agent-spec guard --spec-dir specs --code . --change-scope worktree
-
-      - name: Contract Summary
-        if: always()
+      - name: Build the repository verifier
+        working-directory: ${{ runner.temp }}/agent-spec
         run: |
-          for spec in specs/*.spec specs/*.spec.md; do
-            [ -f "$spec" ] || continue
-            echo "---"
-            agent-spec explain "$spec" --code . --format markdown 2>/dev/null || true
-          done >> "$GITHUB_STEP_SUMMARY"
+          cargo build --locked --features full --bin agent-spec-full \
+            --target-dir "$RUNNER_TEMP/verifier"
+          echo "$RUNNER_TEMP/verifier/debug" >> "$GITHUB_PATH"
+
+      - name: Check task contracts and summarize the same run
+        run: |
+          agent-spec-full atlas build --code . --graph .agent-spec/graph
+          agent-spec-full atlas check --code . --graph .agent-spec/graph
+          result=0
+          report="$RUNNER_TEMP/guard.json"
+          agent-spec-full guard --spec-dir specs --code . --change-scope worktree \
+            --format json > "$report" || result=$?
+          if [ -s "$report" ]; then
+            jq -r '.[] | .markdown' "$report" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$result"

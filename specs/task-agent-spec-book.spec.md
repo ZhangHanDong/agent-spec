@@ -13,7 +13,7 @@ estimate: 2d
 
 ## Decisions
 
-- 书源在 `book/`：`book.toml` 启用 `mdbook-mermaid` 预处理器；`book/src/SUMMARY.md` 为唯一目录真相。
+- 1.x 书源归档在 `book/v1/`：`book.toml` 启用 `mdbook-mermaid` 预处理器；`book/v1/src/SUMMARY.md` 为唯一目录真相。
 - 章节结构按 `docs/book-outline.md`：前言 + 19 章（五部分）+ 附录 A-D；中文先行，英文版在前言中显式声明为后续工作。
 - 每章开篇 `> **定位**` 锚（含 baseline `agent-spec 1.0.0` 标注），每章至少一个 ```mermaid 块。
 - 前言含阅读路径与知识地图：路径至少两条，知识地图为 Mermaid。
@@ -60,7 +60,7 @@ Scenario: SUMMARY 完整且章节文件齐备
   Test:
     Filter: test_book_summary_lists_chapters_and_files_exist
     Level: integration
-  Given `book/src/SUMMARY.md`
+  Given `book/v1/src/SUMMARY.md`
   When 结构守卫测试解析目录中的每个链接
   Then 每个链接的文件存在且长度大于 500 字节
   And 目录覆盖前言、19 章与附录 A-D
@@ -78,7 +78,7 @@ Scenario: mdbook-mermaid 已配置
   Test:
     Filter: test_book_toml_configures_mermaid_preprocessor
     Level: integration
-  Given `book/book.toml`
+  Given `book/v1/book.toml`
   When 读取配置
   Then 存在 `[preprocessor.mermaid]` 且附加了 mermaid 资源脚本
 

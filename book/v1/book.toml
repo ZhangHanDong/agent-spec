@@ -1,0 +1,16 @@
+[book]
+title = "agent-spec 1.x 合同手册（归档）"
+description = "历史版本。新项目请阅读 agent-spec 2.0 实用手册。"
+authors = ["AlexZ", "Claude"]
+language = "zh-CN"
+src = "src"
+
+[output.html]
+git-repository-url = "https://github.com/ZhangHanDong/agent-spec"
+site-url = "/agent-spec/book/v1/"
+additional-js = ["mermaid.min.js", "mermaid-init.js"]
+
+[preprocessor]
+
+[preprocessor.mermaid]
+command = "mdbook-mermaid"

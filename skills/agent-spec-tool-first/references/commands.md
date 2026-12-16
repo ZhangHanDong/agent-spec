@@ -1,9 +1,29 @@
-# agent-spec CLI Command Reference
+# Full CLI command reference
+
+These commands require `agent-spec-full`. Use the `agent-spec` skill for
+Markdown milestones and AEL plans.
+
+## Unbound Observable Behavior review
+
+For rewrite, migration, or parity work, compare command x output mode, local x remote, warm
+and cold caches, error exits and fallback / precedence order. Reproduce
+unbound behavior at the CLI. If any observable result still lacks a binding,
+switch back to authoring mode and add scenarios before coding.
+
+## Optional Rust graph service
+
+D2 publishes an immutable generation and limits incremental updates to the
+changed frontier. After an interruption, check orphan recovery before relying
+on a zero-change build. The optional D3 daemon adds a watcher.
+The watcher advances a pending watermark. A degraded service can retain an
+older generation. Each query holds a reader lease. The no-daemon path works
+independently. Use `agent-spec-full atlas status` to check freshness.
+
 
 ## All Commands
 
 ```
-agent-spec <COMMAND>
+agent-spec-full <COMMAND>
 
 Commands:
   parse               Parse .spec/.spec.md files and show AST
@@ -39,21 +59,21 @@ Commands:
 
 ```bash
 # 1. Read the contract
-agent-spec contract specs/task.spec
+agent-spec-full contract specs/task.spec
 
 # 2. Implement code...
 
 # 3. Verify
-agent-spec lifecycle specs/task.spec --code . --format json
+agent-spec-full lifecycle specs/task.spec --code . --format json
 
 # 4. Repo-wide guard
-agent-spec guard --spec-dir specs --code .
+agent-spec-full guard --spec-dir specs --code .
 ```
 
 ## contract
 
 ```bash
-agent-spec contract <spec> [--format text|json]
+agent-spec-full contract <spec> [--format text|json]
 ```
 
 Renders the Task Contract with: Intent, Must/Must NOT, Decisions, Boundaries, Completion Criteria.
@@ -61,7 +81,7 @@ Renders the Task Contract with: Intent, Must/Must NOT, Decisions, Boundaries, Co
 ## lifecycle
 
 ```bash
-agent-spec lifecycle <spec> --code <dir> \
+agent-spec-full lifecycle <spec> --code <dir> \
   [--change <path>]... \
   [--change-scope none|staged|worktree|jj] \
   [--ai-mode off|stub] \
@@ -89,7 +109,7 @@ New flags:
 ## guard
 
 ```bash
-agent-spec guard \
+agent-spec-full guard \
   [--spec-dir specs] \
   [--code .] \
   [--change <path>]... \
@@ -102,7 +122,7 @@ Scans all `*.spec` and `*.spec.md` files in `--spec-dir`, runs lint + verify on 
 ## verify
 
 ```bash
-agent-spec verify <spec> --code <dir> \
+agent-spec-full verify <spec> --code <dir> \
   [--change <path>]... \
   [--change-scope none|staged|worktree] \
   [--ai-mode off|stub] \
@@ -114,7 +134,7 @@ Raw verification without lint quality gate. Default change scope is `none`.
 ## explain
 
 ```bash
-agent-spec explain <spec> \
+agent-spec-full explain <spec> \
   [--code .] \
   [--format text|markdown] \
   [--history]
@@ -125,7 +145,7 @@ Human-readable contract review summary. Use `--format markdown` for PR descripti
 ## stamp
 
 ```bash
-agent-spec stamp <spec> [--code .] [--dry-run]
+agent-spec-full stamp <spec> [--code .] [--dry-run]
 ```
 
 Preview git trailers (`Spec-Name`, `Spec-Passing`, `Spec-Summary`). Currently only `--dry-run` is supported.
@@ -135,7 +155,7 @@ In jj repositories, also outputs `Spec-Change:` trailer with the current jj chan
 ## lint
 
 ```bash
-agent-spec lint <files>... [--format text|json|md] [--min-score 0.0]
+agent-spec-full lint <files>... [--format text|json|md] [--min-score 0.0]
 ```
 
 Built-in linters: VagueVerb, Unquantified, Testability, Coverage, Determinism, ImplicitDep, ExplicitTestBinding, Sycophancy.
@@ -143,8 +163,8 @@ Built-in linters: VagueVerb, Unquantified, Testability, Coverage, Determinism, I
 ## init
 
 ```bash
-agent-spec init [--level org|project|task] [--name <name>] [--lang zh|en|both]
-agent-spec init --workspace
+agent-spec-full init [--level org|project|task] [--name <name>] [--lang zh|en|both]
+agent-spec-full init --workspace
 ```
 
 `--workspace` ignores the spec flags and instead scaffolds the canonical KLL
@@ -163,7 +183,7 @@ with a README + template. Idempotent: existing files are left untouched.
 ## resolve-ai
 
 ```bash
-agent-spec resolve-ai <spec> \
+agent-spec-full resolve-ai <spec> \
   [--code .] \
   --decisions <decisions.json> \
   [--format text|json]
@@ -202,10 +222,10 @@ Use `--layers` to select which verification layers to run:
 
 ```bash
 # Only lint and boundary checking
-agent-spec lifecycle specs/task.spec --code . --layers lint,boundary
+agent-spec-full lifecycle specs/task.spec --code . --layers lint,boundary
 
 # Skip lint, run structural + boundary + test
-agent-spec lifecycle specs/task.spec --code . --layers boundary,test
+agent-spec-full lifecycle specs/task.spec --code . --layers boundary,test
 ```
 
 Available layers: `lint`, `boundary`, `test`, `ai`, `complexity`
@@ -213,7 +233,7 @@ Available layers: `lint`, `boundary`, `test`, `ai`, `complexity`
 ## graph
 
 ```bash
-agent-spec graph \
+agent-spec-full graph \
   [--spec-dir specs] \
   [--format dot|svg]
 ```
@@ -230,10 +250,10 @@ Example:
 
 ```bash
 # Generate DOT and view
-agent-spec graph --spec-dir specs/roadmap
+agent-spec-full graph --spec-dir specs/roadmap
 
 # Generate SVG
-agent-spec graph --spec-dir specs/roadmap --format svg > deps.svg
+agent-spec-full graph --spec-dir specs/roadmap --format svg > deps.svg
 ```
 
 ## BDD-spine Commands (0.3.0)
@@ -244,7 +264,7 @@ are unchanged; these are sensors (lint / report / audit), not new gates.
 ### matrix
 
 ```bash
-agent-spec matrix <SPEC> \
+agent-spec-full matrix <SPEC> \
   --code <CODE> \
   [--change <PATH>] [--change-scope none|staged|worktree] \
   [--ai-mode off|stub|caller] \
@@ -259,7 +279,7 @@ matching test surface as orphan rows.
 ### promote
 
 ```bash
-agent-spec promote <SPEC> \
+agent-spec-full promote <SPEC> \
   --rule <RULE_ID> \
   --to <CAPABILITY_NAME> \
   --code <CODE>
@@ -274,7 +294,7 @@ path-traversal-checked.
 ### audit
 
 ```bash
-agent-spec audit [--spec-dir specs] [--format text|json]
+agent-spec-full audit [--spec-dir specs] [--format text|json]
 ```
 
 Mechanically aggregates spec-library health: `spec_count`, `rule_count`,
@@ -286,7 +306,7 @@ on health.** Reuses the same resolved/malformed definitions as lint/parser.
 ### discover
 
 ```bash
-agent-spec discover --from-codebase \
+agent-spec-full discover --from-codebase \
   --code <DIR> \
   --name <SPEC_NAME> \
   [--out <FILE>]
@@ -301,7 +321,7 @@ Prints to stdout unless `--out` is given.
 ### check-structure
 
 ```bash
-agent-spec check-structure \
+agent-spec-full check-structure \
   --code <DIR> \
   --forbid <SUBSTRING> \
   --in <FILE_GLOB>
@@ -312,7 +332,7 @@ file matching `--in` contains `--forbid`. Example: forbid `clients/**` from
 referencing `crate::services`:
 
 ```bash
-agent-spec check-structure --code src --forbid crate::services --in "clients/**"
+agent-spec-full check-structure --code src --forbid crate::services --in "clients/**"
 ```
 
 `**` matches across directories, `*` matches a single path segment.
@@ -320,7 +340,7 @@ agent-spec check-structure --code src --forbid crate::services --in "clients/**"
 ### gen-integrations
 
 ```bash
-agent-spec gen-integrations \
+agent-spec-full gen-integrations \
   [--target agents|cursor|claude|all] \
   [--out <DIR>] \
   [--check] \
@@ -377,7 +397,7 @@ satisfies: [ADR-001, REQ-002]
 ### trace
 
 ```bash
-agent-spec trace <ID> \
+agent-spec-full trace <ID> \
   [--knowledge knowledge] \
   [--specs specs] \
   [--code .] \
@@ -399,7 +419,7 @@ Resolves a decision or requirement id (case-insensitive) to the specs that
 ### lint-knowledge
 
 ```bash
-agent-spec lint-knowledge \
+agent-spec-full lint-knowledge \
   [--knowledge knowledge] \
   [--format text|json|sarif] \
   [--gate]
@@ -418,12 +438,12 @@ for GitHub Code Scanning. `README.md` and `*-template.md` are exempt
 ### requirements
 
 ```bash
-agent-spec requirements import \
+agent-spec-full requirements import \
   --from <PRD_OR_ISSUE_MD_OR_YAML> \
   [--out knowledge/requirements] \
   [--check]
 
-agent-spec requirements export \
+agent-spec-full requirements export \
   [--knowledge knowledge] \
   --out requirements.yaml \
   [--dialect v1|arc-native] \
@@ -432,17 +452,17 @@ agent-spec requirements export \
   [--provenance manifest.json] \
   [--check]
 
-agent-spec requirements graph \
+agent-spec-full requirements graph \
   [--knowledge knowledge] \
   [--format text|json] \
   [--gate]
 
-agent-spec requirements work-units \
+agent-spec-full requirements work-units \
   [--knowledge knowledge] \
   [--out .agent-spec/work_units.json] \
   [--format text|json]
 
-agent-spec requirements draft-specs \
+agent-spec-full requirements draft-specs \
   [--knowledge knowledge] \
   [--out specs/generated] \
   [--check]
@@ -525,7 +545,7 @@ expected to fail until a human replaces them with real tests.
 ### mcp
 
 ```bash
-agent-spec mcp \
+agent-spec-full mcp \
   [--knowledge knowledge] \
   [--specs specs] \
   [--code .]
@@ -564,7 +584,7 @@ estimate: 1d
 - `depends`: list of spec file stems or spec names this spec depends on
 - `estimate`: effort estimate string (`0.5d`, `1d`, `2d`, `1w`, `4h`)
 - Both fields are optional; specs without them still work normally
-- Used by `agent-spec graph` to generate dependency visualization and critical path
+- Used by `agent-spec-full graph` to generate dependency visualization and critical path
 
 ## Five Verdicts
 
@@ -622,19 +642,19 @@ estimate: 1d
 ## Intent Compiler Commands
 
 ```bash
-agent-spec requirements plan \
+agent-spec-full requirements plan \
   [--knowledge knowledge] \
   [--specs specs] \
   [--format text|json] \
   [--gate]
 
-agent-spec requirements test-obligations \
+agent-spec-full requirements test-obligations \
   [--knowledge knowledge] \
   [--specs specs] \
   [--format text|json] \
   [--out .agent-spec/test_obligations.json]
 
-agent-spec requirements worktrees \
+agent-spec-full requirements worktrees \
   [--knowledge knowledge] \
   [--specs specs] \
   [--base main] \
@@ -642,28 +662,28 @@ agent-spec requirements worktrees \
   [--format text|json] \
   [--out .agent-spec/worktrees.json]
 
-agent-spec requirements trace REQ-123 \
+agent-spec-full requirements trace REQ-123 \
   [--trace-dir .agent-spec/trace] \
   [--format text|json]
 
-agent-spec requirements replay REQ-123 \
+agent-spec-full requirements replay REQ-123 \
   [--trace-dir .agent-spec/trace] \
   [--format text|json]
 
-agent-spec requirements explain-failure REQ-123 \
+agent-spec-full requirements explain-failure REQ-123 \
   [--trace-dir .agent-spec/trace] \
   [--format text|json]
 
-agent-spec requirements trace-graph REQ-123 \
+agent-spec-full requirements trace-graph REQ-123 \
   [--trace-dir .agent-spec/trace] \
   [--format mermaid|json]
 
-agent-spec requirements questions \
+agent-spec-full requirements questions \
   [--knowledge knowledge] \
   [--specs specs] \
   [--format text|json]
 
-agent-spec archive \
+agent-spec-full archive \
   [--spec-dir specs] \
   [--archive-dir .agent-spec/archive/specs] \
   [--summary knowledge/context/spec-archives.md] \
@@ -688,7 +708,7 @@ agent-spec archive \
 
 For agent-spec itself, dogfood these commands against the repository's own KLL requirements and task specs before using fixtures as external demonstrations.
 
-Command docs must preserve these exact terms for documentation tests: QA class, state-machine, reverse interview, active specs, dogfood.
+When using this repository to dogfood the full CLI, check the QA class and state-machine diagnostics for active specs. Use the reverse interview for unresolved choices.
 
 ## Documentation Engineering Commands
 
@@ -708,18 +728,18 @@ and behavior.
 ## wiki
 
 ```bash
-agent-spec wiki init --code . --wiki .agent-spec/wiki
-agent-spec wiki seed --code . --wiki .agent-spec/wiki
-agent-spec wiki seed --code . --wiki .agent-spec/wiki --check
-agent-spec wiki status --code . --wiki .agent-spec/wiki
-agent-spec wiki query "intent compiler" --wiki .agent-spec/wiki
-agent-spec wiki inspect src/spec_wiki/live.rs --code . --wiki .agent-spec/wiki
-agent-spec wiki inventory --code . --format json
-agent-spec wiki inventory --code . --format mermaid
-agent-spec wiki index --wiki .agent-spec/wiki
-agent-spec wiki lint --code . --wiki .agent-spec/wiki
-agent-spec wiki check --code . --wiki .agent-spec/wiki
-agent-spec wiki meta update --code . --wiki .agent-spec/wiki
+agent-spec-full wiki init --code . --wiki .agent-spec/wiki
+agent-spec-full wiki seed --code . --wiki .agent-spec/wiki
+agent-spec-full wiki seed --code . --wiki .agent-spec/wiki --check
+agent-spec-full wiki status --code . --wiki .agent-spec/wiki
+agent-spec-full wiki query "intent compiler" --wiki .agent-spec/wiki
+agent-spec-full wiki inspect src/spec_wiki/live.rs --code . --wiki .agent-spec/wiki
+agent-spec-full wiki inventory --code . --format json
+agent-spec-full wiki inventory --code . --format mermaid
+agent-spec-full wiki index --wiki .agent-spec/wiki
+agent-spec-full wiki lint --code . --wiki .agent-spec/wiki
+agent-spec-full wiki check --code . --wiki .agent-spec/wiki
+agent-spec-full wiki meta update --code . --wiki .agent-spec/wiki
 ```
 
 `wiki init` scaffolds the code live wiki under `.agent-spec/wiki` and writes

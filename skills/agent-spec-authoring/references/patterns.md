@@ -1,7 +1,7 @@
 # Authoring Patterns Reference
 
-> Tracks agent-spec 0.3.0 (BDD-spine). See the "BDD-spine Patterns (0.3.0)"
-> section below for Rule→Example, `## Questions`, lint-ack, and capability specs.
+> Use `agent-spec-full` from the agent-spec 2.0 source checkout for these task contracts.
+> See the BDD examples below for rules, examples, open questions and capability specs.
 
 ## Spec Frontmatter
 
@@ -144,15 +144,15 @@ tags: [api, auth]
 
 ## Rewrite / Parity Example
 
-See [`examples/rewrite-parity-contract.spec`](../../../examples/rewrite-parity-contract.spec) for a compatibility-oriented contract that binds output modes, cache state, source type, and failure paths.
+See [`examples/rewrite-parity-contract.spec`](https://github.com/ZhangHanDong/agent-spec/blob/2483398da89bd392186849bb865aae969667ac0a/examples/rewrite-parity-contract.spec) for a compatibility-oriented contract that binds output modes, cache state, source type, and failure paths.
 
 ## Mandatory Validation
 
 After drafting a spec, run:
 
 ```bash
-agent-spec parse specs/task.spec.md
-agent-spec lint specs/task.spec.md --min-score 0.7
+agent-spec-full parse specs/task.spec.md
+agent-spec-full lint specs/task.spec.md --min-score 0.7
 ```
 
 If `parse` reports `0 scenarios`, the spec is not ready for `contract`, `lifecycle`, or `guard`.
@@ -402,13 +402,13 @@ name: "认证能力"
 （promoted from task; id preserved）
 ```
 
-- Created/extended by `agent-spec promote <task> --rule <id> --to <cap> --code .` (writes `specs/capabilities/<cap>.spec.md`).
+- Created/extended by `agent-spec-full promote <task> --rule <id> --to <cap> --code .` (writes `specs/capabilities/<cap>.spec.md`).
 - Promote gate: the Rule's Examples must pass, ≥1 example required. The `id` is preserved across the lift.
 
 ### Reverse-engineer a draft from tests (cold start)
 
 ```bash
-agent-spec discover --from-codebase --code src --name "drafted from tests" --out specs/draft.spec.md
+agent-spec-full discover --from-codebase --code src --name "drafted from tests" --out specs/draft.spec.md
 ```
 
 Produces one `测试:`-bound scenario per test fn + a `## Questions` seed. The draft is parseable but NOT a finished contract — refine intent and the seeded questions.

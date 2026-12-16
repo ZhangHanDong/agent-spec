@@ -1,34 +1,16 @@
-# agent-spec Integration for Cursor
+# agent-spec 2.0
 
-## Workflow
+Read the applicable project guidance and skills/agent-spec/SKILL.md.
+Use one human-readable Markdown milestone per outcome. Keep the goal,
+observable acceptance items and relevant documents together.
 
-1. Read the contract: `agent-spec contract specs/<task>.spec`
-2. Implement against the contract's Intent, Decisions, and Boundaries
-3. Verify: `agent-spec lifecycle specs/<task>.spec --code . --format json`
-4. Guard: `agent-spec guard --spec-dir specs --code .`
-5. Review: `agent-spec explain specs/<task>.spec --code . --format markdown`
+Use agent-spec status or report to answer progress questions. After
+implementation run agent-spec verify <id> once, then review the stored
+evidence. Keep missing, stale and unconfirmed outcomes visible.
+Choose focused tests for important invariants. Preserve human decisions.
 
-## Key Commands
-
-- `agent-spec contract <spec>` — render the Task Contract for planning
-- `agent-spec lifecycle <spec> --code <dir>` — full lint + verify pipeline
-- `agent-spec guard --spec-dir specs --code .` — repo-wide pre-commit check
-- `agent-spec explain <spec>` — human-readable contract review summary
-- `agent-spec stamp <spec> --dry-run` — preview git trailers
-
-## Retry Protocol
-
-When `lifecycle` fails:
-1. Parse JSON output, find each scenario's `verdict` and `evidence`
-2. For `fail`: read evidence, fix code
-3. For `skip`: check `Test:` selector matches a real test name
-4. **Fix code based on evidence. Do NOT modify the spec file.**
-5. Re-run `lifecycle`
-6. After 3 consecutive failures on the same scenario, escalate to the human
-
-## Conventions
-
-- Task specs live in `specs/`
-- Verdicts: pass, fail, skip, uncertain — all four are distinct
-- **skip ≠ pass**: skipped scenarios block the pipeline
-- Exception scenarios should be >= happy path scenarios
+Use agent-docs for writing or reviewing documentation independently.
+Use rust-atlas when a caller or impact remains unclear. For an existing
+AEL plan, follow the AEL guide. Report task and project outcomes separately.
+For changes governed by an existing repository contract, inspect it with
+`agent-spec-full contract <path>` and follow AGENTS.md.

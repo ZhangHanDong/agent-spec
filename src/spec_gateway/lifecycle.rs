@@ -896,7 +896,7 @@ name: "lint-not-gating"
     fn test_existing_specs_pass_lifecycle_after_v1_changes() {
         // Every existing spec/example must still parse, and the new bdd-* lints
         // must never gate them (no Error severity from v1 rules).
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"));
         let mut checked = 0usize;
         for dir in ["specs", "examples"] {
             let base = root.join(dir);

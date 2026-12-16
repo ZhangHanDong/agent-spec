@@ -1,0 +1,42 @@
+/* Match the handbook's light theme to the project site. Preserve mdBook's
+   built-in dark palettes, font controls and keyboard navigation. */
+html.light {
+    --bg: #fcfdf9;
+    --fg: #142f27;
+    --links: #176246;
+    --inline-code-color: #165338;
+    --sidebar-bg: #f1f5ed;
+    --sidebar-fg: #2d483d;
+    --sidebar-active: #095638;
+    --sidebar-spacer: #d7ded4;
+    --table-header-bg: #e7f0e6;
+    --table-alternate-bg: #f5f8f2;
+    --table-border-color: #d7ded4;
+    --quote-bg: #f0f6ec;
+    --quote-border: #347759;
+    --icons: #536c60;
+}
+.content main { line-height: 1.85; overflow-wrap: anywhere; }
+.content main h1, .content main h2 { line-height: 1.35; text-wrap: balance; }
+.content main h1 {
+    font-family: "Songti SC", "Noto Serif CJK SC", serif;
+    font-size: clamp(2.8rem, 4vw, 4rem);
+    letter-spacing: .015em;
+    margin: 1.05em 0 .65em;
+}
+.content main h2 { margin-top: 1.8em; font-size: 1.32em; }
+.content main a:not(.header) { text-decoration: underline; text-underline-offset: .2em; }
+.content main blockquote { margin: 1em 0; padding: .1em 1.1em; border-left: 3px solid var(--links); }
+.content main pre { line-height: 1.55; overflow-wrap: normal; }
+.content main pre code { padding: 1em 1.2em; border-radius: .4em; }
+.content main table { width: 100%; line-height: 1.65; }
+.content main th, .content main td { text-align: left; padding: .55em .75em; }
+.content main .mermaid { text-align: center; overflow-x: auto; margin: 1.5em 0; }
+.content main .mermaid svg { display: block; margin: auto; height: auto; }
+.sidebar .chapter li a.active { font-weight: bold; }
+.sidebar .chapter li.part-title { margin-top: 1.2em; }
+@media (max-width: 640px) {
+    .content main table { display: block; overflow-x: auto; }
+    .content main th, .content main td { min-width: 7em; }
+    .content main .mermaid svg { min-width: min(100%, 320px); }
+}

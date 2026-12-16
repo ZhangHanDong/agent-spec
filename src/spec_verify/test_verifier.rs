@@ -10,6 +10,7 @@ use crate::spec_core::{
 };
 
 use super::{VerificationContext, Verifier};
+use crate::test_summary::Summary;
 
 pub struct TestVerifier;
 
@@ -44,7 +45,14 @@ impl Verifier for TestVerifier {
             };
 
             let started = Instant::now();
-            let command_args = build_cargo_test_args(&binding.selector);
+            let mut command_args = build_cargo_test_args(&binding.selector);
+            // Opt in when verifying contracts for feature-gated binaries or workspace members.
+            if std::env::var("AGENT_SPEC_TEST_WORKSPACE").as_deref() == Ok("1") {
+                command_args.push("--all-features".into());
+                if binding.selector.package.is_none() {
+                    command_args.push("--workspace".into());
+                }
+            }
             let output = Command::new("cargo")
                 .args(&command_args)
                 .current_dir(&workspace_root)
@@ -63,12 +71,16 @@ impl Verifier for TestVerifier {
             } else {
                 format!("{stdout}\n{stderr}")
             };
-            let executed_tests = cargo_test_executed_count(&combined);
-
-            let verdict =
-                test_run_verdict(output.status.success(), executed_tests, scenario.review);
+            let summary = Summary::parse(&stdout);
+            let verdict = test_run_verdict(output.status.success(), summary, scenario.review);
             let selector_label = binding.selector.label();
-            let reason = if output.status.success() && executed_tests == 0 {
+            let reason = if verdict == Verdict::Uncertain {
+                format!(
+                    "could not verify `{selector_label}`: build failure or incomplete test results"
+                )
+            } else if verdict == Verdict::Skip && summary.is_some_and(|s| s.ignored > 0) {
+                format!("test selector `{selector_label}` matched only ignored tests")
+            } else if verdict == Verdict::Skip {
                 format!("test selector `{selector_label}` matched zero tests")
             } else if output.status.success() {
                 match binding.source {
@@ -79,13 +91,6 @@ impl Verifier for TestVerifier {
                         format!("covered by legacy @spec test `{selector_label}`")
                     }
                 }
-            } else if executed_tests == 0 {
-                // cargo exited non-zero before any test ran → build/toolchain
-                // failure, not a disproven claim (verdict is Uncertain).
-                format!(
-                    "could not run `{selector_label}`: cargo exited before any test ran \
-                     (build/toolchain failure)"
-                )
             } else {
                 match binding.source {
                     BindingSource::ExplicitScenarioSelector => {
@@ -114,7 +119,7 @@ impl Verifier for TestVerifier {
                 evidence: vec![Evidence::TestOutput {
                     test_name: selector_label,
                     stdout: combined,
-                    passed: output.status.success() && executed_tests > 0,
+                    passed: matches!(verdict, Verdict::Pass | Verdict::PendingReview),
                     package: binding.selector.package.clone(),
                     level: binding.selector.level.clone(),
                     test_double: binding.selector.test_double.clone(),
@@ -203,35 +208,14 @@ fn build_cargo_test_args(selector: &TestSelector) -> Vec<String> {
     args
 }
 
-fn cargo_test_executed_count(output: &str) -> usize {
-    output
-        .lines()
-        .filter_map(|line| {
-            let count = line
-                .trim()
-                .strip_prefix("running ")?
-                .split_whitespace()
-                .next()?;
-            count.parse::<usize>().ok()
-        })
-        .sum()
-}
-
-fn test_run_verdict(success: bool, executed_tests: usize, review: ReviewMode) -> Verdict {
-    match (success, executed_tests) {
-        // A test built, ran, and failed → a genuinely disproven claim.
-        (false, n) if n > 0 => Verdict::Fail,
-        // Non-success with zero tests executed means cargo never reached a test
-        // — a build/toolchain failure, not a disproven claim. Report Uncertain
-        // so a project that merely fails to build (e.g. a book chapter spec whose
-        // analyzed project doesn't compile in the reviewer's environment) cannot
-        // masquerade as a failed scenario.
-        (false, _) => Verdict::Uncertain,
-        // Built cleanly but the selector matched no tests.
-        (true, 0) => Verdict::Skip,
-        // Human/AI-reviewed scenarios are judged out of band.
-        (true, _) if review == ReviewMode::Human => Verdict::PendingReview,
-        (true, _) => Verdict::Pass,
+fn test_run_verdict(success: bool, summary: Option<Summary>, review: ReviewMode) -> Verdict {
+    match summary {
+        Some(s) if s.failed > 0 => Verdict::Fail,
+        None => Verdict::Uncertain,
+        Some(_) if !success => Verdict::Uncertain,
+        Some(s) if s.passed == 0 => Verdict::Skip,
+        Some(_) if review == ReviewMode::Human => Verdict::PendingReview,
+        Some(_) => Verdict::Pass,
     }
 }
 
@@ -319,39 +303,69 @@ mod tests {
     use crate::spec_core::{ReviewMode, Scenario, Span, TestSelector, Verdict};
 
     use super::{
-        BindingSource, build_cargo_test_args, cargo_test_executed_count, extract_bindings,
-        resolve_test_binding, test_run_verdict,
+        BindingSource, Summary, build_cargo_test_args, extract_bindings, resolve_test_binding,
+        test_run_verdict,
     };
 
     #[test]
     fn test_cargo_test_executed_count_distinguishes_zero_match_from_mixed_targets() {
+        let empty = "running 0 tests\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out";
+        let hit = "running 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out";
+        assert_eq!(Summary::parse(empty), Some(Summary::default()));
         assert_eq!(
-            cargo_test_executed_count(
-                "running 0 tests\n\ntest result: ok. 0 passed; 0 failed; 10 filtered out"
-            ),
-            0
-        );
-        assert_eq!(
-            cargo_test_executed_count(
-                "running 1 test\n.\ntest result: ok\n\nrunning 0 tests\ntest result: ok"
-            ),
+            Summary::parse(&format!("{empty}\n{hit}\n{empty}"))
+                .unwrap()
+                .passed,
             1
         );
     }
 
     #[test]
-    fn test_run_verdict_distinguishes_build_from_test_failure() {
-        assert_eq!(test_run_verdict(true, 0, ReviewMode::Auto), Verdict::Skip);
-        assert_eq!(test_run_verdict(true, 1, ReviewMode::Auto), Verdict::Pass);
+    fn test_ignored_tests_are_not_executed_evidence() {
+        let output = "running 1 test\ni\ntest result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s\n";
         assert_eq!(
-            test_run_verdict(true, 1, ReviewMode::Human),
+            test_run_verdict(true, Summary::parse(output), ReviewMode::Auto),
+            Verdict::Skip
+        );
+    }
+
+    #[test]
+    fn test_run_verdict_distinguishes_build_from_test_failure() {
+        let empty = Some(Summary::default());
+        let pass = Some(Summary {
+            passed: 1,
+            ..Summary::default()
+        });
+        let fail = Some(Summary {
+            failed: 1,
+            ..Summary::default()
+        });
+        assert_eq!(
+            test_run_verdict(true, empty, ReviewMode::Auto),
+            Verdict::Skip
+        );
+        assert_eq!(
+            test_run_verdict(true, pass, ReviewMode::Auto),
+            Verdict::Pass
+        );
+        assert_eq!(
+            test_run_verdict(true, pass, ReviewMode::Human),
             Verdict::PendingReview
         );
-        // Built, ran, and failed → a real failure.
-        assert_eq!(test_run_verdict(false, 2, ReviewMode::Auto), Verdict::Fail);
-        // cargo failed before any test ran (build failure) → Uncertain, not Fail.
         assert_eq!(
-            test_run_verdict(false, 0, ReviewMode::Auto),
+            test_run_verdict(false, fail, ReviewMode::Auto),
+            Verdict::Fail
+        );
+        assert_eq!(
+            test_run_verdict(false, empty, ReviewMode::Auto),
+            Verdict::Uncertain
+        );
+        assert_eq!(
+            test_run_verdict(false, pass, ReviewMode::Auto),
+            Verdict::Uncertain
+        );
+        assert_eq!(
+            test_run_verdict(true, None, ReviewMode::Auto),
             Verdict::Uncertain
         );
     }

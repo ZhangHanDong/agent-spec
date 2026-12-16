@@ -21,6 +21,9 @@ tags:
 
 ## Role
 
+All maintained article and inventory commands use `agent-spec-full wiki`. The default
+`agent-spec graph` works without reading the article index.
+
 The code live wiki is repo-local agent working memory under `.agent-spec/wiki`.
 It is not the durable truth layer. Durable requirements and decisions belong in
 `knowledge/`, executable contracts belong in `specs/`, and human-facing prose
@@ -79,8 +82,8 @@ indexing, metadata, and linting still work.
 Before reading a broad part of the repository, run:
 
 ```bash
-agent-spec wiki status --code . --wiki .agent-spec/wiki
-agent-spec wiki query "topic" --wiki .agent-spec/wiki
+agent-spec-full wiki status --code . --wiki .agent-spec/wiki
+agent-spec-full wiki query "topic" --wiki .agent-spec/wiki
 ```
 
 If a fresh article covers the target area, read it first. If no article exists,
@@ -90,8 +93,8 @@ read the source files and write a focused article under `modules/`, `concepts/`,
 After changing code or wiki pages, run:
 
 ```bash
-agent-spec wiki index --wiki .agent-spec/wiki
-agent-spec wiki check --code . --wiki .agent-spec/wiki
+agent-spec-full wiki index --wiki .agent-spec/wiki
+agent-spec-full wiki check --code . --wiki .agent-spec/wiki
 ```
 
 Do not rely on `wiki init` to write deep prose. It intentionally creates a

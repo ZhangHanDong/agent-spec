@@ -1,8 +1,13 @@
 # Examples
 
-These files are authoring references for `agent-spec`.
+## agent-spec 2.0
 
-See [`../README.md`](../README.md) for the main workflow and CLI usage.
+Run `agent-spec verify capacity --code examples/pool` from the repository root.
+The [milestone](pool/milestones/capacity.md) binds two acceptance items to
+[Rust tests](pool/src/lib.rs). Changing `active < 8` to `active <= 8` makes
+the ninth connection fail verification. See the [quick start](../README.md).
+
+## Task contracts for agent-spec-full
 
 - `refund.spec`: legacy-style task spec with explicit `测试:` selectors added for the current quality gate
 - `no-unwrap.spec`: minimal structural quality example with an explicit selector

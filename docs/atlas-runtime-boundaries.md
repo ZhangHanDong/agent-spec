@@ -1,5 +1,7 @@
 # Rust Atlas Runtime Boundary Hints
 
+> Follow the [full CLI setup](full-cli.md) to run these commands with agent-spec 2.0.
+
 Rust Atlas can prove paths represented by graph facts and bounded candidate
 edges. Some Rust control flow continues through runtime mechanisms that the
 current graph cannot prove, such as callback registries or framework routes.
@@ -7,8 +9,8 @@ For a disconnected `atlas flow` query, Atlas can expose that stopping point as
 a query-time hint without inventing a graph edge.
 
 ```bash
-agent-spec atlas build --code . --graph .agent-spec/graph
-agent-spec atlas flow \
+agent-spec-full atlas build --code . --graph .agent-spec/graph
+agent-spec-full atlas flow \
   --from my_crate::dispatch \
   --to my_crate::callback_handler \
   --code . \

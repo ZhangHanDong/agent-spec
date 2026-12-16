@@ -1,0 +1,84 @@
+# 读懂报告和过期结果
+
+> **定位** 评审改动或排查验收结果时阅读。沿用[第 1 章](ch01-first-run.md)的 `$pool` 副本。
+> [互动练习 · 查看一份已经过期的记录，亲手复验](../../docs/learn.html?lang=zh&case=stale#verify)
+
+有人发来「两项通过」的报告。此后代码又改过一次。你想知道现在能否交付，第一步可以只读已有证据。
+
+```bash
+target/debug/agent-spec status capacity --code "$pool"
+target/debug/agent-spec report capacity --code "$pool"
+```
+
+`status` 适合扫一眼。`report` 保留目标原文，先列出还需处理的事项，再列出已确认的行为。
+若还有缺口，读完「下一步」就知道该补测试、重新验证，还是请人复核。
+中文里程碑用 `## 目标`，默认显示中文标签。英文里程碑也可加 `--lang zh`。
+切换语言只会改变工具提供的标签，读者仍然能看到原话。
+
+例如，在第 1 章故意放行第 9 个连接之后，`report capacity --lang zh` 的正文会包含以下内容。
+
+```markdown
+# Pool capacity
+
+Limit the pool to eight connections.
+
+验收未通过 · 已确认 1/2 项，剩余 1 项
+
+## 还需处理
+
+- **测试失败** · Reject the ninth connection.
+
+## 已经确认
+
+- **测试通过** · Admit the eighth connection.
+
+## 下一步
+
+- 查看失败测试，确认哪项行为不符合预期。
+- 在项目根目录运行 `agent-spec verify capacity`
+```
+
+展开「查看测试依据」，可以核对 `capacity/ninth` 绑定的实际测试
+`src/lib.rs` 中的 `tests::refuses_ninth`。读报告不会重跑测试。
+两条验收项可以由同一个测试提供证据，所以这里统计确认的验收项数。
+
+给自动化程序使用时加 `--format json`，输出字段不随语言改变。
+`passed` 统计自动通过的项，`reviewed` 统计人工勾选的项。跳过的测试标记为 `skip`，不计入通过数。只有证据没有过期且两者合计等于全部验收项时，里程碑才是 `verified`。
+
+## 同一份结果还能用吗
+
+`verify` 把这次结果写到项目的 `.agent-spec/milestones/capacity.json`。三种只读视图会核对当前输入。
+只要有自动项，除了里程碑原文，还要考虑 Rust 源码、Cargo 清单和锁文件、工具链声明及部分编译环境变量。
+同一包里与连接池无关的 Rust 文件改动也可能触发过期。
+
+```mermaid
+flowchart TD
+    R["读取里程碑"] --> S{"有验收记录吗？"}
+    S -->|没有| P["自动项等待验证"]
+    S -->|有| F{"输入指纹一致吗？"}
+    F -->|否| X["stale"]
+    F -->|是| D{"记录与验收项匹配吗？"}
+    D -->|否| E["报告记录错误"]
+    D -->|是| V["展示逐项结果"]
+```
+
+`stale` 表示旧记录不能解释当前状态。它没有指出哪一个测试会失败。`verify` 再跑一次才能回答。
+在记录保存前如果检测到已有输入变化，验证会报错。保存后再改，则在下次读取时识别。
+
+文档链接只提供线索。若只改了链接指向的说明文字、外部服务或测试数据，指纹未必变化。
+评审这类改动时应主动复核。记录里的校验和可发现意外损坏，不能证明谁运行过测试或批准过变更。
+
+## 检查构建缓存
+
+用旧备份覆盖源文件时，可能同时带回较早的修改时间。实测中，文件内容已经恢复，Cargo 仍复用了含错误条件的测试程序。
+遇到这种矛盾，可以选一个全新的构建目录复验，保留原缓存用于排查。
+
+```bash
+CARGO_TARGET_DIR="$(mktemp -d)" target/debug/agent-spec verify capacity --code "$pool"
+```
+
+在本例里，恢复 `active < 8` 后这次隔离构建应得到两项通过。
+输入指纹回答「记录对应哪些文件」，构建缓存还会影响「测试程序实际编译了什么」。
+[附录 A](appendix-a-reference.md)列出其他状态及应对方法。要把同一份结果交给 CI，见[第 11 章](ch11-ci.md#保留第一次验证的结论)。
+
+**版本说明** agent-spec 2.0.0-rc.1。文件收集见 `src/milestone/runner.rs` 的 `inputs`。记录校验和状态计算见 `src/milestone/evidence.rs` 的 `read` 与 `valid_items`，人读报告见 `src/milestone/present.rs`。

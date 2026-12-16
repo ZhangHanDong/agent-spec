@@ -26,6 +26,10 @@ status: active
 
 ## Role
 
+Benchmark plans and gates run under `agent-spec-full atlas benchmark`. The independent
+`rust-atlas` CLI exposes graph queries only. Its availability changes no evaluation
+defaults.
+
 E0 and E3 provide deterministic corpus, query scoring, and receipt structure.
 E1 is a separate adoption boundary for real execution. Agent A/B/C isolates
 Atlas primitives from B5 context; a second direct/worker experiment isolates D4

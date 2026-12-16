@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent Spec"
+  short_description: "Choose focused checks for a milestone or invariant"
+  default_prompt: "Use $agent-spec to check the current milestone and report any gaps."

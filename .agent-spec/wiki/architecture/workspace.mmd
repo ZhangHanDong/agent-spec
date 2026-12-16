@@ -1,21 +1,29 @@
 graph TD
   agent_spec["agent-spec"]
   agent_spec_code_graph_provider["agent-spec-code-graph-provider"]
+  agent_spec_contract_tools["agent-spec-contract-tools"]
   rust_atlas["rust-atlas"]
-  agent_spec --> agent_spec_code_graph_provider
   agent_spec --> blake3
   agent_spec --> clap
-  agent_spec --> getrandom
-  agent_spec --> rust_atlas
   agent_spec --> serde
   agent_spec --> serde_json
-  agent_spec --> thiserror
-  agent_spec --> tokio
+  agent_spec --> syn
   agent_spec_code_graph_provider --> blake3
   agent_spec_code_graph_provider --> serde
   agent_spec_code_graph_provider --> serde_json
   agent_spec_code_graph_provider --> thiserror
+  agent_spec_contract_tools --> agent_spec_code_graph_provider
+  agent_spec_contract_tools --> blake3
+  agent_spec_contract_tools --> clap
+  agent_spec_contract_tools --> getrandom
+  agent_spec_contract_tools --> rust_atlas
+  agent_spec_contract_tools --> serde
+  agent_spec_contract_tools --> serde_json
+  agent_spec_contract_tools --> syn
+  agent_spec_contract_tools --> thiserror
+  agent_spec_contract_tools --> tokio
   rust_atlas --> blake3
+  rust_atlas --> clap
   rust_atlas --> fs2
   rust_atlas --> getrandom
   rust_atlas --> ignore

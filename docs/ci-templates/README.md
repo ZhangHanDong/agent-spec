@@ -1,20 +1,17 @@
-# CI templates
+# CI for agent-spec 2.0
 
-Workflow files meant to be copied into **your** repository, not run by this
-one. They live here rather than under `.github/workflows/` so they do not
-execute on every agent-spec pull request — two workflows with the same `name:`
-racing for the same runner pool produced intermittent phantom red checks.
+For a Markdown milestone, install the `agent-spec` package and run
+`agent-spec verify <id>` from the project root. See the
+[quick start](../../README.md) for a working example.
 
-| Template | What it does | Copy to |
-|---|---|---|
-| `contract-guard-minimal.yml` | Runs `agent-spec guard` and posts the result — the fastest possible setup | `.github/workflows/contract-guard.yml` |
+For existing task contracts, copy
+[contract-guard-minimal.yml](contract-guard-minimal.yml) to
+`.github/workflows/contract-guard.yml` in the project that owns `specs/`.
+The workflow expects a Rust project and the published `v2.0.0-rc.1` Git tag.
+It builds [agent-spec-full](../full-cli.md) in the runner's temporary
+directory, outside the source tree being checked.
 
-For the full version — spec lint with a score threshold, verification against
-the PR's changed files, and a rendered Contract review summary posted to the
-PR — copy this repository's own
-[`.github/workflows/contract-guard.yml`](../../.github/workflows/contract-guard.yml).
-It is both agent-spec's live gate and a template, so what you copy is what is
-actually being run here.
-
-Pick the minimal one when you want a green/red signal with no setup, and the
-full one when you want the review summary in the PR conversation.
+The job builds the local Atlas graph, checks each contract and adds the
+results to the GitHub Actions job summary. A failing contract fails the job.
+The [repository workflow](../../.github/workflows/contract-guard.yml)
+also exercises this project's own milestone, handbook and optional tooling.

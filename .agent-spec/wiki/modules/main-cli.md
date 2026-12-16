@@ -2,6 +2,13 @@
 title: "Main CLI"
 type: module
 source_files:
+  - src/milestone
+  - skills/agent-spec/SKILL.md
+  - skills/agent-docs/SKILL.md
+  - crates/contract-tools/Cargo.toml
+  - install-skills.sh
+  - tests/onboarding.rs
+  - src/test_summary.rs
   - src/main.rs
   - src/atlas_daemon.rs
   - src/atlas_agent_eval.rs
@@ -16,7 +23,34 @@ status: draft
 
 ## Role
 
-Primary command dispatch and text/json formatting entrypoint. Atlas `flow`
+The default installer ships one `agent-spec` skill and the five-command CLI.
+`--atlas`, `--formal` and `--docs` select optional tools. `--docs-only` installs
+the documentation skill and command without a Rust build. For an existing
+contract, consult `skills/agent-spec-tool-first/SKILL.md` in this repository
+and build `agent-spec-full` with `cargo build --locked --features full`.
+
+`src/milestone/main.rs` dispatches init, verify, status, graph and report. `src/main.rs`
+dispatches the optional full toolset through `agent-spec-full`. Use `guard --format
+json` for single-run contract reviews.
+
+Reports put the original goal and open work ahead of the expandable test
+evidence. The goal heading selects the display language. Changing `--lang`
+leaves authored text, manual decisions and JSON evidence intact.
+
+Milestone checks resolve test paths in each Cargo target. Conditional declarations
+with the same path are ambiguous even if only one alternative has a binding.
+An explicit `verify --ael <BINARY>` uses the AEL assurance plan in place of
+Markdown. The runner shares Cargo resolution and batching across both paths.
+AEL judges scoped evidence and keeps control over spec and lockfile changes.
+An explicit `--producer` reads the assurance plan on stdin. Its version 1
+bundle goes to the same AEL gate as the Rust results. File anchors and
+method names in the specification never select an executable.
+For an AEL delivery review, retain the complete report and distinguish
+the selected task's results from project-wide critical gaps. Ordinary
+test failures retain `fail` in the local result and supply `inconclusive`
+evidence to AEL.
+
+Full CLI dispatch and text/JSON formatting entrypoint. Atlas `flow`
 always emits JSON and accepts no `--format` flag; disconnected results may
 include bounded `runtime_boundaries` while preserving the existing flow state.
 

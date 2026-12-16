@@ -347,7 +347,7 @@ mod tests {
 
     #[test]
     fn test_repo_requirements_declare_governance_status() {
-        let repo = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let repo = Path::new(env!("AGENT_SPEC_WORKSPACE"));
         let mut checked = 0;
         for entry in fs::read_dir(repo.join("knowledge/requirements")).unwrap() {
             let path = entry.unwrap().path();

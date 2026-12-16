@@ -2,6 +2,8 @@
 title: "Task Contract"
 type: concept
 source_files:
+  - docs/full-workflow.md
+  - docs/full-cli.md
   - README.md
   - AGENTS.md
   - skills/agent-spec-tool-first/SKILL.md
@@ -14,6 +16,10 @@ status: draft
 # Task Contract
 
 ## Role
+
+Use `agent-spec-full contract` for `.spec.md`. The default milestone headings and
+acceptance list are documented in `README.md`. Keep their receipts independent of
+contract acceptance and trace records.
 
 Human-authored task contract that defines intent, decisions, boundaries, and completion criteria.
 

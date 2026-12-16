@@ -14,6 +14,9 @@ status: maintained
 
 ## Role
 
+Wiki maintenance belongs to `agent-spec-full wiki`. The default graph command reads Rust
+module declarations directly and leaves the tracked Wiki untouched.
+
 Maintained agent-readable wiki pages backed by `source_files`, not durable KLL
 truth. Module and concept pages preserve reusable local understanding; project
 and flow pages preserve cross-project roles, protocols, mechanisms, and data

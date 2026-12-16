@@ -14,6 +14,10 @@ status: draft
 
 ## Role
 
+The full verifier uses completed libtest counts. An ignored-only selection yields
+`skip`. An incomplete process report yields `uncertain`. Read a milestone with
+`agent-spec report` when a fresh contract run is unnecessary.
+
 Full lint and verification loop for a Task Contract.
 
 ## Maintenance

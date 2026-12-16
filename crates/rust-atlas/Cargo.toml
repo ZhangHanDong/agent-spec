@@ -2,15 +2,22 @@
 name = "rust-atlas"
 description = "Evidence-aware Rust code graph for AI agents with incremental generations, SCIP/MIR overlays, bounded queries, and freshness gates"
 edition = "2024"
-version = "0.3.0"
+version = "0.4.0-rc.1"
 license = "MIT"
 repository = "https://github.com/ZhangHanDong/agent-spec"
 
 [features]
 default = []
+cli = ["dep:clap"]
 mir = []
 
+[[bin]]
+name = "rust-atlas"
+path = "src/main.rs"
+required-features = ["cli"]
+
 [dependencies]
+clap = { version = "4", features = ["derive"], optional = true }
 blake3 = "1"
 fs2 = "0.4"
 getrandom = "0.4"

@@ -1,41 +1,54 @@
 [package]
 name = "agent-spec"
-description = "Intent compiler for AI agent coding: human intent compiles through requirement IR into verifiable task contracts, mechanically verified against the code"
+description = "Verify Markdown milestones with focused Rust tests and reviewable evidence"
+default-run = "agent-spec"
+autobins = false
+build = false
 edition = "2024"
-version = "1.4.0"
+version.workspace = true
 license = "MIT"
 repository = "https://github.com/ZhangHanDong/agent-spec"
-homepage = "https://github.com/ZhangHanDong/agent-spec"
-exclude = [".superpowers/**"]
+homepage = "https://zhanghandong.github.io/agent-spec/"
+include = ["/src/milestone/**", "/src/test_summary.rs", "/tests/milestone.rs", "/README.md", "/LICENSE"]
 
 [workspace]
-members = [".", "crates/rust-atlas", "crates/code-graph-provider"]
-default-members = [".", "crates/rust-atlas", "crates/code-graph-provider"]
+members = [".", "crates/rust-atlas", "crates/code-graph-provider", "crates/contract-tools"]
+# The repository tools have no active targets until --features full is requested.
+default-members = [".", "crates/contract-tools"]
 exclude = [
     "fixtures/requirements-noteapp",
     "fixtures/atlas/basic",
     "fixtures/atlas/concurrent-query",
 ]
 
-[features]
-default = []
-mir = ["rust-atlas/mir"]
+[workspace.package]
+version = "2.0.0-rc.1"
 
-[dependencies]
-agent-spec-code-graph-provider = { path = "crates/code-graph-provider", version = "0.1.0" }
-rust-atlas = { path = "crates/rust-atlas", version = "0.3.0" }
+[workspace.dependencies]
 blake3 = "1"
-getrandom = "0.4"
-thiserror = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 clap = { version = "4", features = ["derive"] }
-tokio = { version = "1.49", features = ["full"] }
+syn = { version = "2", default-features = false, features = ["full", "parsing"] }
 
-[lints.rust]
+[[bin]]
+name = "agent-spec"
+path = "src/milestone/main.rs"
+
+[dependencies]
+blake3.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+clap.workspace = true
+syn.workspace = true
+
+[lints]
+workspace = true
+
+[workspace.lints.rust]
 unsafe_code = "deny"
 
-[lints.clippy]
+[workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
 unwrap_used = "deny"
 expect_used = "deny"

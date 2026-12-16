@@ -1,0 +1,57 @@
+# One Markdown milestone
+
+Look in `milestones/` first. Read the goal, acceptance items and linked
+documents. If several milestones match, use the id the user named or the
+one governing the changed behavior. Create a file only for a new outcome.
+
+`agent-spec init capacity --name "Pool capacity"` creates
+`milestones/capacity.md` without overwriting an existing file. Add `--lang zh`
+for `目标`, `验收` and `相关文档`. Keep the headings in order. Put task
+breakdowns in the implementation plan. Write the goal in the reader's words.
+Name each observable outcome so a reviewer can understand it without knowing
+the test name. Use the reference list to point to the source of truth.
+
+```markdown
+# Pool capacity
+
+## Goal
+Limit the pool to eight connections.
+
+## Acceptance
+- `ninth` Reject the ninth connection.
+- [ ] Review the message with a user.
+
+## References
+- [Pool implementation](../src/lib.rs)
+```
+
+Place the matching comment directly above a Rust test in the package.
+The id is the filename stem. Use one binding per key. Several keys may share
+the same test. Plain bullets and unchecked boxes stay open until a person
+confirms them. Never mark the human review complete from a passing test.
+
+```rust
+// @spec: capacity/ninth
+#[test]
+fn refuses_ninth() {
+    let allowed = admits(8);
+    assert!(!allowed);
+}
+```
+
+Run `agent-spec verify capacity --format json` after changes in a trusted
+project. Cargo may execute build scripts. Exit 0 means complete, 1 means
+incomplete or failed, and 2 means invalid input or an operational error.
+The example above stays incomplete while review is pending. Inspect the
+evidence before deciding what to fix.
+
+Read `agent-spec report capacity` or `agent-spec graph capacity` afterwards.
+Use `--code PATH` to select the project. Keep `.agent-spec/milestones/` local.
+Changed Rust inputs or milestone text invalidate receipts. Recheck changes
+to external fixtures or referenced documents separately.
+
+A report starts with the original goal and lists open items first. A reader
+can expand the test evidence to check the binding. A `## 目标` heading selects
+Chinese labels automatically. Use `--lang en` or `--lang zh` to override
+the labels while preserving the author's words. Use `--format json` for
+automation. The output language has no effect on the evidence.

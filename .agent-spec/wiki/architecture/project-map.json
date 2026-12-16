@@ -5,7 +5,7 @@
       "id": "agent-spec",
       "title": "agent-spec",
       "repo": ".",
-      "role": "Specification compiler and code live wiki host",
+      "role": "Markdown milestone verification and optional full contract workflow",
       "interfaces": [
         "cli",
         "filesystem"

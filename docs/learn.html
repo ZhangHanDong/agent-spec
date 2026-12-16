@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f9f3">
+  <meta name="description" content="动手验收一个连接池，理解 agent-spec 如何把目标、测试与证据连起来。">
+  <title>agent-spec 2.0 RC1 · 交互教程</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="learn.css">
+  <script defer src="learn-model.js"></script>
+  <script defer src="learn.js"></script>
+</head>
+<body class="lesson">
+  <a class="skip" href="#workspace" id="skip">跳到实验区</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" id="home" href="index.html"><img src="mark.svg" alt="" width="32" height="32">agent-spec<span class="version">v2.0.0-rc.1</span></a>
+      <div class="tools">
+        <a id="guide" href="book/index.html">中文手册</a>
+        <a id="install" href="index.html#start">安装</a>
+        <button type="button" id="language" lang="en">EN</button>
+        <button type="button" id="reset">重新开始</button>
+      </div>
+    </div>
+  </header>
+  <div class="trail-wrap">
+    <nav id="trail" class="wrap" aria-label="选择一个实验"></nav>
+  </div>
+  <main class="wrap" id="workspace">
+    <noscript><p>交互教程需要 JavaScript。<a href="book/index.html">阅读中文手册</a> · <a href="index.html">Home</a></p></noscript>
+    <div class="lesson-body">
+      <div id="lesson-intro"></div>
+      <div id="scene"></div>
+    </div>
+    <div class="page-controls">
+      <a id="prev" class="under" href="index.html">返回首页</a>
+      <a id="read" class="under" href="book/index.html">阅读本章</a>
+      <a id="next" class="primary" href="#binding">下一步</a>
+    </div>
+    <div id="local"></div>
+    <p class="fine" id="disclosure">浏览器模拟示例逻辑，不访问你的项目，也不会运行 Cargo。</p>
+  </main>
+  <div class="notice" role="status"></div>
+  <div class="sr" id="announcement" role="status" aria-atomic="true"></div>
+</body>
+</html>

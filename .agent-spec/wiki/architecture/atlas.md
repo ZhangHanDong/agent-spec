@@ -2,6 +2,7 @@
 title: "Rust Atlas Architecture"
 type: architecture
 source_files:
+  - crates/rust-atlas/src/main.rs
   - crates/rust-atlas/src/lib.rs
   - crates/rust-atlas/src/index.rs
   - crates/rust-atlas/src/generation.rs
@@ -52,6 +53,14 @@ status: active
 # Rust Atlas Architecture
 
 ## Role
+
+For direct use, build `rust-atlas` with the `cli` feature. Its search, query, flow and
+impact commands use frozen reads. Daemon and evaluation commands remain part of
+`agent-spec-full atlas`. Milestone diagrams need no graph generation.
+
+SCIP symbol labels beginning with `local ` belong to one document. Both the
+kind lookup and the definition lookup use the document path. Older SCIP
+overlays need a new build with the current index. A syn-only graph is unaffected.
 
 Rust Atlas persists the Rust code graph as JSON shards and rebuilds a derived
 query index for deterministic lookup. Schema v6 records edge occurrence and

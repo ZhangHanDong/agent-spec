@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent Spec Formal Verification"
+  short_description: "Check critical invariants with TLA+, Lean and AEL"
+  default_prompt: "Use $agent-spec-formal to verify one critical invariant, replay a counterexample and report the limits of the check."

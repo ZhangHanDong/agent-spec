@@ -107,7 +107,9 @@ impl Verifier for BoundariesVerifier {
     }
 }
 
-fn collect_path_boundaries(sections: &[crate::spec_core::Section]) -> (Vec<String>, Vec<String>) {
+pub(crate) fn collect_path_boundaries(
+    sections: &[crate::spec_core::Section],
+) -> (Vec<String>, Vec<String>) {
     let mut allowed = Vec::new();
     let mut forbidden = Vec::new();
 
@@ -134,17 +136,16 @@ fn collect_path_boundaries(sections: &[crate::spec_core::Section]) -> (Vec<Strin
 }
 
 fn looks_like_path_boundary(text: &str) -> bool {
-    let trimmed = text.trim();
-    trimmed.contains('/')
-        || trimmed.contains('\\')
-        || trimmed.contains('*')
-        || trimmed.ends_with(".rs")
-        || trimmed.ends_with(".ts")
-        || trimmed.ends_with(".js")
-        || trimmed.ends_with(".py")
-        || trimmed.ends_with(".md")
-        || trimmed.ends_with(".spec")
-        || trimmed.ends_with(".spec.md")
+    let path = text.trim().trim_matches('`');
+    // Root files (including dotfiles) need no language-specific extension list.
+    // A bare prose sentence with punctuation is not an allow-list.
+    path.contains(['/', '\\', '*'])
+        || path.rsplit_once('.').is_some_and(|(_, suffix)| {
+            !suffix.is_empty()
+                && suffix
+                    .chars()
+                    .all(|c| c.is_alphanumeric() || matches!(c, '-' | '_'))
+        })
 }
 
 fn normalize_change_paths(paths: &[PathBuf], workspace_root: Option<&Path>) -> Vec<String> {
@@ -183,7 +184,7 @@ fn normalize_pattern(pattern: &str) -> String {
         .to_string()
 }
 
-fn path_matches_pattern(pattern: &str, path: &str) -> bool {
+pub(crate) fn path_matches_pattern(pattern: &str, path: &str) -> bool {
     let pattern_segments: Vec<&str> = pattern
         .split('/')
         .filter(|segment| !segment.is_empty())
@@ -349,6 +350,7 @@ name: "Docs"
 
 ### Allowed Changes
 - README.md
+- Release Notes.md
 "#,
         )
         .unwrap();
@@ -357,7 +359,10 @@ name: "Docs"
         let results = verifier
             .verify(&VerificationContext {
                 code_paths: vec![PathBuf::from(".")],
-                change_paths: vec![PathBuf::from("README.md")],
+                change_paths: vec![
+                    PathBuf::from("README.md"),
+                    PathBuf::from("Release Notes.md"),
+                ],
                 ai_mode: AiMode::Off,
                 resolved_spec: resolved,
             })
@@ -365,6 +370,56 @@ name: "Docs"
 
         assert_eq!(results.len(), 1);
         assert_eq!(results[0].verdict, Verdict::Pass);
+    }
+
+    #[test]
+    fn root_files_match_literally_and_forbidden_paths_still_win() {
+        let resolved_spec = make_resolved_spec(
+            r#"spec: task
+name: "Root changes"
+---
+
+## Boundaries
+
+### Allowed Changes
+- Cargo.toml
+- Cargo.lock
+- `.aider.conf.yml`
+- .cursorrules
+- install-skills.sh
+- .secret
+
+### Forbidden
+- .secret
+- Preserve existing user files.
+"#,
+        )
+        .unwrap();
+        let results = BoundariesVerifier
+            .verify(&VerificationContext {
+                code_paths: vec![PathBuf::from(".")],
+                change_paths: [
+                    "Cargo.toml",
+                    "Cargo.lock",
+                    ".aider.conf.yml",
+                    ".cursorrules",
+                    "install-skills.sh",
+                    ".secret",
+                    "other/Cargo.toml",
+                    "install-skills.sh.bak",
+                ]
+                .into_iter()
+                .map(PathBuf::from)
+                .collect(),
+                ai_mode: AiMode::Off,
+                resolved_spec,
+            })
+            .unwrap();
+        let steps = &results[0].step_results;
+        assert_eq!(steps.len(), 8);
+        assert!(steps[..5].iter().all(|s| s.verdict == Verdict::Pass));
+        assert!(steps[5..].iter().all(|s| s.verdict == Verdict::Fail));
+        assert!(steps[5].reason.contains("forbidden"));
     }
 
     #[test]

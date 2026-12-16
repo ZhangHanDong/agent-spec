@@ -53,7 +53,7 @@ estimate: 2d
 - CHANGELOG.md
 
 ### Symbols
-- rust-atlas: agent_spec::atlas_eval
+- rust-atlas: agent_spec_full::atlas_eval
 
 ### Forbidden
 - 不改变旧 E0 corpus、run plan 或 receipt 的解析兼容性

@@ -293,7 +293,7 @@ mod tests {
         );
         assert_eq!(manifest.outputs.len(), 1);
 
-        let schema_file = Path::new(env!("CARGO_MANIFEST_DIR"))
+        let schema_file = Path::new(env!("AGENT_SPEC_WORKSPACE"))
             .join("docs/intent-compiler/schemas/compilation-provenance-v2.schema.json");
         let schema_text = fs::read_to_string(&schema_file)
             .unwrap_or_else(|e| panic!("{} must exist: {e}", schema_file.display()));

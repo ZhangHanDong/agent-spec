@@ -1,6 +1,8 @@
 # Intent Compiler YAML Frontend v1
 
-`agent-spec requirements import --from <file>.yaml` translates a
+> Follow the [full CLI setup](../full-cli.md) to run these commands with agent-spec 2.0.
+
+`agent-spec-full requirements import --from <file>.yaml` translates a
 reference-style requirement tree into Requirement IR documents under
 `knowledge/requirements/`. The IR and every downstream stage (`lint-knowledge`,
 `requirements graph`, `work-units`, `plan`) stay frozen — this is a source
@@ -84,7 +86,7 @@ Contract: `specs/task-intent-compiler-yaml-frontend.spec.md`
 
 ## Export (the inverse projection)
 
-`agent-spec requirements export --knowledge knowledge --out requirements.yaml [--id REQ-X]...`
+`agent-spec-full requirements export --knowledge knowledge --out requirements.yaml [--id REQ-X]...`
 projects confirmed requirement documents back into this dialect. The exported
 file is derived — never the source of truth for a confirmed requirement.
 

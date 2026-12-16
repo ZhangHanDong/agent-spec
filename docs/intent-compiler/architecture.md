@@ -1,13 +1,8 @@
 # Intent Compiler Architecture
 
-> Status: target architecture. Requirement intake, Requirement IR, work units,
-> Task Contracts, plan DAGs, lifecycle, trace, and archive exist today. The
-> Requirement Governance transition commands, Code Graph Provider interface,
-> Intent-Code Linker, Quality Planning, and Execution Bundle described below are
-> planned extensions unless their roadmap contracts say otherwise.
-> Current-pipeline diagram: README §"Architecture: the Intent Compiler".
-> Delivery boundary 1 (governance gate + transitions) shipped via
-> `specs/task-requirement-governance-transitions.spec.md`.
+The [full CLI guide](../full-cli.md) shows the current pipeline and how to build
+`agent-spec-full` from the 2.0 checkout. This design also covers planned work.
+Check the corresponding contract for each feature’s delivery status.
 
 ## Purpose
 
@@ -106,9 +101,9 @@ Compilation must not mutate this status. Planned transition commands should make
 the human action explicit, for example:
 
 ```bash
-agent-spec requirements transition REQ-123 --to accepted
-agent-spec requirements transition REQ-123 --to rejected
-agent-spec requirements supersede REQ-123 --by REQ-456
+agent-spec-full requirements transition REQ-123 --to accepted
+agent-spec-full requirements transition REQ-123 --to rejected
+agent-spec-full requirements supersede REQ-123 --by REQ-456
 ```
 
 ## Pipeline Integrity
@@ -133,7 +128,7 @@ migration is complete, so `.agent-spec/orphan-baseline.json` must remain empty
 and any non-empty list is an Error. Active orphan task contracts are reported
 at Warning severity. The id prefix each layer uses is
 registered in `knowledge/standards/operational/id-registry.md`, and
-`agent-spec knowledge new <kind> <id>` scaffolds against that registry so a
+`agent-spec-full knowledge new <kind> <id>` scaffolds against that registry so a
 new artifact starts lint-clean with its single exit already stated.
 
 ## Decision Points
@@ -272,7 +267,7 @@ For example, a shipped requirement can remain `accepted`, have execution state
 A planned aggregate query should expose all axes without conflation:
 
 ```bash
-agent-spec requirements status REQ-123
+agent-spec-full requirements status REQ-123
 ```
 
 ## Delivery Boundaries

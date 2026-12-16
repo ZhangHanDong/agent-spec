@@ -37,3 +37,8 @@ to supply equivalent metadata later.
 `Cargo.toml` and Cargo metadata output feed the Rust provider. The provider
 normalizes packages, targets, modules, entrypoints, and dependency edges into
 the wiki architecture inventory consumed by agents and lint/check workflows.
+
+Resolve target source paths against the workspace root. In this repository
+`crates/contract-tools/Cargo.toml` points to `../../src/main.rs`. The inventory
+records `src/main.rs` under `agent-spec-contract-tools`, while the public
+`agent-spec` binary enters at `src/milestone/main.rs`.

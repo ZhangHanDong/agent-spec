@@ -3,9 +3,9 @@
   "root": ".",
   "packages": [
     {
-      "id": "path+.#1.2.0",
+      "id": "path+.#2.0.0",
       "name": "agent-spec",
-      "version": "1.2.0",
+      "version": "2.0.0",
       "path": ".",
       "language": "rust",
       "kind": "workspace-member"
@@ -15,6 +15,14 @@
       "name": "agent-spec-code-graph-provider",
       "version": "0.1.0",
       "path": "crates/code-graph-provider",
+      "language": "rust",
+      "kind": "workspace-member"
+    },
+    {
+      "id": "path+crates/contract-tools#2.0.0",
+      "name": "agent-spec-contract-tools",
+      "version": "2.0.0",
+      "path": "crates/contract-tools",
       "language": "rust",
       "kind": "workspace-member"
     },
@@ -32,13 +40,37 @@
       "package": "agent-spec",
       "name": "agent-spec",
       "kind": "bin",
-      "src_path": "src/main.rs"
+      "src_path": "src/milestone/main.rs"
     },
     {
       "package": "agent-spec",
-      "name": "build-script-build",
-      "kind": "custom-build",
-      "src_path": "build.rs"
+      "name": "book",
+      "kind": "test",
+      "src_path": "tests/book.rs"
+    },
+    {
+      "package": "agent-spec",
+      "name": "contract_guard_workflow",
+      "kind": "test",
+      "src_path": "tests/contract_guard_workflow.rs"
+    },
+    {
+      "package": "agent-spec",
+      "name": "doc_engineering",
+      "kind": "test",
+      "src_path": "tests/doc_engineering.rs"
+    },
+    {
+      "package": "agent-spec",
+      "name": "milestone",
+      "kind": "test",
+      "src_path": "tests/milestone.rs"
+    },
+    {
+      "package": "agent-spec",
+      "name": "onboarding",
+      "kind": "test",
+      "src_path": "tests/onboarding.rs"
     },
     {
       "package": "agent-spec-code-graph-provider",
@@ -47,19 +79,43 @@
       "src_path": "crates/code-graph-provider/src/lib.rs"
     },
     {
+      "package": "agent-spec-contract-tools",
+      "name": "agent-spec-full",
+      "kind": "bin",
+      "src_path": "src/main.rs"
+    },
+    {
+      "package": "agent-spec-contract-tools",
+      "name": "build-script-build",
+      "kind": "custom-build",
+      "src_path": "build.rs"
+    },
+    {
+      "package": "agent-spec-contract-tools",
+      "name": "guard",
+      "kind": "test",
+      "src_path": "crates/contract-tools/tests/guard.rs"
+    },
+    {
+      "package": "rust-atlas",
+      "name": "rust-atlas",
+      "kind": "bin",
+      "src_path": "crates/rust-atlas/src/main.rs"
+    },
+    {
       "package": "rust-atlas",
       "name": "rust_atlas",
       "kind": "lib",
       "src_path": "crates/rust-atlas/src/lib.rs"
+    },
+    {
+      "package": "rust-atlas",
+      "name": "standalone",
+      "kind": "test",
+      "src_path": "crates/rust-atlas/tests/standalone.rs"
     }
   ],
   "dependencies": [
-    {
-      "from": "agent-spec",
-      "to": "agent-spec-code-graph-provider",
-      "kind": "local",
-      "source": "cargo-metadata"
-    },
     {
       "from": "agent-spec",
       "to": "blake3",
@@ -74,18 +130,6 @@
     },
     {
       "from": "agent-spec",
-      "to": "getrandom",
-      "kind": "external",
-      "source": "cargo-metadata"
-    },
-    {
-      "from": "agent-spec",
-      "to": "rust-atlas",
-      "kind": "local",
-      "source": "cargo-metadata"
-    },
-    {
-      "from": "agent-spec",
       "to": "serde",
       "kind": "external",
       "source": "cargo-metadata"
@@ -98,13 +142,7 @@
     },
     {
       "from": "agent-spec",
-      "to": "thiserror",
-      "kind": "external",
-      "source": "cargo-metadata"
-    },
-    {
-      "from": "agent-spec",
-      "to": "tokio",
+      "to": "syn",
       "kind": "external",
       "source": "cargo-metadata"
     },
@@ -129,12 +167,78 @@
     {
       "from": "agent-spec-code-graph-provider",
       "to": "thiserror",
+      "kind": "external",
+      "source": "cargo-metadata"
+    },
+    {
+      "from": "agent-spec-contract-tools",
+      "to": "agent-spec-code-graph-provider",
+      "kind": "local",
+      "source": "cargo-metadata"
+    },
+    {
+      "from": "agent-spec-contract-tools",
+      "to": "blake3",
+      "kind": "external",
+      "source": "cargo-metadata"
+    },
+    {
+      "from": "agent-spec-contract-tools",
+      "to": "clap",
+      "kind": "external",
+      "source": "cargo-metadata"
+    },
+    {
+      "from": "agent-spec-contract-tools",
+      "to": "getrandom",
+      "kind": "external",
+      "source": "cargo-metadata"
+    },
+    {
+      "from": "agent-spec-contract-tools",
+      "to": "rust-atlas",
+      "kind": "local",
+      "source": "cargo-metadata"
+    },
+    {
+      "from": "agent-spec-contract-tools",
+      "to": "serde",
+      "kind": "external",
+      "source": "cargo-metadata"
+    },
+    {
+      "from": "agent-spec-contract-tools",
+      "to": "serde_json",
+      "kind": "external",
+      "source": "cargo-metadata"
+    },
+    {
+      "from": "agent-spec-contract-tools",
+      "to": "syn",
+      "kind": "external",
+      "source": "cargo-metadata"
+    },
+    {
+      "from": "agent-spec-contract-tools",
+      "to": "thiserror",
+      "kind": "external",
+      "source": "cargo-metadata"
+    },
+    {
+      "from": "agent-spec-contract-tools",
+      "to": "tokio",
       "kind": "external",
       "source": "cargo-metadata"
     },
     {
       "from": "rust-atlas",
       "to": "blake3",
+      "kind": "external",
+      "source": "cargo-metadata"
+    },
+    {
+      "from": "rust-atlas",
+      "to": "clap",
       "kind": "external",
       "source": "cargo-metadata"
     },
@@ -235,6 +339,46 @@
     {
       "name": "main",
       "path": "src/main.rs",
+      "kind": "rust-module"
+    },
+    {
+      "name": "milestone::ael",
+      "path": "src/milestone/ael.rs",
+      "kind": "rust-module"
+    },
+    {
+      "name": "milestone::bindings",
+      "path": "src/milestone/bindings.rs",
+      "kind": "rust-module"
+    },
+    {
+      "name": "milestone::evidence",
+      "path": "src/milestone/evidence.rs",
+      "kind": "rust-module"
+    },
+    {
+      "name": "milestone::graph",
+      "path": "src/milestone/graph.rs",
+      "kind": "rust-module"
+    },
+    {
+      "name": "milestone::main",
+      "path": "src/milestone/main.rs",
+      "kind": "rust-module"
+    },
+    {
+      "name": "milestone::present",
+      "path": "src/milestone/present.rs",
+      "kind": "rust-module"
+    },
+    {
+      "name": "milestone::runner",
+      "path": "src/milestone/runner.rs",
+      "kind": "rust-module"
+    },
+    {
+      "name": "milestone::spec",
+      "path": "src/milestone/spec.rs",
       "kind": "rust-module"
     },
     {
@@ -613,6 +757,11 @@
       "kind": "rust-module"
     },
     {
+      "name": "test_summary",
+      "path": "src/test_summary.rs",
+      "kind": "rust-module"
+    },
+    {
       "name": "vcs",
       "path": "src/vcs.rs",
       "kind": "rust-module"
@@ -735,6 +884,12 @@
     },
     {
       "from": "main",
+      "to": "test_summary",
+      "kind": "declares",
+      "source": "src/main.rs"
+    },
+    {
+      "from": "main",
       "to": "vcs",
       "kind": "declares",
       "source": "src/main.rs"
@@ -826,6 +981,12 @@
     {
       "from": "spec_gateway::plan",
       "to": "spec_core",
+      "kind": "uses",
+      "source": "src/spec_gateway/plan.rs"
+    },
+    {
+      "from": "spec_gateway::plan",
+      "to": "spec_verify",
       "kind": "uses",
       "source": "src/spec_gateway/plan.rs"
     },
@@ -1131,6 +1292,12 @@
     },
     {
       "from": "spec_knowledge::requirement",
+      "to": "spec_core",
+      "kind": "uses",
+      "source": "src/spec_knowledge/requirement.rs"
+    },
+    {
+      "from": "spec_knowledge::requirement",
       "to": "spec_knowledge",
       "kind": "uses",
       "source": "src/spec_knowledge/requirement.rs"
@@ -1152,6 +1319,18 @@
       "to": "spec_core",
       "kind": "uses",
       "source": "src/spec_knowledge/sarif.rs"
+    },
+    {
+      "from": "spec_knowledge::scaffold",
+      "to": "spec_core",
+      "kind": "uses",
+      "source": "src/spec_knowledge/scaffold.rs"
+    },
+    {
+      "from": "spec_knowledge::scaffold",
+      "to": "spec_knowledge",
+      "kind": "uses",
+      "source": "src/spec_knowledge/scaffold.rs"
     },
     {
       "from": "spec_knowledge::status",
@@ -1496,6 +1675,12 @@
       "source": "src/spec_verify/test_verifier.rs"
     },
     {
+      "from": "spec_verify::test_verifier",
+      "to": "test_summary",
+      "kind": "uses",
+      "source": "src/spec_verify/test_verifier.rs"
+    },
+    {
       "from": "spec_wiki",
       "to": "spec_wiki::architecture",
       "kind": "declares",
@@ -1562,14 +1747,59 @@
       "kind": "lib"
     },
     {
+      "name": "guard",
+      "path": "crates/contract-tools/tests/guard.rs",
+      "kind": "test"
+    },
+    {
       "name": "rust_atlas",
       "path": "crates/rust-atlas/src/lib.rs",
       "kind": "lib"
     },
     {
-      "name": "agent-spec",
+      "name": "rust-atlas",
+      "path": "crates/rust-atlas/src/main.rs",
+      "kind": "bin"
+    },
+    {
+      "name": "standalone",
+      "path": "crates/rust-atlas/tests/standalone.rs",
+      "kind": "test"
+    },
+    {
+      "name": "agent-spec-full",
       "path": "src/main.rs",
       "kind": "bin"
+    },
+    {
+      "name": "agent-spec",
+      "path": "src/milestone/main.rs",
+      "kind": "bin"
+    },
+    {
+      "name": "book",
+      "path": "tests/book.rs",
+      "kind": "test"
+    },
+    {
+      "name": "contract_guard_workflow",
+      "path": "tests/contract_guard_workflow.rs",
+      "kind": "test"
+    },
+    {
+      "name": "doc_engineering",
+      "path": "tests/doc_engineering.rs",
+      "kind": "test"
+    },
+    {
+      "name": "milestone",
+      "path": "tests/milestone.rs",
+      "kind": "test"
+    },
+    {
+      "name": "onboarding",
+      "path": "tests/onboarding.rs",
+      "kind": "test"
     }
   ],
   "source_files": [
@@ -1578,9 +1808,19 @@
     "build.rs",
     "crates/code-graph-provider/Cargo.toml",
     "crates/code-graph-provider/src/lib.rs",
+    "crates/contract-tools/Cargo.toml",
+    "crates/contract-tools/tests/guard.rs",
     "crates/rust-atlas/Cargo.toml",
     "crates/rust-atlas/src/lib.rs",
-    "src/main.rs"
+    "crates/rust-atlas/src/main.rs",
+    "crates/rust-atlas/tests/standalone.rs",
+    "src/main.rs",
+    "src/milestone/main.rs",
+    "tests/book.rs",
+    "tests/contract_guard_workflow.rs",
+    "tests/doc_engineering.rs",
+    "tests/milestone.rs",
+    "tests/onboarding.rs"
   ],
   "diagnostics": []
 }

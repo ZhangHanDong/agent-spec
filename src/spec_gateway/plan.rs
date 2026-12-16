@@ -5,7 +5,8 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 
 use super::TaskContract;
-use crate::spec_core::{BoundaryCategory, Section};
+use crate::spec_core::Section;
+use crate::spec_verify::{collect_path_boundaries, path_matches_pattern};
 
 /// Complete plan context: contract + codebase + task sketch.
 #[derive(Debug, Clone, Serialize)]
@@ -79,7 +80,7 @@ pub fn build_plan_context(
     let mut warnings = Vec::new();
 
     // Extract allowed path patterns from boundaries
-    let allowed_patterns = collect_allowed_patterns(&resolved.task.sections);
+    let (allowed_patterns, _) = collect_path_boundaries(&resolved.task.sections);
 
     // Scan codebase
     let codebase_context = scan_codebase(code_dir, &allowed_patterns, depth, &mut warnings);
@@ -93,42 +94,6 @@ pub fn build_plan_context(
         task_sketch,
         warnings,
     }
-}
-
-/// Extract allowed change patterns from spec boundaries.
-fn collect_allowed_patterns(sections: &[Section]) -> Vec<String> {
-    let mut allowed = Vec::new();
-    for section in sections {
-        if let Section::Boundaries { items, .. } = section {
-            for item in items {
-                if item.category == BoundaryCategory::Allow && looks_like_path(&item.text) {
-                    allowed.push(normalize_pattern(&item.text));
-                }
-            }
-        }
-    }
-    allowed
-}
-
-fn looks_like_path(text: &str) -> bool {
-    let trimmed = text.trim();
-    trimmed.contains('/')
-        || trimmed.contains('\\')
-        || trimmed.contains('*')
-        || trimmed.ends_with(".rs")
-        || trimmed.ends_with(".ts")
-        || trimmed.ends_with(".js")
-        || trimmed.ends_with(".py")
-}
-
-fn normalize_pattern(pattern: &str) -> String {
-    pattern
-        .trim()
-        .trim_matches('`')
-        .replace('\\', "/")
-        .trim_start_matches("./")
-        .trim_matches('/')
-        .to_string()
 }
 
 /// Scan the codebase for files matching allowed patterns.
@@ -163,13 +128,23 @@ fn scan_codebase(
         }
 
         let mut found_files = Vec::new();
-        collect_matching_files(
-            code_dir,
-            &scan_root,
-            pattern,
-            &gitignore_rules,
-            &mut found_files,
-        );
+        if scan_root.is_file() {
+            // A literal file is already the match. Do not scan its siblings.
+            if !is_gitignored(pattern, &gitignore_rules)
+                && let (Ok(root), Ok(file)) = (code_dir.canonicalize(), scan_root.canonicalize())
+                && root.join(pattern) == file
+            {
+                found_files.push(scan_root);
+            }
+        } else {
+            collect_matching_files(
+                code_dir,
+                &scan_root,
+                pattern,
+                &gitignore_rules,
+                &mut found_files,
+            );
+        }
 
         for file_path in found_files {
             let rel_path = file_path
@@ -424,67 +399,6 @@ fn is_gitignored(rel_path: &str, rules: &[String]) -> bool {
     false
 }
 
-/// Glob pattern matching (reuses logic from boundaries.rs).
-fn path_matches_pattern(pattern: &str, path: &str) -> bool {
-    let pattern_segments: Vec<&str> = pattern.split('/').filter(|s| !s.is_empty()).collect();
-    let path_segments: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
-    match_segments(&pattern_segments, &path_segments)
-}
-
-fn match_segments(pattern: &[&str], path: &[&str]) -> bool {
-    if pattern.is_empty() {
-        return path.is_empty();
-    }
-
-    if pattern[0] == "**" {
-        return (0..=path.len()).any(|i| match_segments(&pattern[1..], &path[i..]));
-    }
-
-    if path.is_empty() {
-        return false;
-    }
-
-    segment_matches(pattern[0], path[0]) && match_segments(&pattern[1..], &path[1..])
-}
-
-fn segment_matches(pattern: &str, segment: &str) -> bool {
-    if pattern == "*" {
-        return true;
-    }
-    if !pattern.contains('*') {
-        return pattern == segment;
-    }
-
-    let parts: Vec<&str> = pattern.split('*').collect();
-    let anchored_start = !pattern.starts_with('*');
-    let anchored_end = !pattern.ends_with('*');
-    let mut cursor = 0usize;
-
-    for (index, part) in parts.iter().enumerate() {
-        if part.is_empty() {
-            continue;
-        }
-        if index == 0 && anchored_start {
-            if !segment[cursor..].starts_with(part) {
-                return false;
-            }
-            cursor += part.len();
-            continue;
-        }
-        if let Some(found) = segment[cursor..].find(part) {
-            cursor += found + part.len();
-        } else {
-            return false;
-        }
-    }
-
-    if anchored_end && let Some(last_part) = parts.iter().rev().find(|part| !part.is_empty()) {
-        return segment.ends_with(last_part);
-    }
-
-    true
-}
-
 /// Build a task sketch from scenario dependencies using topological sort.
 fn build_task_sketch(scenarios: &[crate::spec_core::Scenario], sections: &[Section]) -> TaskSketch {
     if scenarios.is_empty() {
@@ -580,7 +494,7 @@ fn collect_boundary_paths_for_scenarios(
     sections: &[Section],
 ) -> Vec<String> {
     // Get all allowed change paths
-    let allowed = collect_allowed_patterns(sections);
+    let (allowed, _) = collect_path_boundaries(sections);
 
     // Check scenario steps for file path references
     let mut paths: Vec<String> = Vec::new();
@@ -808,7 +722,7 @@ pub fn format_plan_prompt(ctx: &PlanContext) -> String {
     out.push_str("## Execution Protocol\n\n");
     out.push_str("### Two-Stage Review\n");
     out.push_str("After implementing each scenario group:\n");
-    out.push_str("1. **Spec compliance**: Execute `agent-spec lifecycle` with that group's test selectors. All must show `pass`.\n");
+    out.push_str("1. **Spec compliance**: Execute `agent-spec-full lifecycle` with that group's test selectors. All must show `pass`.\n");
     out.push_str("2. **Code quality**: Review for dead code, `.unwrap()` in production paths, boundary violations, unnecessary complexity.\n\n");
     out.push_str(
         "Do NOT proceed to the next group until both stages pass for the current group.\n\n",
@@ -979,7 +893,7 @@ mod tests {
         let contract = make_test_contract();
         let resolved = make_test_resolved();
         // Use actual project root so we scan real files
-        let code_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let code_dir = std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"));
         let ctx = build_plan_context(&contract, &resolved, code_dir, ScanDepth::Shallow);
 
         assert!(!ctx.codebase_context.files.is_empty());
@@ -1032,6 +946,26 @@ mod tests {
     }
 
     #[test]
+    fn test_plan_scans_only_the_named_root_files() {
+        let mut warnings = Vec::new();
+        let files = scan_codebase(
+            Path::new(env!("AGENT_SPEC_WORKSPACE")),
+            &["Cargo.toml".into(), "install-skills.sh".into()],
+            ScanDepth::Shallow,
+            &mut warnings,
+        );
+        assert!(warnings.is_empty(), "{warnings:?}");
+        assert_eq!(
+            files
+                .files
+                .iter()
+                .map(|f| f.path.as_str())
+                .collect::<Vec<_>>(),
+            ["Cargo.toml", "install-skills.sh"]
+        );
+    }
+
+    #[test]
     fn test_plan_respects_gitignore() {
         let contract = TaskContract {
             name: "Test".into(),
@@ -1076,7 +1010,7 @@ mod tests {
             all_scenarios: Vec::new(),
         };
 
-        let code_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let code_dir = std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"));
         let ctx = build_plan_context(&contract, &resolved, code_dir, ScanDepth::Shallow);
 
         // None of the files should be under target/
@@ -1188,7 +1122,7 @@ name: "退款"
     fn test_plan_full_depth_includes_pub_signatures() {
         let contract = make_test_contract();
         let resolved = make_test_resolved();
-        let code_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let code_dir = std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"));
         let ctx = build_plan_context(&contract, &resolved, code_dir, ScanDepth::Full);
 
         // At least some files should have pub signatures
@@ -1245,7 +1179,7 @@ name: "退款"
             all_scenarios: Vec::new(),
         };
 
-        let code_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let code_dir = std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"));
         let ctx = build_plan_context(&contract, &resolved, code_dir, ScanDepth::Shallow);
 
         assert!(!ctx.warnings.is_empty(), "should warn about missing path");
@@ -1259,7 +1193,7 @@ name: "退款"
     fn test_plan_lists_existing_test_functions() {
         let contract = make_test_contract();
         let resolved = make_test_resolved();
-        let code_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let code_dir = std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"));
         let ctx = build_plan_context(&contract, &resolved, code_dir, ScanDepth::Shallow);
 
         // The spec_gateway directory should have test functions (at least in brief.rs or this file)

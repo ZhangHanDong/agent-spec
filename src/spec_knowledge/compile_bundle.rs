@@ -305,7 +305,7 @@ mod tests {
         fs::write(
             dir.join("knowledge/requirements/req-b.md"),
             include_str!(concat!(
-                env!("CARGO_MANIFEST_DIR"),
+                env!("AGENT_SPEC_WORKSPACE"),
                 "/fixtures/requirements-parity/knowledge/requirements/req-parity-booking.md"
             )),
         )
@@ -460,7 +460,7 @@ mod tests {
     #[test]
     fn test_core_schemas_and_neutral_layout_carry_no_reference_token() {
         let schema_dir =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/intent-compiler/schemas");
+            std::path::Path::new(env!("AGENT_SPEC_WORKSPACE")).join("docs/intent-compiler/schemas");
         let token = regex_lite_word_scan();
         for entry in fs::read_dir(&schema_dir).unwrap() {
             let path = entry.unwrap().path();
@@ -519,7 +519,7 @@ mod tests {
     #[test]
     fn test_parity_fixture_reference_tree_imports_cleanly() {
         // The verbatim reference file (ARC-native shape) is the fixture now.
-        let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        let fixture = std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"))
             .join("fixtures/arc-native/requirements.yaml");
         let input = fs::read_to_string(&fixture).unwrap();
         let docs = crate::spec_knowledge::import_requirements_yaml(&input, "requirements.yaml")
@@ -528,7 +528,7 @@ mod tests {
         assert!(docs[0].content.contains("## Scenarios"));
 
         // The v1.1 exchange-dialect fixture stays importable too.
-        let exchange = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        let exchange = std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"))
             .join("fixtures/requirements-parity/requirements.yaml");
         let input = fs::read_to_string(&exchange).unwrap();
         let docs = crate::spec_knowledge::import_requirements_yaml(&input, "requirements.yaml")

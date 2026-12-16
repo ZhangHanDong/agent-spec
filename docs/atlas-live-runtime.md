@@ -1,5 +1,7 @@
 # Rust Atlas Live Runtime
 
+> Follow the [full CLI setup](full-cli.md) to run these commands with agent-spec 2.0.
+
 Atlas D3 adds an optional local watcher and daemon around the immutable
 generation build model. The daemon improves refresh latency; it is not required
 for queries and it does not change Atlas authority.
@@ -9,12 +11,12 @@ for queries and it does not change Atlas authority.
 Build a graph before starting the optional runtime:
 
 ```bash
-agent-spec atlas build --code . --graph .agent-spec/graph
-agent-spec atlas daemon start --code . --graph .agent-spec/graph
-agent-spec atlas daemon status --code . --graph .agent-spec/graph
-agent-spec atlas daemon service-status --code . --graph .agent-spec/graph
-agent-spec atlas daemon sync --code . --graph .agent-spec/graph
-agent-spec atlas daemon stop --code . --graph .agent-spec/graph
+agent-spec-full atlas build --code . --graph .agent-spec/graph
+agent-spec-full atlas daemon start --code . --graph .agent-spec/graph
+agent-spec-full atlas daemon status --code . --graph .agent-spec/graph
+agent-spec-full atlas daemon service-status --code . --graph .agent-spec/graph
+agent-spec-full atlas daemon sync --code . --graph .agent-spec/graph
+agent-spec-full atlas daemon stop --code . --graph .agent-spec/graph
 ```
 
 `start` launches one local process for the canonical worktree and graph pair.
@@ -39,7 +41,7 @@ queries are disabled by default; start with `--query-workers 2` and inspect
 The no-daemon path remains supported:
 
 ```bash
-agent-spec atlas query rust_atlas::build --code . \
+agent-spec-full atlas query rust_atlas::build --code . \
   --graph .agent-spec/graph --frozen
 ```
 

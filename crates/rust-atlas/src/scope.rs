@@ -216,7 +216,7 @@ fn is_cargo_input(path: &Path) -> bool {
     }
 }
 
-fn canonical_or_absolute(path: &Path) -> Result<PathBuf, AtlasError> {
+pub(super) fn canonical_or_absolute(path: &Path) -> Result<PathBuf, AtlasError> {
     match std::fs::canonicalize(path) {
         Ok(path) => Ok(path),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {

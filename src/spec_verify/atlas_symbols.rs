@@ -89,7 +89,7 @@ impl Verifier for AtlasSymbolVerifier {
         if !graph_dir.is_dir() {
             return Ok(vec![stale_result(
                 format!(
-                    "{DIAG_STALE}: no graph at {}; run `agent-spec atlas build` before validating symbols",
+                    "{DIAG_STALE}: no graph at {}; run `agent-spec-full atlas build` before validating symbols",
                     graph_dir.display()
                 ),
                 vec![graph_dir.to_string_lossy().into_owned()],
@@ -215,7 +215,7 @@ mod tests {
             &rust_atlas::BuildOptions {
                 full: false,
                 scip_index: Some(
-                    Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/atlas/scip/index.json"),
+                    Path::new(env!("AGENT_SPEC_WORKSPACE")).join("fixtures/atlas/scip/index.json"),
                 ),
                 dynamic_dispatch: false,
                 ..rust_atlas::BuildOptions::default()

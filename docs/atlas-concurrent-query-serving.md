@@ -1,5 +1,7 @@
 # Rust Atlas Concurrent Query Serving
 
+> Follow the [full CLI setup](full-cli.md) to run these commands with agent-spec 2.0.
+
 Atlas D4 adds an opt-in, fixed-size query service around the B5 context
 compiler. It isolates slow retrieval and projection work from daemon control
 and MCP transport while preserving one pinned immutable generation for the
@@ -10,15 +12,15 @@ complete request. Direct execution remains the default.
 Build the graph, then start the daemon with an explicit worker configuration:
 
 ```bash
-agent-spec atlas build --code . --graph .agent-spec/graph
-agent-spec atlas daemon start --code . --graph .agent-spec/graph \
+agent-spec-full atlas build --code . --graph .agent-spec/graph
+agent-spec-full atlas daemon start --code . --graph .agent-spec/graph \
   --query-workers 2 \
   --query-queue-capacity 4 \
   --query-queue-timeout-ms 2000 \
   --query-deadline-ms 20000 \
   --query-memory-budget-bytes 268435456 \
   --query-retry-after-ms 100
-agent-spec atlas daemon service-status --code . --graph .agent-spec/graph
+agent-spec-full atlas daemon service-status --code . --graph .agent-spec/graph
 ```
 
 `query-workers=0` is the default and disables worker admission. The prototype
@@ -29,11 +31,11 @@ when the requested configuration differs from the verified owner.
 Use direct or worker execution explicitly:
 
 ```bash
-agent-spec atlas context "compile_context calls projection" \
+agent-spec-full atlas context "compile_context calls projection" \
   --profile flow --execution direct \
   --code . --graph .agent-spec/graph --frozen
 
-agent-spec atlas context "compile_context calls projection" \
+agent-spec-full atlas context "compile_context calls projection" \
   --profile flow --execution worker \
   --code . --graph .agent-spec/graph --frozen
 ```
@@ -51,7 +53,7 @@ worker transport separately after starting the daemon above:
 ```bash
 AGENT_SPEC_MCP_ATLAS_CONTEXT=1 \
 AGENT_SPEC_MCP_ATLAS_QUERY_MODE=worker \
-agent-spec mcp --code .
+agent-spec-full mcp --code .
 ```
 
 With only `AGENT_SPEC_MCP_ATLAS_CONTEXT=1`, `atlas_context` is visible but uses
@@ -157,10 +159,10 @@ state, scenario verdicts, or lifecycle evidence.
 Use these recovery operations without changing authority:
 
 ```bash
-agent-spec atlas daemon service-status --code . --graph .agent-spec/graph
-agent-spec atlas daemon sync --code . --graph .agent-spec/graph
-agent-spec atlas daemon stop --code . --graph .agent-spec/graph
-agent-spec atlas build --code . --graph .agent-spec/graph --full
+agent-spec-full atlas daemon service-status --code . --graph .agent-spec/graph
+agent-spec-full atlas daemon sync --code . --graph .agent-spec/graph
+agent-spec-full atlas daemon stop --code . --graph .agent-spec/graph
+agent-spec-full atlas build --code . --graph .agent-spec/graph --full
 ```
 
 Stopping the daemon leaves the last committed generation available to direct,

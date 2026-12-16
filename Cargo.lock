@@ -4,17 +4,13 @@ version = 4
 
 [[package]]
 name = "agent-spec"
-version = "1.4.0"
+version = "2.0.0-rc.1"
 dependencies = [
- "agent-spec-code-graph-provider",
  "blake3",
  "clap",
- "getrandom",
- "rust-atlas",
  "serde",
  "serde_json",
- "thiserror 2.0.18",
- "tokio",
+ "syn",
 ]
 
 [[package]]
@@ -25,6 +21,22 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.18",
+]
+
+[[package]]
+name = "agent-spec-contract-tools"
+version = "2.0.0-rc.1"
+dependencies = [
+ "agent-spec-code-graph-provider",
+ "blake3",
+ "clap",
+ "getrandom",
+ "rust-atlas",
+ "serde",
+ "serde_json",
+ "syn",
+ "thiserror 2.0.18",
+ "tokio",
 ]
 
 [[package]]
@@ -472,9 +484,9 @@ dependencies = [
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.17"
+version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "proc-macro2"
@@ -548,9 +560,10 @@ checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
 name = "rust-atlas"
-version = "0.3.0"
+version = "0.4.0-rc.1"
 dependencies = [
  "blake3",
+ "clap",
  "fs2",
  "getrandom",
  "ignore",

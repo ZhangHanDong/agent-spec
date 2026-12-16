@@ -1,22 +1,6 @@
-# agent-spec Integration for Aider
-#
-# Workflow:
-#   1. Read the contract: agent-spec contract specs/<task>.spec
-#   2. Implement against the contract
-#   3. Verify: agent-spec lifecycle specs/<task>.spec --code . --format json
-#   4. Guard: agent-spec guard --spec-dir specs --code .
-#   5. Review: agent-spec explain specs/<task>.spec --format markdown
-#
-# Key Commands:
-#   agent-spec contract <spec>   - render Task Contract for planning
-#   agent-spec lifecycle <spec>  - full lint + verify pipeline
-#   agent-spec guard             - repo-wide pre-commit check
-#   agent-spec explain <spec>    - human-readable review summary
-#   agent-spec stamp <spec>      - preview git trailers (--dry-run)
-#
-# Retry Protocol:
-#   When lifecycle fails, parse JSON output and fix code based on evidence.
-#   Do NOT modify the spec file to make verification pass.
-#   After 3 consecutive failures on the same scenario, escalate.
-#
-# Verdicts: pass, fail, skip, uncertain (skip != pass)
+# Start with skills/agent-spec/SKILL.md and the reader's goal.
+# Bind critical items to tests. Run agent-spec verify <id> once.
+# status, report and graph read the resulting evidence.
+# Use agent-docs independently for technical writing and review.
+# Use Rust Atlas for unresolved call paths and AEL for existing rules.
+# See AGENTS.md for work governed by an existing repository contract.

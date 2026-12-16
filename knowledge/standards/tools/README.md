@@ -1,32 +1,24 @@
-# Documentation Tools
+# Documentation tools
 
-agent-spec adopts Lore's documentation gate structure and adapts the toolchain
-for bilingual documentation:
+The independent [agent-docs skill](../../../skills/agent-docs/SKILL.md)
+packages the Lore documentation practices used by agent-spec. The portable
+command also works in a folder that has only Markdown files.
 
-| Tool | Purpose |
+| Check | What to review |
 | --- | --- |
-| Harper | English prose linting for spelling, grammar, and basic prose quality. |
-| agent-spec Chinese docs lint | Built-in deterministic checks for Chinese documentation hygiene. |
-| markdownlint | Markdown structure: headings, fence tags, lists, and table mechanics. |
-| lychee | Link integrity for internal and external links. |
+| Built-in Chinese docs lint | Full-width spaces, encoding damage and unresolved draft markers in prose |
+| Relative links | Local files in ordinary inline Markdown links |
+| Harper | English spelling and grammar |
+| markdownlint-cli2 | Heading levels, lists, fences and tables |
+| lychee | Internal anchors and external destinations |
 
-Run:
+Run `bash scripts/docs-lint.sh` at the repository root to check the handbook,
+guides, standards and skills with available tools. Use `--external off` to
+stay offline. CI passes `--external required --harper-advisory`. All three
+external tools must run. English prose findings are advisory for these
+bilingual pages. Local checks, structural errors and broken links block
+publication.
 
-```bash
-bash scripts/docs-lint.sh
-```
-
-The script should run every installed tool, continue after findings so all
-results are visible, and exit non-zero if a tool reports findings. Missing
-external tools should warn but still run the tools that exist. Set
-`DOCS_LINT_REQUIRE_EXTERNAL=1` when at least one external tool must be present,
-or `DOCS_LINT_REQUIRE_EXTERNAL=all` in CI to require Harper, markdownlint, and
-lychee to all execute.
-
-The built-in Chinese docs lint always runs. Its initial project rules are:
-
-- `zh-no-fullwidth-space`: reject full-width spaces in Markdown prose.
-- `zh-no-replacement-char`: reject Unicode replacement characters that usually
-  indicate encoding damage.
-- `zh-no-unresolved-placeholder`: reject unresolved placeholders such as
-  `TODO`, `TBD`, `待定`, `这里填写`, and lorem text outside template files.
+For a single page, run `skills/agent-docs/scripts/agent-docs check README.md`.
+See the [review checklist](../../../skills/agent-docs/references/review.md)
+for limits and exit codes.

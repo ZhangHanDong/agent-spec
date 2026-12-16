@@ -14,6 +14,10 @@ status: draft
 
 ## Role
 
+Full-mode YAML export checks folder and leaf names in one namespace before writing. A
+colliding projection reports both source identifiers. Milestone receipts do not change
+requirement liveness.
+
 Long-lived requirements and decisions with traceable liveness evidence.
 The runtime-boundary requirement records why query hints are useful while also
 forbidding those hints from becoming KLL, binding, lifecycle, or archive

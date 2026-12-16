@@ -1,5 +1,7 @@
 # Cold-Start Dogfood: rust-atlas Through the Intent Compiler
 
+> Follow the [full CLI setup](../full-cli.md) to run these commands with agent-spec 2.0.
+
 Date: 2026-07-12. This is the repository's cold-start proof for the intent
 compiler: the real rust-atlas Phase 1 requirement was expressed as a raw YAML
 tree and driven through the entire pipeline — import, gates, work units, plan,
@@ -32,14 +34,14 @@ replayed from any YAML source.
 ## The run (as exercised)
 
 ```bash
-agent-spec requirements import --from <requirements>.yaml --out knowledge/requirements
-agent-spec requirements import --from <requirements>.yaml --out knowledge/requirements --check
-agent-spec lint-knowledge --gate
-agent-spec requirements graph --knowledge knowledge --format json --gate
-agent-spec requirements work-units --knowledge knowledge --out .agent-spec/work_units.json
-agent-spec requirements plan --knowledge knowledge --specs specs --format json --gate
-agent-spec requirements draft-specs --knowledge knowledge --out docs/intent-compiler/dogfood
-agent-spec trace REQ-RUST-ATLAS --code .
+agent-spec-full requirements import --from <requirements>.yaml --out knowledge/requirements
+agent-spec-full requirements import --from <requirements>.yaml --out knowledge/requirements --check
+agent-spec-full lint-knowledge --gate
+agent-spec-full requirements graph --knowledge knowledge --format json --gate
+agent-spec-full requirements work-units --knowledge knowledge --out .agent-spec/work_units.json
+agent-spec-full requirements plan --knowledge knowledge --specs specs --format json --gate
+agent-spec-full requirements draft-specs --knowledge knowledge --out docs/intent-compiler/dogfood
+agent-spec-full trace REQ-RUST-ATLAS --code .
 ```
 
 All gates exited 0 during the exercise. `trace REQ-RUST-ATLAS` reports

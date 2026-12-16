@@ -51,7 +51,7 @@ pub fn export_requirements_yaml(
     let mut excluded = Vec::new();
     let mut lossy = Vec::new();
     let mut out = String::from("requirements:\n");
-    let mut wrote_any = false;
+    let mut owners = std::collections::BTreeMap::new();
 
     for (id, node) in &by_id {
         let status = match node.status {
@@ -79,6 +79,8 @@ pub fn export_requirements_yaml(
             .strip_prefix("REQ-")
             .ok_or_else(|| err(format!("{id}: exportable ids must start with REQ-")))?
             .to_ascii_lowercase();
+        super::yaml_frontend::validate_node_id(&slug)?;
+        super::yaml_frontend::register_node(&mut owners, &slug, id)?;
         let title = expressible(&node.title, id)?;
         let description = expressible(&reflow(&node.problem), id)?;
 
@@ -137,6 +139,8 @@ pub fn export_requirements_yaml(
                 ))
             })?;
             let leaf_id = suffix.to_ascii_lowercase();
+            super::yaml_frontend::validate_node_id(&leaf_id)?;
+            super::yaml_frontend::register_node(&mut owners, &leaf_id, clause_id)?;
             out.push_str(&format!("      - id: {leaf_id}\n"));
             out.push_str(&format!("        title: \"{}\"\n", humanize(&leaf_id)));
             out.push_str("        type: ATOMIC\n");
@@ -145,7 +149,6 @@ pub fn export_requirements_yaml(
                 expressible(&clause.text, clause_id)?
             ));
         }
-        wrote_any = true;
 
         // lossiness report: dialect cannot carry these document parts
         if !node.tags.is_empty() {
@@ -161,7 +164,7 @@ pub fn export_requirements_yaml(
         }
     }
 
-    if !wrote_any {
+    if owners.is_empty() {
         return Err(err("no exportable requirement documents".to_string()));
     }
     Ok(ExportOutcome {
@@ -727,19 +730,85 @@ mod tests {
     }
 
     #[test]
+    fn test_yaml_export_global_ids_roundtrip_or_reject() {
+        let dir = make_knowledge("yaml-global-ids");
+        let target = dir.join("existing.yaml");
+        let absent = dir.join("absent.yaml");
+        for left in ["SAME", "OTHER", "BETA", "ALPHA"] {
+            for right in ["SAME", "THIRD", "ALPHA", "BETA"] {
+                for (doc, leaf) in [("ALPHA", left), ("BETA", right)] {
+                    let filename = format!("req-{}.md", doc.to_ascii_lowercase());
+                    fs::write(dir.join("requirements").join(filename), format!(
+                        "---\nkind: requirement\nid: REQ-{doc}\ntitle: \"{doc}\"\nstatus: accepted\nliveness: auto\ntags: []\n---\n\n## Problem\n\nA problem.\n\n## Requirements\n\n[REQ-{doc}-{leaf}] The system MUST preserve input.\n"
+                    )).unwrap();
+                }
+                let options = ExportOptions::default();
+                let mut owners = std::collections::BTreeMap::new();
+                let collision = [
+                    ("ALPHA", "REQ-ALPHA".to_string()),
+                    (left, format!("REQ-ALPHA-{left}")),
+                    ("BETA", "REQ-BETA".to_string()),
+                    (right, format!("REQ-BETA-{right}")),
+                ]
+                .into_iter()
+                .find_map(|(node, source)| {
+                    owners
+                        .insert(node, source.clone())
+                        .map(|prev| (prev, source))
+                });
+                if let Some((first, second)) = collision {
+                    fs::write(&target, b"keep me\n").unwrap();
+                    for path in [&target, &absent] {
+                        let error = write_export(&dir, path, &options, false)
+                            .unwrap_err()
+                            .to_string();
+                        assert!(
+                            error.contains("duplicate node id")
+                                && error.contains(&first)
+                                && error.contains(&second),
+                            "{error} must name {first} and {second}"
+                        );
+                    }
+                    assert_eq!(fs::read(&target).unwrap(), b"keep me\n");
+                    assert!(!absent.exists());
+                } else {
+                    let yaml = write_export(&dir, &target, &options, false).unwrap().yaml;
+                    let docs =
+                        crate::spec_knowledge::import_requirements_yaml(&yaml, "roundtrip.yaml")
+                            .unwrap();
+                    let restored = make_knowledge("yaml-global-restored");
+                    crate::spec_knowledge::write_generated_docs(
+                        &restored.join("requirements"),
+                        &docs,
+                    )
+                    .unwrap();
+                    assert_eq!(
+                        export_requirements_yaml(&restored, &options).unwrap().yaml,
+                        yaml
+                    );
+                    fs::remove_dir_all(restored).unwrap();
+                }
+            }
+        }
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn test_yaml_export_check_detects_drift() {
         let dir = make_knowledge("yaml-export-drift");
         write_alpha(&dir);
         write_beta(&dir);
         let target = dir.join("requirements.yaml");
-        write_export(&dir, &target, &ExportOptions::default(), false).unwrap();
+        let initial = write_export(&dir, &target, &ExportOptions::default(), false).unwrap();
         // fresh check passes
         write_export(&dir, &target, &ExportOptions::default(), true).unwrap();
+        assert_eq!(fs::read(&target).unwrap(), initial.yaml.as_bytes());
         // manual edit drifts the projection
         let mut text = fs::read_to_string(&target).unwrap();
         text.push_str("# manual note\n");
-        fs::write(&target, text).unwrap();
+        fs::write(&target, &text).unwrap();
         let err = write_export(&dir, &target, &ExportOptions::default(), true).unwrap_err();
+        assert_eq!(fs::read(&target).unwrap(), text.as_bytes());
         assert!(
             err.to_string().contains("requirements.yaml"),
             "drift must name the target: {err}"

@@ -1,11 +1,13 @@
 # Rust Atlas Dynamic Dispatch
 
+> 在 2.0 源码中按[完整 CLI 指南](full-cli.md)构建 `agent-spec-full` 后，再运行下列命令。
+
 Rust Atlas 的动态分派层是显式启用的 whole-graph enricher。它不修改 `syn` parser，也不把
 候选实现标成 compiler fact：原始 SCIP call 仍指向 trait method declaration，enricher 另加
 一条 `unresolved`、`bounded-candidates`、`dispatch: trait` 的候选边。
 
 ```bash
-agent-spec atlas build --code . --scip target/index.scip --dynamic-dispatch
+agent-spec-full atlas build --code . --scip target/index.scip --dynamic-dispatch
 ```
 
 ## V1 Trait Dispatch

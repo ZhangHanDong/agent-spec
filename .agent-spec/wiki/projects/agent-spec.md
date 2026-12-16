@@ -3,7 +3,7 @@ title: "agent-spec"
 type: external-project
 project_id: agent-spec
 repo: .
-role: "Specification compiler and code live wiki host"
+role: "Markdown milestone verification and optional full contract workflow"
 interfaces:
   - cli
   - filesystem
@@ -24,12 +24,15 @@ tags:
 
 # agent-spec
 
-`agent-spec` is the primary repository. It compiles requirements into Task
-Contracts and traceable work, and hosts the deterministic code live wiki.
+The default CLI reads a Markdown milestone and records selected Rust tests.
+The agent-spec skill loads guidance for milestones, Atlas or AEL as needed.
+The optional full CLI owns contract compilation, trace history and the project
+and flow articles referenced here.
 
 The project map records selected design inputs from important external projects
 without scanning those repositories or treating them as local source truth.
 
-The 1.2 workspace contains `agent-spec` 1.2.0,
-`agent-spec-code-graph-provider` 0.1.0, and `rust-atlas` 0.3.0. The two library
-crates are independently publishable; the root binary consumes both.
+The three publishable packages are `agent-spec` 2.0.0,
+`agent-spec-code-graph-provider` 0.1.0 and `rust-atlas` 0.3.0.
+The fourth workspace member, `agent-spec-contract-tools`, builds the private
+repository CLI. Agent Docs ships separately as a Python command and a skill.

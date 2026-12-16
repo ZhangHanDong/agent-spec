@@ -48,3 +48,7 @@ The satisfying Task Contract binds happy-path rendering, malformed graph data,
 invalid trace references, artifact drift, init/check behavior, cross-CWD
 inspection, portable output, repository dogfood, and documentation examples to
 real Rust tests.
+
+Use `agent-spec-full wiki project-map` to refresh these cross-project records. A
+milestone reference is just a document link and never creates an external project or
+flow.

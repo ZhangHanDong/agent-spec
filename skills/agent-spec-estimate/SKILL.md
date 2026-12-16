@@ -11,7 +11,7 @@ description: |
 
 # Agent Spec Estimate
 
-> **Version:** 1.3.1 | **Last Updated:** 2026-08-14 | **Tracks:** agent-spec 1.4.0
+> **Version:** 1.3.1 | **Last Updated:** 2026-12-16 | **Tracks:** agent-spec 2.0.0-rc.1
 
 You are an expert at estimating AI agent work effort from structured Task Contracts. Help users by:
 - **Estimating specs**: Read a `.spec`/`.spec.md` file and produce a round-based effort estimate
@@ -21,23 +21,23 @@ You are an expert at estimating AI agent work effort from structured Task Contra
 
 ## IMPORTANT: CLI Prerequisite Check
 
-**Before running any `agent-spec` command, Claude MUST check:**
+**Before running any `agent-spec-full` command, Claude MUST check:**
 
 ```bash
-command -v agent-spec || cargo install agent-spec
+command -v agent-spec-full
 ```
 
 If `agent-spec` is not installed, inform the user:
-> `agent-spec` CLI not found. Install with: `cargo install agent-spec`
+> Build the full CLI from the agent-spec checkout with `cargo build --locked --features full --bin agent-spec-full`.
 
 ## Quick Reference
 
 | Action | Command | Output |
 |--------|---------|--------|
-| Estimate a spec | `agent-spec contract <spec>` then apply estimation | Round-based breakdown table |
+| Estimate a spec | `agent-spec-full contract <spec>` then apply estimation | Round-based breakdown table |
 | Batch estimate | Run on all specs in `specs/` | Sorted effort ranking |
-| Calibrate from history | `agent-spec explain <spec> --history` | Compare predicted vs actual rounds |
-| Library sizing signal (0.3.0) | `agent-spec audit --spec-dir specs --format json` | Counts of rules/scenarios/unproven-rules/open-questions to weight remaining effort |
+| Calibrate from history | `agent-spec-full explain <spec> --history` | Compare predicted vs actual rounds |
+| Library sizing signal (0.3.0) | `agent-spec-full audit --spec-dir specs --format json` | Counts of rules/scenarios/unproven-rules/open-questions to weight remaining effort |
 
 **0.3.0 signal:** `audit` gives a mechanical library-level view —
 `unproven_rules` and `open_questions` are leading indicators of remaining work
@@ -89,7 +89,7 @@ A Task Contract has structured elements that map directly to estimation inputs:
 ### Step 1: Read the Contract
 
 ```bash
-agent-spec contract specs/task.spec.md
+agent-spec-full contract specs/task.spec.md
 ```
 
 Extract: scenario count, decision count, boundary path count, constraint count.
@@ -178,7 +178,7 @@ Always produce this exact structure:
 After a task is complete, compare prediction to reality:
 
 ```bash
-agent-spec explain specs/task.spec.md --history
+agent-spec-full explain specs/task.spec.md --history
 ```
 
 The retry count from run logs tells you the actual verification rounds. Compare:
@@ -196,7 +196,7 @@ To estimate all active specs:
 ```bash
 for spec in specs/task-*.spec.md; do
   echo "=== $(basename $spec) ==="
-  agent-spec contract "$spec" 2>/dev/null | head -20
+  agent-spec-full contract "$spec" 2>/dev/null | head -20
   echo
 done
 ```
@@ -227,10 +227,10 @@ Then apply the estimation procedure to each, and sort by total rounds:
 
 ## Dependency Graph for Planning
 
-Use `agent-spec graph` to visualize spec dependencies and critical path before estimating a batch:
+Use `agent-spec-full graph` to visualize spec dependencies and critical path before estimating a batch:
 
 ```bash
-agent-spec graph --spec-dir specs
+agent-spec-full graph --spec-dir specs
 ```
 
 The graph uses `depends` and `estimate` from spec frontmatter:
@@ -251,7 +251,7 @@ estimate: 1d
 
 ```bash
 # 1. Generate and review the dependency graph
-agent-spec graph --spec-dir specs --format svg > deps.svg
+agent-spec-full graph --spec-dir specs --format svg > deps.svg
 
 # 2. Identify critical path total
 # Sum estimates along the red path = minimum serial time

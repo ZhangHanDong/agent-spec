@@ -82,7 +82,7 @@ pub fn init_live_wiki(
     write_file(
         wiki_dir,
         Path::new("_log.md"),
-        "# Log\n\n- Wiki initialized by `agent-spec wiki init`.\n",
+        "# Log\n\n- Wiki initialized by `agent-spec-full wiki init`.\n",
         &mut files_written,
     )?;
 
@@ -424,7 +424,7 @@ pub fn lint_live_wiki(root: &Path, wiki_dir: &Path) -> WikiCheckReport {
             code: "wiki-index-stale".into(),
             severity: "error".into(),
             path: Some(PathBuf::from("_index.md")),
-            message: "live wiki index is stale; run `agent-spec wiki index`".into(),
+            message: "live wiki index is stale; run `agent-spec-full wiki index`".into(),
         }),
         Ok(_) => {}
         Err(_) => {}

@@ -1,5 +1,7 @@
 # Rust Atlas Incremental Builds
 
+> Follow the [full CLI setup](full-cli.md) to run these commands with agent-spec 2.0.
+
 Rust Atlas publishes each successful build as one committed generation. Query
 operations pin that generation before reading metadata, shards, capability
 state, or the query index. A failed or cancelled build leaves the prior
@@ -13,7 +15,7 @@ under `knowledge/`.
 ## Build
 
 ```bash
-agent-spec atlas build --code . --graph .agent-spec/graph \
+agent-spec-full atlas build --code . --graph .agent-spec/graph \
   --features serde,tracing \
   --target x86_64-unknown-linux-gnu \
   --cfg tokio_unstable \

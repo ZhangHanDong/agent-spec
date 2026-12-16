@@ -26,3 +26,7 @@ tags:
 `symposium` provides the reference pattern for deriving Rust workspace and
 local dependency structure from Cargo metadata. `agent-spec` adapts that model
 behind its language-neutral architecture inventory.
+
+The inventory covers all Cargo workspace members, including unpublished
+maintenance tools. To check which dependencies the milestone CLI actually
+builds, use `cargo tree -p agent-spec --depth 1`.

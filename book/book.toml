@@ -1,6 +1,6 @@
 [book]
-title = "agent-spec 1.0 — 意图编译器之书"
-description = "由浅入深的 agent-spec 官方读物：用法、理念与架构"
+title = "agent-spec 2.0 RC1 实用手册"
+description = "用一份 Markdown 写清里程碑，验证关键行为，让 Agent 按需选择工具。"
 authors = ["AlexZ", "Claude"]
 language = "zh-CN"
 src = "src"
@@ -8,7 +8,11 @@ src = "src"
 [output.html]
 git-repository-url = "https://github.com/ZhangHanDong/agent-spec"
 site-url = "/agent-spec/book/"
+additional-css = ["guide.css"]
 additional-js = ["mermaid.min.js", "mermaid-init.js"]
+
+[output.html.playground]
+runnable = false
 
 [preprocessor]
 

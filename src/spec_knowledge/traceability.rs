@@ -319,7 +319,7 @@ mod tests {
         assert_eq!(scenario["test_selector"], "test_holds");
         assert_eq!(scenario["latest_verdict"], "pass");
 
-        let schema_file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        let schema_file = std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"))
             .join("docs/intent-compiler/schemas/requirement-traceability-v1.schema.json");
         let schema_text = fs::read_to_string(&schema_file)
             .unwrap_or_else(|e| panic!("{} must exist: {e}", schema_file.display()));

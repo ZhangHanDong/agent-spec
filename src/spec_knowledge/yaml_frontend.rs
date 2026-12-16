@@ -931,7 +931,7 @@ fn optional_scalar(value: &YamlValue, key: &str) -> Result<Option<String>, Requi
     }
 }
 
-fn validate_node_id(id: &str) -> Result<(), RequirementImportError> {
+pub(super) fn validate_node_id(id: &str) -> Result<(), RequirementImportError> {
     let valid = !id.is_empty()
         && id.as_bytes()[0].is_ascii_lowercase()
         && !id.ends_with('-')
@@ -947,18 +947,30 @@ fn validate_node_id(id: &str) -> Result<(), RequirementImportError> {
     Ok(())
 }
 
+/// A folder and every leaf share one namespace in the v1 dialect.
+/// The importer needs a folder lookup, while the exporter provides full clause
+/// ids so a collision names both sources before the destination is touched.
+pub(super) fn register_node(
+    owners: &mut std::collections::BTreeMap<String, String>,
+    id: &str,
+    source: &str,
+) -> Result<(), RequirementImportError> {
+    if let Some(previous) = owners.insert(id.to_owned(), source.to_owned()) {
+        return Err(err(&format!(
+            "duplicate node id `{id}` from {previous} and {source}"
+        )));
+    }
+    Ok(())
+}
+
 fn index_nodes(
     folders: &[FolderNode],
 ) -> Result<std::collections::BTreeMap<String, String>, RequirementImportError> {
     let mut owner = std::collections::BTreeMap::new();
     for folder in folders {
-        if owner.insert(folder.id.clone(), folder.id.clone()).is_some() {
-            return Err(err(&format!("duplicate node id `{}`", folder.id)));
-        }
+        register_node(&mut owner, &folder.id, &folder.id)?;
         for leaf in &folder.leaves {
-            if owner.insert(leaf.id.clone(), folder.id.clone()).is_some() {
-                return Err(err(&format!("duplicate node id `{}`", leaf.id)));
-            }
+            register_node(&mut owner, &leaf.id, &folder.id)?;
         }
     }
     Ok(owner)
@@ -1088,7 +1100,7 @@ mod tests {
     const FIXTURE: &str = "fixtures/requirements-yaml/requirements.yaml";
 
     fn fixture_input() -> String {
-        fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(FIXTURE)).unwrap()
+        fs::read_to_string(Path::new(env!("AGENT_SPEC_WORKSPACE")).join(FIXTURE)).unwrap()
     }
 
     fn make_temp_dir(name: &str) -> PathBuf {
@@ -1334,7 +1346,7 @@ mod tests {
     const ARC_FIXTURE: &str = "fixtures/arc-native/requirements.yaml";
 
     fn arc_fixture_input() -> String {
-        fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(ARC_FIXTURE)).unwrap()
+        fs::read_to_string(Path::new(env!("AGENT_SPEC_WORKSPACE")).join(ARC_FIXTURE)).unwrap()
     }
 
     #[test]

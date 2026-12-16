@@ -1,0 +1,46 @@
+[package]
+name = "agent-spec-contract-tools"
+description = "Repository-only verifier for existing task contracts"
+version.workspace = true
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/ZhangHanDong/agent-spec"
+publish = false
+autobins = false
+autotests = false
+build = "../../build.rs"
+
+# Retain source paths used by the existing contracts and recorded evidence.
+[[bin]]
+name = "agent-spec-full"
+path = "../../src/main.rs"
+required-features = ["full"]
+
+[[test]]
+name = "guard"
+path = "tests/guard.rs"
+required-features = ["full"]
+
+[features]
+default = []
+full = [
+    "dep:agent-spec-code-graph-provider", "dep:rust-atlas", "dep:getrandom",
+    "dep:thiserror", "dep:tokio", "dep:blake3", "dep:clap",
+    "dep:serde", "dep:serde_json", "dep:syn",
+]
+mir = ["full", "rust-atlas/mir"]
+
+[dependencies]
+blake3 = { workspace = true, optional = true }
+serde = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+clap = { workspace = true, optional = true }
+syn = { workspace = true, optional = true }
+agent-spec-code-graph-provider = { path = "../code-graph-provider", version = "0.1.0", optional = true }
+rust-atlas = { path = "../rust-atlas", version = "0.4.0-rc.1", optional = true }
+getrandom = { version = "0.4", optional = true }
+thiserror = { version = "2", optional = true }
+tokio = { version = "1.49", features = ["full"], optional = true }
+
+[lints]
+workspace = true

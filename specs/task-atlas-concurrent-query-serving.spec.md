@@ -69,7 +69,7 @@ generation、显式拒绝过载，并把 deadline、cancel、panic retry、circu
 
 ### Symbols
 - rust-atlas: rust_atlas::context::compile_context
-- rust-atlas: agent_spec::atlas_query_service
+- rust-atlas: agent_spec_full::atlas_query_service
 
 ### Forbidden
 - 不默认启用 worker 或新增默认 MCP tool

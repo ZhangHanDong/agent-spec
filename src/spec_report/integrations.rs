@@ -9,13 +9,13 @@ pub fn integration_body() -> String {
     "\
 agent-spec is an AI-native BDD/spec verification tool. Use it tool-first:\n\
 \n\
-1. Read the Task Contract: `agent-spec contract <spec>`.\n\
-2. Generate plan context: `agent-spec plan <spec> --code . --format prompt`.\n\
+1. Read the Task Contract: `agent-spec-full contract <spec>`.\n\
+2. Generate plan context: `agent-spec-full plan <spec> --code . --format prompt`.\n\
 3. Implement within the contract's Boundaries.\n\
-4. Verify: `agent-spec lifecycle <spec> --code . --format json` — fix until all\n\
+4. Verify: `agent-spec-full lifecycle <spec> --code . --format json` — fix until all\n\
    scenarios pass (failed/skipped/uncertain all 0). Do not edit the spec to pass.\n\
-5. Repo-level gate before committing: `agent-spec guard --spec-dir specs --code .`.\n\
-6. Render the PR acceptance summary: `agent-spec explain <spec> --code . --format markdown`.\n\
+5. Repo-level gate before committing: `agent-spec-full guard --spec-dir specs --code .`.\n\
+6. Render the PR acceptance summary: `agent-spec-full explain <spec> --code . --format markdown`.\n\
 \n\
 The machine verifies whether the code satisfies the contract; you implement\n\
 against it, and a human reviews the contract."

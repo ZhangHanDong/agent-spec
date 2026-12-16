@@ -565,7 +565,8 @@ mod tests {
 
     #[test]
     fn test_rust_inventory_source_files_are_repo_relative_for_relative_root() {
-        let inventory = build_architecture_inventory(Path::new("."));
+        // Cargo starts this test in crates/contract-tools.
+        let inventory = build_architecture_inventory(Path::new("../.."));
 
         assert_eq!(inventory.provider, "rust-cargo");
         assert!(

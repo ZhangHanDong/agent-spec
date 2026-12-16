@@ -42,7 +42,7 @@ pub fn scaffold_workspace(root: &Path) -> io::Result<Vec<String>> {
 const DECISIONS_README: &str = "# Decisions\n\nMADR-style decision records. One decision per file, `NNNNN-slug.md`.\nWhen NOT to use: routine implementation choices with no real trade-off — leave those in code/comments.\n";
 const ADR_TEMPLATE: &str = "---\nkind: decision\nid: ADR-NNN\ntitle: \"Decision Title\"\nstatus: Proposed\n---\n\n## Context\n\n## Decision\n\n## Consequences\n\nGood, because …\nBad, because …\n\n## Alternatives Considered\n\n## Next\n\nSingle exit: govern this decision with a requirement document that task\ncontracts can satisfy.\n";
 const REQUIREMENTS_README: &str = "# Requirements\n\nEARS/29148-style requirement records. Use one artifact per stable requirement or grouping requirement.\n\nRequired shape:\n- `title:` is the canonical human-readable title used by graph, work-unit, and spec draft generation.\n- `## Problem` explains the user or system problem.\n- `## Requirements` is the normative source, with one `[REQ-NNN] ... MUST/SHOULD/MAY ...` clause per line.\n- `## Scenarios` supplies the work-unit and draft-spec BDD source.\n- `## Dependencies` declares ordering edges to other requirement ids.\n- `## Open Questions` blocks executable work-unit generation when it contains real questions.\n\nSpecs link back via `satisfies:`.\n";
-const REQ_TEMPLATE: &str = "---\nkind: requirement\nid: REQ-NNN\ntitle: \"Requirement Title\"\nliveness: auto\ntags: []\n---\n\n## Problem\n\nDescribe the user or system problem this requirement solves.\n\n## Requirements\n\n[REQ-NNN] The system MUST produce an observable response.\n\n## Scenarios\n\nScenario: Main behavior\n  Given a concrete starting state\n  When a concrete action occurs\n  Then a concrete observable outcome occurs\n\n## Dependencies\n\nNone.\n\n## Source Trace\n\n- issue:#NNN\n\n## Open Questions\n\nNone.\n\n## Next\n\nSingle exit: compile this requirement into a task contract with\n`agent-spec requirements draft-specs`.\n";
+const REQ_TEMPLATE: &str = "---\nkind: requirement\nid: REQ-NNN\ntitle: \"Requirement Title\"\nliveness: auto\ntags: []\n---\n\n## Problem\n\nDescribe the user or system problem this requirement solves.\n\n## Requirements\n\n[REQ-NNN] The system MUST produce an observable response.\n\n## Scenarios\n\nScenario: Main behavior\n  Given a concrete starting state\n  When a concrete action occurs\n  Then a concrete observable outcome occurs\n\n## Dependencies\n\nNone.\n\n## Source Trace\n\n- issue:#NNN\n\n## Open Questions\n\nNone.\n\n## Next\n\nSingle exit: compile this requirement into a task contract with\n`agent-spec-full requirements draft-specs`.\n";
 const PROPOSALS_README: &str = "# Proposals\n\nGovernance proposals (LEP-style). `liveness: n/a` — never enters the code gate.\nLink the decisions a proposal spawns with `## Produces: ADR-NNN`.\n";
 const LEP_TEMPLATE: &str = include_str!("../../knowledge/proposals/proposal-template.md");
 const GUIDANCE_README: &str = "# Guidance\n\nAgent-facing guidance + skill designation. `liveness: n/a`. Projected into\nCLAUDE.md/AGENTS.md via `gen-integrations --with-guidance` and served live via\nMCP `guidance.for`.\n";
@@ -116,7 +116,7 @@ pub fn knowledge_new(
 ) -> Result<std::path::PathBuf, String> {
     if !root.is_dir() {
         return Err(format!(
-            "knowledge root {} does not exist; run `agent-spec init --workspace` first",
+            "knowledge root {} does not exist; run `agent-spec-full init --workspace` first",
             root.display()
         ));
     }
@@ -235,7 +235,7 @@ mod tests {
     use std::path::Path;
 
     fn repo_file(rel: &str) -> String {
-        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(rel)).unwrap()
+        std::fs::read_to_string(Path::new(env!("AGENT_SPEC_WORKSPACE")).join(rel)).unwrap()
     }
 
     fn instantiation_errors(contents: &str, name: &str) -> Vec<String> {

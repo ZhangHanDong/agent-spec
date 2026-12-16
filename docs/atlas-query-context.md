@@ -1,5 +1,7 @@
 # Rust Atlas Query Context Compiler
 
+> Follow the [full CLI setup](full-cli.md) to run these commands with agent-spec 2.0.
+
 `atlas context` compiles one explicit Rust graph query into bounded Agent
 context. It separates candidate retrieval from response projection so callers
 can tell whether missing evidence was never retrieved or was omitted to meet a
@@ -13,10 +15,10 @@ the graph or KLL, and is not a default MCP tool.
 Build the graph, select one profile, and use a frozen read for review:
 
 ```bash
-agent-spec atlas build --code . --graph .agent-spec/graph
-agent-spec atlas context rust_atlas::compile_context \
+agent-spec-full atlas build --code . --graph .agent-spec/graph
+agent-spec-full atlas context rust_atlas::compile_context \
   --profile symbol --code . --graph .agent-spec/graph --frozen
-agent-spec atlas context "entry dispatch calls" \
+agent-spec-full atlas context "entry dispatch calls" \
   --profile flow --code . --graph .agent-spec/graph --frozen
 ```
 
@@ -29,7 +31,7 @@ Direct execution is the default. D4 adds an explicit worker path after a daemon
 has been started with non-zero query workers:
 
 ```bash
-agent-spec atlas context "entry dispatch calls" \
+agent-spec-full atlas context "entry dispatch calls" \
   --profile flow --execution worker \
   --code . --graph .agent-spec/graph --frozen
 ```
@@ -98,7 +100,7 @@ candidate, and literal argv. Execute that argv directly; do not parse it as a
 shell string. For example:
 
 ```text
-agent-spec atlas context <query> --profile flow \
+agent-spec-full atlas context <query> --profile flow \
   --expect-graph <fingerprint> --after <evidence-id> --max-bytes 64000
 ```
 

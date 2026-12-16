@@ -9,7 +9,8 @@ use crate::{AtlasError, BuildOptions, SCHEMA_VERSION, TargetLayout, io_err, scop
 
 const INPUT_PLAN_SCHEMA_VERSION: u32 = 2;
 const INPUT_PLAN_FILE: &str = "input-plan.json";
-const PROVIDER_ID: &str = "cargo-metadata-v1";
+// v2 stores canonical target paths. Rebuild plans that could misassign modules.
+const PROVIDER_ID: &str = "cargo-metadata-v2";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]

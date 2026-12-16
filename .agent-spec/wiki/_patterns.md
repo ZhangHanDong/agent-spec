@@ -7,15 +7,31 @@ source_files:
   - build.rs
   - crates/code-graph-provider/Cargo.toml
   - crates/code-graph-provider/src/lib.rs
+  - crates/contract-tools/Cargo.toml
+  - crates/contract-tools/tests/guard.rs
   - crates/rust-atlas/Cargo.toml
   - crates/rust-atlas/src/context.rs
   - crates/rust-atlas/src/lib.rs
   - src/atlas_agent_eval.rs
   - src/main.rs
+  - crates/rust-atlas/src/main.rs
+  - crates/rust-atlas/tests/standalone.rs
+  - src/milestone/main.rs
+  - tests/book.rs
+  - tests/contract_guard_workflow.rs
+  - tests/doc_engineering.rs
+  - tests/milestone.rs
+  - tests/onboarding.rs
 ---
 # Patterns
 
-Capture cross-cutting implementation patterns here as they become durable.
+The public command reports outcomes in the reader's language. The JSON
+contract keeps original text, verdicts and test locations. The reviewed
+Markdown milestone remains the source for goals and human decisions.
+
+The optional AEL producer reads the assurance revision before executing tests.
+Only declared native checks receive observations. Store results and bundles by
+content hash outside the spec and return them to AEL with the same build context.
 
 Reviewed for Atlas D2: the generation, input-plan, and incremental modules
 follow deterministic JSON and typed-failure patterns. Batch phases stream
@@ -37,3 +53,8 @@ precedes baseline-MAD efficiency comparison.
 Reviewed for Atlas F1: provider manifest, registration, process response,
 projection artifact, and conformance receipt stay separate. Host validation and
 atomic publication precede any use as derived code evidence.
+
+For milestones, bind claims to declared Rust test targets, run exact names once per
+target, then read one local receipt for progress and review. Keep structural checks and
+observed test outcomes distinct. When two conditional declarations share a test
+path, the test harness cannot identify which declaration ran.

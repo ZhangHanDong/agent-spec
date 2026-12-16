@@ -15,6 +15,7 @@ use crate::spec_core::{
 pub use ai_verifier::{AiBackend, AiVerifier, build_ai_request};
 pub use atlas_symbols::AtlasSymbolVerifier;
 pub use boundaries::BoundariesVerifier;
+pub(crate) use boundaries::{collect_path_boundaries, path_matches_pattern};
 pub use complexity::ComplexityVerifier;
 pub use structural::StructuralVerifier;
 pub use test_verifier::TestVerifier;

@@ -15,6 +15,9 @@ status: draft
 
 ## Role
 
+The milestone CLI accepts Markdown data only. Cargo receives target selectors derived
+from Rust test declarations. Status, graphs and reports never start a test runner.
+
 The CLI performs deterministic local analysis only. It can scaffold wiki files,
 index frontmatter, lint links/source paths, inspect requirement/spec relations,
 and emit Rust architecture inventory, but it does not call an LLM or network

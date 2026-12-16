@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent Docs"
+  short_description: "Write and review practical Markdown documentation"
+  default_prompt: "Use $agent-docs to review this documentation for its intended readers and check the examples and links."

@@ -5,7 +5,7 @@ description: Use when converting PRD or issue prose into KLL requirements, runni
 
 # Agent Spec Intent Compiler
 
-> **Version:** 1.0.0 | **Last Updated:** 2026-08-14 | **Tracks:** agent-spec 1.4.0
+> **Version:** 1.0.0 | **Last Updated:** 2026-12-16 | **Tracks:** agent-spec 2.0.0-rc.1
 
 Use this skill when a user wants to move from raw PRD/issue prose to governed KLL requirements and task specs.
 
@@ -17,10 +17,10 @@ authority, this copy is checked against it in CI.
 
 | You hold | Directory | Id prefix | Scaffold |
 |---|---|---|---|
-| A debate: should we do this, and why | `knowledge/proposals/` | `LEP-` | `agent-spec knowledge new proposal LEP-NNN` |
-| A settled architectural ruling | `knowledge/decisions/` | `ADR-` | `agent-spec knowledge new decision ADR-NNN` |
-| An obligation the system must satisfy | `knowledge/requirements/` | `REQ-` | `agent-spec knowledge new requirement REQ-NNN` |
-| An executable, verifiable task contract | `specs/` | `task-` | `agent-spec init --level task` |
+| A debate: should we do this, and why | `knowledge/proposals/` | `LEP-` | `agent-spec-full knowledge new proposal LEP-NNN` |
+| A settled architectural ruling | `knowledge/decisions/` | `ADR-` | `agent-spec-full knowledge new decision ADR-NNN` |
+| An obligation the system must satisfy | `knowledge/requirements/` | `REQ-` | `agent-spec-full knowledge new requirement REQ-NNN` |
+| An executable, verifiable task contract | `specs/` | `task-` | `agent-spec-full init --level task` |
 
 HARD GATE: when the workspace has a `knowledge/requirements/` corpus, do NOT
 write a task contract without `satisfies: [REQ-*]` — the orphan-spec lint
@@ -46,20 +46,20 @@ write.
 1. Read the raw PRD or issue.
 2. Draft Candidate Requirement Block entries using the PRD Intake Output Contract below.
 3. Ask for human confirmation before importing candidate blocks into KLL.
-4. Run `agent-spec requirements import --from docs/prd.md --out knowledge/requirements` only after the candidate blocks are accepted.
-5. Run `agent-spec lint-knowledge --knowledge knowledge --gate`.
-6. Run `agent-spec requirements plan --knowledge knowledge --specs specs --format json --gate`.
-7. Run `agent-spec requirements test-obligations --knowledge knowledge --specs specs --format json --out .agent-spec/test_obligations.json`.
-8. Run `agent-spec requirements worktrees --knowledge knowledge --specs specs --base main --path-prefix ../agent-spec-worktrees --out .agent-spec/worktrees.json`.
-9. After code grounding or a change, run `agent-spec requirements affected` and save the provider-neutral intent-impact report.
-10. Run `agent-spec requirements affected-bundle` to apply the risk A/B/C evidence policy and select executable provider configs, justified checks, explicit tests, gates, guidance, and skill receipts; generated selector slugs remain non-authoritative candidates.
-11. After lifecycle and quality execution, run `agent-spec requirements affected-record` with the same stable `run_id` to store the report, optional bundle, and normalized outcomes in trace ledger v2.
-12. When debugging, run `agent-spec requirements replay REQ-*`, `requirements explain-failure REQ-*`, or `requirements trace-graph REQ-*`; all three read stored lifecycle and affected evidence only and never rerun providers, tools, skills, or models.
-13. Run `agent-spec requirements questions --knowledge knowledge --specs specs --format json`.
+4. Run `agent-spec-full requirements import --from docs/prd.md --out knowledge/requirements` only after the candidate blocks are accepted.
+5. Run `agent-spec-full lint-knowledge --knowledge knowledge --gate`.
+6. Run `agent-spec-full requirements plan --knowledge knowledge --specs specs --format json --gate`.
+7. Run `agent-spec-full requirements test-obligations --knowledge knowledge --specs specs --format json --out .agent-spec/test_obligations.json`.
+8. Run `agent-spec-full requirements worktrees --knowledge knowledge --specs specs --base main --path-prefix ../agent-spec-worktrees --out .agent-spec/worktrees.json`.
+9. After code grounding or a change, run `agent-spec-full requirements affected` and save the provider-neutral intent-impact report.
+10. Run `agent-spec-full requirements affected-bundle` to apply the risk A/B/C evidence policy and select executable provider configs, justified checks, explicit tests, gates, guidance, and skill receipts; generated selector slugs remain non-authoritative candidates.
+11. After lifecycle and quality execution, run `agent-spec-full requirements affected-record` with the same stable `run_id` to store the report, optional bundle, and normalized outcomes in trace ledger v2.
+12. When debugging, run `agent-spec-full requirements replay REQ-*`, `requirements explain-failure REQ-*`, or `requirements trace-graph REQ-*`; all three read stored lifecycle and affected evidence only and never rerun providers, tools, skills, or models.
+13. Run `agent-spec-full requirements questions --knowledge knowledge --specs specs --format json`.
 14. Use the Reverse Interview Loop below to ask only the emitted blocking questions, grouped by requirement id.
 15. Use Answer Integration below to write accepted answers back into KLL requirements as requirement clauses, scenarios, source trace entries, or resolved open questions.
 16. Generate task specs with `satisfies: [REQ-*]`.
-17. Run `agent-spec lifecycle`, `agent-spec guard`, and `agent-spec trace`.
+17. Run `agent-spec-full lifecycle`, `agent-spec-full guard`, and `agent-spec-full trace`.
 18. For agent-spec itself, confirm dogfood evidence with `requirements replay`, `requirements explain-failure`, and `requirements trace-graph` for the repository requirement id.
 
 The skill text must preserve these exact terms for documentation tests: QA class, state-machine, reverse interview, active specs, dogfood.

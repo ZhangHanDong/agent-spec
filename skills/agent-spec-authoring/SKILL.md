@@ -1,19 +1,11 @@
 ---
 name: agent-spec-authoring
-description: |
-  CRITICAL: Use for writing and editing agent-spec .spec/.spec.md files. Triggers on:
-  write spec, create spec, edit spec, new spec, spec authoring, task contract,
-  .spec file, .spec.md file, BDD scenario, acceptance criteria, completion criteria,
-  test selector, boundary, constraint, intent, decision, out of scope,
-  "how to write a spec", "spec format", "spec syntax", "contract quality",
-  写 spec, 创建规格, 编辑合约, 任务合约, 验收标准, 完成条件,
-  BDD 场景, 测试选择器, 约束, 意图, 决策, 边界, 排除范围,
-  "怎么写 spec", "spec 格式", "spec 语法", "合约质量"
+description: Write or edit full agent-spec .spec and .spec.md task contracts, including BDD scenarios, boundaries and test selectors. Use the agent-spec skill for short Markdown milestones.
 ---
 
 # Agent Spec Authoring
 
-> **Version:** 3.6.0 | **Last Updated:** 2026-08-14 | **Tracks:** agent-spec 1.4.0
+> **Version:** 3.6.0 | **Last Updated:** 2026-12-16 | **Tracks:** agent-spec 2.0.0-rc.1
 
 ## Routing: What You Hold, Where It Goes
 
@@ -23,10 +15,10 @@ authority, this copy is checked against it in CI.
 
 | You hold | Directory | Id prefix | Scaffold |
 |---|---|---|---|
-| A debate: should we do this, and why | `knowledge/proposals/` | `LEP-` | `agent-spec knowledge new proposal LEP-NNN` |
-| A settled architectural ruling | `knowledge/decisions/` | `ADR-` | `agent-spec knowledge new decision ADR-NNN` |
-| An obligation the system must satisfy | `knowledge/requirements/` | `REQ-` | `agent-spec knowledge new requirement REQ-NNN` |
-| An executable, verifiable task contract | `specs/` | `task-` | `agent-spec init --level task` |
+| A debate: should we do this, and why | `knowledge/proposals/` | `LEP-` | `agent-spec-full knowledge new proposal LEP-NNN` |
+| A settled architectural ruling | `knowledge/decisions/` | `ADR-` | `agent-spec-full knowledge new decision ADR-NNN` |
+| An obligation the system must satisfy | `knowledge/requirements/` | `REQ-` | `agent-spec-full knowledge new requirement REQ-NNN` |
+| An executable, verifiable task contract | `specs/` | `task-` | `agent-spec-full init --level task` |
 
 HARD GATE: when the workspace has a `knowledge/requirements/` corpus, do NOT
 write a task contract without `satisfies: [REQ-*]` — the orphan-spec lint
@@ -43,14 +35,14 @@ You are an expert at writing agent-spec Task Contracts. Help users by:
 
 ## IMPORTANT: CLI Prerequisite Check
 
-**Before running any `agent-spec` command, Claude MUST check:**
+**Before running any `agent-spec-full` command, Claude MUST check:**
 
 ```bash
-command -v agent-spec || cargo install agent-spec
+command -v agent-spec-full
 ```
 
 If `agent-spec` is not installed, inform the user:
-> `agent-spec` CLI not found. Install with: `cargo install agent-spec`
+> Build the full CLI from the agent-spec checkout with `cargo build --locked --features full --bin agent-spec-full`.
 
 ## Core Philosophy
 
@@ -81,7 +73,7 @@ Writing a Contract is the **highest-value human activity** in the agent-spec wor
 - Use exactly one supported section header per line. Good: `## Intent` or `## 意图`. Bad: `## Intent / 意图`.
 - Write scenarios as bare DSL lines under the acceptance section. Good: `Scenario:` / `场景:`. The parser accepts Markdown-heading forms like `### Scenario:` for compatibility, but authoring should avoid emitting them by default.
 - Do not invent extra top-level sections such as `## Architecture`, `## Milestones`, or `## Quality` inside a task spec. Put that information into `Intent`, `Decisions`, `Boundaries`, or an external document.
-- After drafting or editing a spec, always run `agent-spec parse <spec>` and then `agent-spec lint <spec> --min-score 0.7`.
+- After drafting or editing a spec, always run `agent-spec-full parse <spec>` and then `agent-spec-full lint <spec> --min-score 0.7`.
 
 ## Documentation
 
@@ -100,12 +92,12 @@ Refer to the local files for authoring patterns and examples:
 After writing or editing a spec:
 
 ```bash
-agent-spec parse specs/task.spec.md
-agent-spec lint specs/task.spec.md --min-score 0.7
+agent-spec-full parse specs/task.spec.md
+agent-spec-full lint specs/task.spec.md --min-score 0.7
 ```
 
 Do not hand a spec to an agent if:
-- `agent-spec parse` shows `Acceptance Criteria: 0 scenarios`
+- `agent-spec-full parse` shows `Acceptance Criteria: 0 scenarios`
 - lint reports missing explicit test selectors
 - lint score is below threshold
 
@@ -148,7 +140,7 @@ Do not hand the contract to an agent until these observable behaviors are either
 For these tasks, prefer starting from the parity-aware scaffold instead of the generic task template:
 
 ```bash
-agent-spec init --level task --template rewrite-parity --lang en --name "CLI Parity Contract"
+agent-spec-full init --level task --template rewrite-parity --lang en --name "CLI Parity Contract"
 ```
 
 ## Before Writing a Contract
@@ -288,7 +280,7 @@ If these dimensions matter to the task, they should appear in scenarios, not onl
 
 ## BDD-spine Authoring (0.3.0)
 
-agent-spec 0.3.0 organizes authoring around Discovery → Formulation → Automation.
+For task contracts, `agent-spec-full` supports Discovery → Formulation → Automation.
 These constructs are additive — they never change verdict semantics. `Example` is
 a synonym for `Scenario` (Cucumber alignment).
 
@@ -337,7 +329,7 @@ Before a contract is fully formed, capture unresolved items in a `## Questions`
 - [x] 退款按折后价(已确认)
 ```
 
-`agent-spec discover --from-codebase` seeds this section when reverse-engineering
+`agent-spec-full discover --from-codebase` seeds this section when reverse-engineering
 a spec from tests — a cold-start draft is honestly "known-incomplete".
 
 ### lint-ack: acknowledging a warning with a reason
@@ -361,7 +353,7 @@ inline **with a mandatory reason** instead of distorting the spec:
 
 A matured, reusable Rule can be promoted out of a task spec into a capability
 spec (`spec: capability`, the living-spec library) via
-`agent-spec promote <task> --rule <id> --to <cap> --code .`. The promote gate
+`agent-spec-full promote <task> --rule <id> --to <cap> --code .`. The promote gate
 requires the Rule's Examples to pass (≥1 example). Authoring notes:
 
 - Capability specs use header `spec: capability`; a task can declare which
@@ -372,7 +364,7 @@ requires the Rule's Examples to pass (≥1 example). Authoring notes:
 
 ### Provenance (read when reviewing the matrix)
 
-`agent-spec matrix` stamps each result's evidence provenance: `Computational`
+`agent-spec-full matrix` stamps each result's evidence provenance: `Computational`
 (mechanical — tests, structural, boundary) vs `Inferential` (AI). When authoring,
 prefer scenarios provable by Computational evidence; reserve AI-only scenarios for
 genuinely non-mechanical intent, and never let Inferential evidence default to
@@ -391,10 +383,10 @@ Task Contracts now sit beside a typed knowledge layer. When authoring:
   `## Scenarios` (needed for work units to become ready), `## Dependencies`,
   and a concrete `## Source Trace`.
 - Humans change governance status with
-  `agent-spec requirements transition <ID> --to <status>` — not by hand-editing
+  `agent-spec-full requirements transition <ID> --to <status>` — not by hand-editing
   frontmatter; supersession uses `requirements supersede <OLD> --by <NEW>`.
 - Check any requirement's overall position with
-  `agent-spec requirements status <ID>` (governance / execution / liveness).
+  `agent-spec-full requirements status <ID>` (governance / execution / liveness).
 
 ## Spec File Structure
 
@@ -410,8 +402,8 @@ estimate: 1d                                  # Effort estimate (optional): 0.5d
 ---
 ```
 
-- `depends`: list of spec file stems or spec names this spec depends on. Used by `agent-spec graph` to build the dependency DAG and critical path.
-- `estimate`: effort estimate string. Used by `agent-spec graph` for critical path weighting and node labels.
+- `depends`: list of spec file stems or spec names this spec depends on. Used by `agent-spec-full graph` to build the dependency DAG and critical path.
+- `estimate`: effort estimate string. Used by `agent-spec-full graph` for critical path weighting and node labels.
 
 ### Three-Layer Inheritance
 
@@ -538,7 +530,7 @@ Before handing a Contract to an Agent, verify:
 | 4 | Exception scenarios >= happy path scenarios | Forces edge-case thinking upfront |
 | 5 | Every scenario has a `Test:` selector | Required for TestVerifier to run |
 | 6 | Steps use deterministic wording | "returns 201" not "should return 201" |
-| 7 | `agent-spec lint` score >= 0.7 | Quality gate before Agent starts |
+| 7 | `agent-spec-full lint` score >= 0.7 | Quality gate before Agent starts |
 
 ## Deprecated Patterns (Don't Use)
 
@@ -607,8 +599,8 @@ Circular dependencies are detected by lint.
 After writing multiple related specs, add `depends` and `estimate` to frontmatter, then visualize:
 
 ```bash
-agent-spec graph --spec-dir specs
-agent-spec graph --spec-dir specs --format svg > deps.svg
+agent-spec-full graph --spec-dir specs
+agent-spec-full graph --spec-dir specs --format svg > deps.svg
 ```
 
 This helps identify the critical path and parallelizable work before starting implementation.
@@ -625,7 +617,7 @@ When authoring specs for the `agent-spec` project itself:
 
 ## Escalation
 
-**Authoring → Implementation**: Switch to `agent-spec-tool-first` after the Contract is drafted and passes `agent-spec lint` with score >= 0.7.
+**Authoring → Implementation**: Switch to `agent-spec-tool-first` after the Contract is drafted and passes `agent-spec-full lint` with score >= 0.7.
 
 **Implementation → Authoring**: Switch back here if the Agent discovers during implementation that:
 - A missing exception path needs to be added to Completion Criteria

@@ -1,5 +1,7 @@
 # External Code Graph Provider Kit
 
+> Follow the [full CLI setup](full-cli.md) to run these commands with agent-spec 2.0.
+
 The F1 provider kit is a producer-facing Rust SDK and conformance gate for tools
 that project code intelligence into agent-spec's provider-neutral Code Graph IR.
 It does not add a non-Rust provider by itself. Rust Atlas remains the first
@@ -120,7 +122,7 @@ enrichment fingerprint, so an enricher cannot silently replace extractor facts.
 Validate a manifest and optional project registration without starting it:
 
 ```bash
-agent-spec atlas provider validate \
+agent-spec-full atlas provider validate \
   --manifest path/to/manifest.json \
   --registration .agent-spec/providers/example.json
 ```
@@ -128,7 +130,7 @@ agent-spec atlas provider validate \
 Run the checked-in protocol conformance fixture:
 
 ```bash
-agent-spec atlas provider conformance \
+agent-spec-full atlas provider conformance \
   --manifest fixtures/code-graph-provider/basic/manifest.json \
   --registration fixtures/code-graph-provider/basic/registration.json \
   --fixture fixtures/code-graph-provider/basic/conformance.json \

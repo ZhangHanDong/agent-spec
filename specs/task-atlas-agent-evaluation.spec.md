@@ -46,7 +46,7 @@ estimate: 3d
 - CHANGELOG.md
 
 ### Symbols
-- rust-atlas: agent_spec::atlas_eval
+- rust-atlas: agent_spec_full::atlas_eval
 
 ### Forbidden
 - 不在默认测试、build script 或 CI 中发起网络请求或真实模型调用

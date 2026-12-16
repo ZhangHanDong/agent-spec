@@ -36,6 +36,10 @@ worktree mismatch, and stale available semantic authority fail closed rather
 than yielding partial definitive answers. Rebuild with `atlas build` when a
 schema or query-index diagnostic names a stale graph artifact.
 
+SCIP generations also record the overlay version. Reject a generation built
+with file-local symbol names resolved globally. Rebuild with the current
+SCIP index so reference targets and kinds agree on the document scope.
+
 ## Consequences
 
 The search index accelerates deterministic lookup but is never a second source

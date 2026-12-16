@@ -1,25 +1,12 @@
-# agent-spec Contract Guard — GitHub Actions Workflow
-#
-# This workflow runs agent-spec's contract verification on every pull request.
-# It checks that all .spec/.spec.md files in specs/ pass lint and verification against
-# the PR's changed files, then posts a Contract review summary to the PR.
-#
-# Prerequisites:
-#   - agent-spec is installable via `cargo install` or available as a binary
-#   - Task specs live in specs/ (configurable below)
-#   - The project has Cargo.toml at the root (for test execution)
-#
-# Usage:
-#   Copy this file to .github/workflows/contract-guard.yml in your repo.
-
+# The milestone job needs only the default binary. The remaining jobs
+# exercise this repository's optional full CLI and its existing contracts.
 name: Contract Guard
 
 on:
   pull_request:
     branches: [main, master]
-  # Also run on push to main for post-merge verification
   push:
-    branches: [main, master]
+    branches: [main, master, 'release/**']
 
 # Cancel in-progress runs for the same PR
 concurrency:
@@ -35,8 +22,41 @@ env:
   CODE_DIR: "."
 
 jobs:
+  milestone:
+    name: Milestone acceptance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --locked --bin agent-spec
+      - run: target/debug/agent-spec verify milestone-core
+      - run: target/debug/agent-spec verify capacity --code examples/pool
+      - name: Review the same evidence
+        if: always()
+        run: |
+          target/debug/agent-spec report milestone-core >> "$GITHUB_STEP_SUMMARY"
+          for kind in tasks architecture; do
+            echo '```mermaid' >> "$GITHUB_STEP_SUMMARY"
+            if [ "$kind" = architecture ]; then
+              target/debug/agent-spec graph --kind architecture --entry src/milestone/main.rs >> "$GITHUB_STEP_SUMMARY"
+            else
+              target/debug/agent-spec graph milestone-core >> "$GITHUB_STEP_SUMMARY"
+            fi
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Compare the bilingual website and the interactive tour with the CLI
+        run: |
+          npm install --prefix "$RUNNER_TEMP/site-tests" --ignore-scripts --no-save jsdom@29.1.1
+          NODE_PATH="$RUNNER_TEMP/site-tests/node_modules" AGENT_SPEC_BIN=target/debug/agent-spec \
+            node --test tests/learn.cjs tests/site.cjs
+
   rust-checks:
-    name: Rust Checks
+    name: Full workspace regression
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -45,11 +65,22 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - name: Format
-        run: cargo fmt --check
+        run: cargo fmt --all --check
       - name: Clippy
-        run: cargo clippy --all-targets --all-features -- -D warnings
-      - name: Test
-        run: cargo test --quiet
+        run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+      - name: Test default and optional tools
+        run: |
+          cargo test --locked --quiet
+          cargo test --locked --workspace --all-features --quiet
+      - name: Package the milestone CLI independently
+        run: cargo package --locked -p agent-spec
+      - name: Verify the graph packages
+        run: cargo package --locked -p agent-spec-code-graph-provider -p rust-atlas
+      - name: Check registry packaging for a release candidate
+        if: startsWith(github.ref, 'refs/heads/release/')
+        run: |
+          cargo publish --dry-run --locked -p rust-atlas --features cli
+          cargo publish --dry-run --locked -p agent-spec
 
   contract-guard:
     name: Contract Verification
@@ -70,87 +101,40 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
-      # Cache the compiled agent-spec binary to avoid rebuilding every run.
-      # The cache key includes the agent-spec version from Cargo.toml so
-      # it invalidates when the tool is upgraded.
-      - name: Cache agent-spec binary
-        id: cache-agent-spec
-        uses: actions/cache@v4
-        with:
-          path: ~/.cargo/bin/agent-spec
-          key: agent-spec-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'src/**/*.rs', 'crates/**/Cargo.toml', 'crates/**/*.rs') }}
+      - uses: Swatinem/rust-cache@v2
+      - name: Build full CLI
+        run: cargo build --locked --features full --bin agent-spec-full
 
-      - name: Install agent-spec
-        if: steps.cache-agent-spec.outputs.cache-hit != 'true'
-        run: cargo install --locked --path . --bin agent-spec
-
-      - name: Build Atlas graph
+      - name: Check the optional Atlas integration
         run: |
-          agent-spec atlas build --code "$CODE_DIR" --graph .agent-spec/graph
-          agent-spec atlas check --code "$CODE_DIR" --graph .agent-spec/graph
+          target/debug/agent-spec-full atlas build --code "$CODE_DIR" --graph .agent-spec/graph
+          target/debug/agent-spec-full atlas check --code "$CODE_DIR" --graph .agent-spec/graph
 
-      # ── Guard: lint + verify all specs ───────────────────
-      - name: Run Contract Guard
+      - name: Check the tracked Wiki and requirements
+        run: |
+          target/debug/agent-spec-full wiki check --code . --wiki .agent-spec/wiki
+          target/debug/agent-spec-full lint-knowledge --knowledge knowledge --gate
+          target/debug/agent-spec-full requirements graph --knowledge knowledge --format json --gate > "$RUNNER_TEMP/requirements.json"
+
+      - name: Verify contracts once
         id: guard
-        # Use worktree scope on PRs to catch all changes, not just staged
+        env:
+          AGENT_SPEC_TEST_WORKSPACE: "1"
         run: |
-          echo "::group::Contract Guard Output"
-          agent-spec guard \
-            --spec-dir "$SPEC_DIR" \
-            --code "$CODE_DIR" \
-            --change-scope worktree \
-            --min-score "$MIN_SCORE" \
-            2>&1 | tee /tmp/guard-output.txt
-          GUARD_EXIT=${PIPESTATUS[0]}
-          echo "::endgroup::"
-          echo "exit_code=$GUARD_EXIT" >> "$GITHUB_OUTPUT"
-          exit $GUARD_EXIT
+          result=0
+          target/debug/agent-spec-full guard --spec-dir "$SPEC_DIR" --code "$CODE_DIR" \
+            --change-scope worktree --min-score "$MIN_SCORE" --format json \
+            > /tmp/guard.json || result=$?
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+          exit "$result"
         continue-on-error: true
 
-      # ── Explain: generate Contract summaries ─────────────
-      # Run explain on each spec to build the PR summary.
-      # This runs even if guard failed — reviewers need to see what went wrong.
-      - name: Generate Contract Summaries
-        id: explain
+      - name: Render the guard results
         run: |
-          SUMMARY=""
-          SPEC_COUNT=0
-          PASS_COUNT=0
-          FAIL_COUNT=0
-
-          for spec in "$SPEC_DIR"/*.spec "$SPEC_DIR"/*.spec.md; do
-            [ -f "$spec" ] || continue
-            SPEC_COUNT=$((SPEC_COUNT + 1))
-            SPEC_NAME=$(basename "$spec" .spec.md)
-            SPEC_NAME=$(basename "$SPEC_NAME" .spec)
-
-            # Run explain and capture output
-            EXPLAIN_OUTPUT=$(agent-spec explain "$spec" \
-              --code "$CODE_DIR" \
-              --format markdown 2>/dev/null || echo "⚠️ explain failed for $spec")
-
-            # Check if this spec passes
-            if agent-spec lifecycle "$spec" \
-              --code "$CODE_DIR" \
-              --change-scope worktree \
-              --format json 2>/dev/null | grep -q '"passed": true'; then
-              PASS_COUNT=$((PASS_COUNT + 1))
-              STATUS="✅"
-            else
-              FAIL_COUNT=$((FAIL_COUNT + 1))
-              STATUS="❌"
-            fi
-
-            SUMMARY="${SUMMARY}
-
-          <details>
-          <summary>${STATUS} ${SPEC_NAME}</summary>
-
-          ${EXPLAIN_OUTPUT}
-
-          </details>
-          "
-          done
+          SPEC_COUNT=$(jq 'length' /tmp/guard.json)
+          PASS_COUNT=$(jq '[.[] | select(.passed == true)] | length' /tmp/guard.json)
+          FAIL_COUNT=$((SPEC_COUNT - PASS_COUNT))
+          SUMMARY=$(jq -r '.[] | "<details>\n<summary>\(if .passed then "✅" else "❌" end) \(.spec | @html)</summary>\n\n\(.errors | join("\n"))\n\n\(.markdown)\n\n</details>\n"' /tmp/guard.json)
 
           # Keep the PR comment bounded; the full per-contract report belongs in
           # the Actions step summary, which is not subject to the comment limit.

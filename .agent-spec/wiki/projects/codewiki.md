@@ -26,3 +26,6 @@ tags:
 structure and maintenance workflows. `agent-spec` adapts the methodology while
 keeping its own CLI deterministic and leaving long-form interpretation to an
 agent-authored skill.
+
+The integration point is `agent-spec-full wiki`. The default milestone graph requires
+neither project articles nor a checkout of codewiki.

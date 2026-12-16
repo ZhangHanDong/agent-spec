@@ -68,6 +68,9 @@ pub use traversal::{
 };
 
 pub const SCHEMA_VERSION: u32 = 6;
+// Older overlays treated file-local SCIP labels as global symbols. Keep
+// syn-only generations readable while requiring those overlays to be rebuilt.
+const SCIP_OVERLAY_VERSION: u8 = 1;
 
 /// Resolve the immutable graph snapshot selected by `CURRENT.json`.
 ///
@@ -593,9 +596,7 @@ pub(crate) fn build_with_meta_locked(
     writer: &locking::WriterLease,
 ) -> Result<BuildReport, AtlasError> {
     writer.assert_graph(graph_dir)?;
-    // `cargo metadata` reports absolute, canonical paths; canonicalize the root
-    // so the file walk and layout share one path space (otherwise `--code .`
-    // yields relative walk paths that never match the absolute target dirs).
+    // Use the same canonical root for the source walk and target layout.
     let code_root = &std::fs::canonicalize(code_root).map_err(io_err)?;
     validate_build_options(opts)?;
     check_cancelled(opts)?;
@@ -1554,6 +1555,7 @@ pub(crate) struct PersistedMeta {
     #[serde(flatten)]
     meta: Meta,
     identity: GraphIdentity,
+    scip_overlay_version: Option<u8>,
 }
 
 #[derive(Serialize)]
@@ -1561,6 +1563,8 @@ struct PersistedMetaRef<'a> {
     #[serde(flatten)]
     meta: &'a Meta,
     identity: &'a GraphIdentity,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    scip_overlay_version: Option<u8>,
 }
 
 #[derive(Serialize)]
@@ -1609,7 +1613,16 @@ fn read_persisted_meta_at(data_dir: &Path) -> Result<PersistedMeta, AtlasError> 
             expected: SCHEMA_VERSION,
         });
     }
-    serde_json::from_str(&text).map_err(|e| AtlasError::Io(e.to_string()))
+    let persisted: PersistedMeta =
+        serde_json::from_str(&text).map_err(|e| AtlasError::Io(e.to_string()))?;
+    if persisted.meta.capability.scip
+        && persisted.scip_overlay_version != Some(SCIP_OVERLAY_VERSION)
+    {
+        return Err(AtlasError::Scip(
+            "incompatible SCIP overlay, rebuild with atlas build --scip <index>".to_string(),
+        ));
+    }
+    Ok(persisted)
 }
 
 fn write_persisted_meta(
@@ -1617,7 +1630,14 @@ fn write_persisted_meta(
     meta: &Meta,
     identity: &GraphIdentity,
 ) -> Result<(), AtlasError> {
-    write_json_atomic(path, &PersistedMetaRef { meta, identity })
+    write_json_atomic(
+        path,
+        &PersistedMetaRef {
+            meta,
+            identity,
+            scip_overlay_version: meta.capability.scip.then_some(SCIP_OVERLAY_VERSION),
+        },
+    )
 }
 
 fn graph_fingerprint_with_identity(
@@ -2396,15 +2416,14 @@ impl ProjectLayout {
                     } else {
                         2
                     };
+                    // Cargo can keep `..` in a member's explicit [[bin]] path.
+                    // Match the canonical paths used by the source walk and cache.
+                    let src_path = scope::canonical_or_absolute(&target.src_path)?;
                     targets.push(TargetLayout {
                         crate_name,
                         package_dir: package_dir.clone(),
-                        module_dir: target
-                            .src_path
-                            .parent()
-                            .unwrap_or(&package_dir)
-                            .to_path_buf(),
-                        src_path: target.src_path.clone(),
+                        module_dir: src_path.parent().unwrap_or(&package_dir).to_path_buf(),
+                        src_path,
                         priority,
                     });
                 }
@@ -3341,9 +3360,17 @@ enum ScipKind {
 struct ScipModel {
     tool: Option<String>,
     documents: Vec<ScipDoc>,
-    /// SCIP symbol string → classified kind (from `SymbolInformation.kind`).
-    /// Empty for JSON indexes, which carry occurrences only.
-    kinds: BTreeMap<String, ScipKind>,
+}
+
+// A local label such as "local 41" is only unique within its SCIP document.
+// Both classification and resolution need the same notion of identity.
+type ScipKey<'a> = (Option<&'a str>, &'a str);
+
+fn scip_key<'a>(file: &'a str, symbol: &'a str) -> ScipKey<'a> {
+    (
+        scip::symbol::is_local_symbol(symbol).then_some(file),
+        symbol,
+    )
 }
 
 struct ScipDoc {
@@ -3353,16 +3380,21 @@ struct ScipDoc {
 
 struct ScipOcc {
     symbol: String,
+    kind: ScipKind,
     is_definition: bool,
     site: EdgeSite,
 }
 
 impl ScipOcc {
-    fn edge_kind(&self, kinds: &BTreeMap<String, ScipKind>) -> EdgeKind {
-        match kinds.get(&self.symbol) {
-            Some(ScipKind::Call) => EdgeKind::Calls,
-            Some(ScipKind::Trait) | Some(ScipKind::DataType) => EdgeKind::UsesType,
-            _ => EdgeKind::References,
+    fn key(&self) -> ScipKey<'_> {
+        scip_key(&self.site.file, &self.symbol)
+    }
+
+    fn edge_kind(&self) -> EdgeKind {
+        match self.kind {
+            ScipKind::Call => EdgeKind::Calls,
+            ScipKind::Trait | ScipKind::DataType => EdgeKind::UsesType,
+            ScipKind::Other => EdgeKind::References,
         }
     }
 }
@@ -3409,6 +3441,7 @@ fn load_scip_json(text: &str) -> Result<ScipModel, AtlasError> {
                     let site = normalize_scip_site(&relative_path, &occ.range)?;
                     Some(ScipOcc {
                         symbol: occ.symbol,
+                        kind: ScipKind::Other, // JSON carries occurrences only.
                         is_definition: occ.symbol_roles & 1 == 1,
                         site,
                     })
@@ -3424,11 +3457,7 @@ fn load_scip_json(text: &str) -> Result<ScipModel, AtlasError> {
         .metadata
         .and_then(|m| m.tool_info)
         .map(|t| format!("{} {}", t.name, t.version));
-    Ok(ScipModel {
-        tool,
-        documents,
-        kinds: BTreeMap::new(),
-    })
+    Ok(ScipModel { tool, documents })
 }
 
 fn load_scip_protobuf(bytes: &[u8]) -> Result<ScipModel, AtlasError> {
@@ -3437,15 +3466,18 @@ fn load_scip_protobuf(bytes: &[u8]) -> Result<ScipModel, AtlasError> {
         .map_err(|e| AtlasError::Scip(format!("cannot decode protobuf index: {e}")))?;
 
     let mut kinds = BTreeMap::new();
-    let mut record_kind = |sym: &str, raw: scip::types::symbol_information::Kind| {
-        kinds.insert(sym.to_string(), classify_scip_kind(raw));
-    };
     for sym in &index.external_symbols {
-        record_kind(&sym.symbol, sym.kind.enum_value_or_default());
+        kinds.insert(
+            scip_key("", &sym.symbol),
+            classify_scip_kind(sym.kind.enum_value_or_default()),
+        );
     }
     for doc in &index.documents {
         for sym in &doc.symbols {
-            record_kind(&sym.symbol, sym.kind.enum_value_or_default());
+            kinds.insert(
+                scip_key(&doc.relative_path, &sym.symbol),
+                classify_scip_kind(sym.kind.enum_value_or_default()),
+            );
         }
     }
 
@@ -3465,6 +3497,10 @@ fn load_scip_protobuf(bytes: &[u8]) -> Result<ScipModel, AtlasError> {
                         .collect::<Option<Vec<_>>>()?;
                     normalize_scip_site(&relative_path, &range).map(|site| ScipOcc {
                         symbol: occ.symbol.clone(),
+                        kind: kinds
+                            .get(&scip_key(&relative_path, &occ.symbol))
+                            .copied()
+                            .unwrap_or(ScipKind::Other),
                         is_definition: occ.symbol_roles & 1 == 1,
                         site,
                     })
@@ -3483,11 +3519,7 @@ fn load_scip_protobuf(bytes: &[u8]) -> Result<ScipModel, AtlasError> {
         .and_then(|m| m.tool_info.as_ref())
         .map(|t| format!("{} {}", t.name, t.version));
 
-    Ok(ScipModel {
-        tool,
-        documents,
-        kinds,
-    })
+    Ok(ScipModel { tool, documents })
 }
 
 fn classify_scip_kind(kind: scip::types::symbol_information::Kind) -> ScipKind {
@@ -3539,6 +3571,61 @@ fn scip_occurrence_evidence(site: &EdgeSite, symbol: &str, candidates: usize) ->
         "rust-analyzer-scip occurrence at {}:{}:{}-{}:{} for `{symbol}`: {resolution}",
         site.file, site.line_start, site.column_start, site.line_end, site.column_end
     )
+}
+
+/// Match members only within a trait implementation that syn and SCIP agree on.
+/// A trait bound on the same line as an impl is not itself the implemented trait.
+fn scip_method_declarations<'a>(
+    shards: impl Iterator<Item = &'a Shard> + Clone,
+) -> BTreeMap<String, String> {
+    let resolved = |kind, provenance| {
+        shards.clone().flat_map(|s| &s.edges).filter(move |e| {
+            e.kind == kind && e.provenance == provenance && e.resolution == EdgeResolution::Resolved
+        })
+    };
+    let semantic: BTreeSet<_> = resolved(EdgeKind::ImplsTrait, Provenance::Scip)
+        .map(|e| (&e.from, &e.to))
+        .collect();
+    let traits: BTreeMap<_, _> = resolved(EdgeKind::ImplsTrait, Provenance::Syn)
+        .map(|e| (&e.from, &e.to))
+        .filter(|pair| semantic.contains(pair))
+        .collect();
+    if traits.is_empty() {
+        return BTreeMap::new();
+    }
+    let nodes: BTreeMap<_, _> = shards
+        .clone()
+        .flat_map(|s| &s.nodes)
+        .map(|n| (&n.id, n))
+        .collect();
+    let mut declarations = BTreeMap::new();
+    let mut methods = Vec::new();
+    for edge in resolved(EdgeKind::Contains, Provenance::Syn) {
+        let Some(method) = nodes.get(&edge.to).filter(|n| n.kind == NodeKind::Fn) else {
+            continue;
+        };
+        let Some((_, name)) = method.symbol.rsplit_once("::") else {
+            continue;
+        };
+        if let Some(&trait_id) = traits.get(&edge.from) {
+            methods.push((&edge.to, (trait_id, name)));
+        } else if nodes
+            .get(&edge.from)
+            .is_some_and(|n| n.kind == NodeKind::Trait)
+        {
+            declarations
+                .entry((&edge.from, name))
+                .and_modify(|id| *id = None)
+                .or_insert(Some(&edge.to));
+        }
+    }
+    methods
+        .into_iter()
+        .filter_map(|(method, key)| {
+            let declaration = (*declarations.get(&key)?)?;
+            Some((method.clone(), declaration.clone()))
+        })
+        .collect()
 }
 
 /// Overlay semantic edges from a SCIP index (protobuf or JSON) onto the shards.
@@ -3598,7 +3685,7 @@ fn overlay_scip(
     };
 
     // pass 1: definition occurrences → canonical atlas node id
-    let mut defs: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut defs: BTreeMap<ScipKey<'_>, BTreeSet<String>> = BTreeMap::new();
     for doc in &model.documents {
         let Some(shard) = shards.get(&doc.relative_path) else {
             continue;
@@ -3607,7 +3694,7 @@ fn overlay_scip(
             if occ.is_definition
                 && let Some(node_id) = containing_node(shard, occ.site.line_start)
             {
-                defs.entry(occ.symbol.clone()).or_default().insert(node_id);
+                defs.entry(occ.key()).or_default().insert(node_id);
             }
         }
     }
@@ -3628,7 +3715,7 @@ fn overlay_scip(
                     None => continue,
                 }
             };
-            let (to, resolution, confidence, candidates) = match defs.get(&occ.symbol) {
+            let (to, resolution, confidence, candidates) = match defs.get(&occ.key()) {
                 Some(ids) if ids.len() == 1 => {
                     let Some(target) = ids.iter().next() else {
                         continue;
@@ -3656,7 +3743,7 @@ fn overlay_scip(
                 to,
                 target_text: Some(occ.symbol.clone()),
                 resolution,
-                kind: occ.edge_kind(&model.kinds),
+                kind: occ.edge_kind(),
                 provenance: Provenance::Scip,
                 site: Some(occ.site.clone()),
                 extractor: Some(scip_extractor(model.tool.as_deref())),
@@ -3700,12 +3787,12 @@ fn overlay_scip(
             if occ.is_definition || occ.site.line_start != line_start {
                 continue;
             }
-            let kind = match model.kinds.get(&occ.symbol) {
-                Some(ScipKind::Trait) => EdgeKind::ImplsTrait,
-                Some(ScipKind::DataType) => EdgeKind::ImplFor,
+            let kind = match occ.kind {
+                ScipKind::Trait => EdgeKind::ImplsTrait,
+                ScipKind::DataType => EdgeKind::ImplFor,
                 _ => continue,
             };
-            let (to, resolution, confidence, candidates) = match defs.get(&occ.symbol) {
+            let (to, resolution, confidence, candidates) = match defs.get(&occ.key()) {
                 Some(ids) if ids.len() == 1 => {
                     let Some(node_id) = ids.iter().next() else {
                         continue;
@@ -3753,6 +3840,44 @@ fn overlay_scip(
                 generic: false,
             };
             push_edge(&mut shards, &mut changed, &rel, edge);
+        }
+    }
+
+    // A concrete call also depends on the corresponding trait declaration.
+    // Keep the original call exact. A derived reference is not another call
+    // and must never serve as an anchor for dynamic dispatch.
+    let declarations = scip_method_declarations(shards.values());
+    for (rel, shard) in &mut shards {
+        let references: Vec<_> = shard
+            .edges
+            .iter()
+            .filter_map(|call| {
+                if call.kind != EdgeKind::Calls
+                    || call.provenance != Provenance::Scip
+                    || call.resolution != EdgeResolution::Resolved
+                {
+                    return None;
+                }
+                let declaration = declarations.get(&call.to)?;
+                Some(Edge {
+                    to: declaration.clone(),
+                    kind: EdgeKind::References,
+                    confidence: Some(EdgeConfidence::Heuristic),
+                    extractor: Some(ExtractorIdentity {
+                        name: "rust-atlas-trait-declaration".to_string(),
+                        version: Some("v1".to_string()),
+                    }),
+                    evidence: Some(format!(
+                        "Trait declaration of `{}` via matching syn and SCIP impls-trait edges",
+                        call.to
+                    )),
+                    ..call.clone()
+                })
+            })
+            .collect();
+        if !references.is_empty() {
+            shard.edges.extend(references);
+            changed.insert(rel.clone());
         }
     }
 
@@ -4470,6 +4595,40 @@ mod tests {
                 .any(|n| n.symbol == "atlas_noncanon::Widget"),
             "non-canonical code_root must still index the crate"
         );
+        fs::remove_dir_all(code.parent().unwrap()).ok();
+    }
+
+    #[test]
+    fn test_atlas_member_binary_owns_modules_above_its_manifest() {
+        let (code, graph) = scratch_crate(
+            "atlas_target_parent",
+            &[
+                (
+                    "Cargo.toml",
+                    "[workspace]\nmembers = [\"tools/cli\"]\nresolver = \"2\"\n",
+                ),
+                (
+                    "tools/cli/Cargo.toml",
+                    r#"[package]
+name = "tools"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "tools-full"
+path = "../../src/main.rs"
+"#,
+                ),
+                ("src/main.rs", "mod report;\nfn main() {}\n"),
+                ("src/report.rs", "pub fn show() {}\n"),
+            ],
+        );
+        for state in [InputPlanState::Miss, InputPlanState::Hit] {
+            let report = build(&code, &graph, &BuildOptions::default()).unwrap();
+            assert_eq!(report.input_plan, state);
+            let (_, shards) = load_graph(&graph).unwrap();
+            assert!(node(&shards, "tools_full::report::show").is_some());
+        }
         fs::remove_dir_all(code.parent().unwrap()).ok();
     }
 
@@ -7291,6 +7450,16 @@ impl std::fmt::Display for Local {
         syms: &[(&str, scip::types::symbol_information::Kind)],
     ) {
         use protobuf::Message;
+        let mut index = scip::types::Index::new();
+        index.documents.push(synthetic_scip_doc(rel, occ, syms));
+        fs::write(path, index.write_to_bytes().unwrap()).unwrap();
+    }
+
+    fn synthetic_scip_doc(
+        rel: &str,
+        occ: &[(&str, u32, u32)],
+        syms: &[(&str, scip::types::symbol_information::Kind)],
+    ) -> scip::types::Document {
         let mut doc = scip::types::Document::new();
         doc.relative_path = rel.to_string();
         for (sym, roles, line0) in occ {
@@ -7306,9 +7475,132 @@ impl std::fmt::Display for Local {
             si.kind = (*kind).into();
             doc.symbols.push(si);
         }
+        doc
+    }
+
+    #[test]
+    fn test_scip_local_symbols_are_document_scoped() {
+        use protobuf::Message;
+        use scip::types::symbol_information::Kind;
+
+        let (code, graph) = scratch_crate(
+            "atlas_scip_locals",
+            &[
+                (
+                    "src/lib.rs",
+                    "pub mod other;\nfn helper() {}\npub fn first() { helper(); }\n",
+                ),
+                (
+                    "src/other.rs",
+                    "struct Local;\npub fn second() {\n    let _ = Local;\n    crate::first();\n}\n",
+                ),
+            ],
+        );
         let mut index = scip::types::Index::new();
-        index.documents.push(doc);
-        fs::write(path, index.write_to_bytes().unwrap()).unwrap();
+        index.documents.push(synthetic_scip_doc(
+            "src/lib.rs",
+            &[
+                ("local 41", 1, 1),
+                ("local 41", 0, 2),
+                ("test first().", 1, 2),
+            ],
+            &[
+                ("local 41", Kind::Function),
+                ("test first().", Kind::Function),
+            ],
+        ));
+        index.documents.push(synthetic_scip_doc(
+            "src/other.rs",
+            &[
+                ("local 41", 1, 0),
+                ("local 41", 0, 2),
+                ("test first().", 0, 3),
+            ],
+            &[("local 41", Kind::Struct)],
+        ));
+        let path = code.join("test.scip");
+        fs::write(&path, index.write_to_bytes().unwrap()).unwrap();
+        build(
+            &code,
+            &graph,
+            &BuildOptions {
+                scip_index: Some(path),
+                ..BuildOptions::default()
+            },
+        )
+        .unwrap();
+        let (_, shards) = load_graph(&graph).unwrap();
+        let edges: Vec<_> = all_edges(&shards)
+            .into_iter()
+            .filter(|e| e.provenance == Provenance::Scip)
+            .collect();
+        assert_eq!(edges.len(), 3);
+        for (from, to, kind) in [
+            ("first", "helper", EdgeKind::Calls),
+            ("other::second", "other::Local", EdgeKind::UsesType),
+            ("other::second", "first", EdgeKind::Calls),
+        ] {
+            let src = node(&shards, &format!("atlas_scip_locals::{from}")).unwrap();
+            let dst = node(&shards, &format!("atlas_scip_locals::{to}")).unwrap();
+            assert!(
+                edges.iter().any(|e| e.from == src.id
+                    && e.to == dst.id
+                    && e.kind == kind
+                    && e.resolution == EdgeResolution::Resolved
+                    && e.candidates.is_empty()),
+                "{from} -> {to}: {edges:?}"
+            );
+        }
+        fs::remove_dir_all(code.parent().unwrap()).ok();
+    }
+
+    #[test]
+    fn test_scip_unbound_json_local_cannot_resolve_in_another_file() {
+        let (code, graph) = scratch_crate(
+            "atlas_scip_json_local",
+            &[
+                ("src/lib.rs", "pub mod other;\npub fn first() {}\n"),
+                ("src/other.rs", "pub fn second() {}\n"),
+            ],
+        );
+        let index = code.join("index.json");
+        fs::write(&index, r#"{"documents":[
+            {"relative_path":"src/lib.rs","occurrences":[{"symbol":"local 1","symbol_roles":1,"range":[1,0,1]}]},
+            {"relative_path":"src/other.rs","occurrences":[{"symbol":"local 1","symbol_roles":0,"range":[0,0,1]}]}
+        ]}"#).unwrap();
+        let opts = BuildOptions {
+            scip_index: Some(index),
+            ..BuildOptions::default()
+        };
+        build(&code, &graph, &opts).unwrap();
+        let (_, shards) = load_graph(&graph).unwrap();
+        assert!(
+            all_edges(&shards)
+                .iter()
+                .all(|e| e.provenance != Provenance::Scip)
+        );
+        fs::remove_dir_all(code.parent().unwrap()).ok();
+    }
+
+    #[test]
+    fn test_scip_rebuilds_pre_document_scope_overlays_without_source_edits() {
+        let (code, graph) = copy_fixture("atlas-scip-old-overlay");
+        let opts = BuildOptions {
+            scip_index: Some(scip_protobuf_fixture()),
+            ..BuildOptions::default()
+        };
+        build(&code, &graph, &opts).unwrap();
+        let path = active_data_dir(&graph).join("meta.json");
+        let mut meta: serde_json::Value =
+            serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        meta.as_object_mut().unwrap().remove("scip_overlay_version");
+        fs::write(&path, meta.to_string()).unwrap();
+        assert!(matches!(load_graph(&graph), Err(AtlasError::Scip(_))));
+        let rebuilt = build(&code, &graph, &opts).unwrap();
+        assert!(!rebuilt.rebuilt.is_empty());
+        assert!(load_graph(&graph).unwrap().0.capability.scip);
+        assert!(build(&code, &graph, &opts).unwrap().rebuilt.is_empty());
+        fs::remove_dir_all(code.parent().unwrap()).ok();
     }
 
     #[test]
@@ -7626,6 +7918,80 @@ impl std::fmt::Display for Local {
                 .any(|e| e.kind == EdgeKind::Calls && e.provenance == Provenance::Scip),
             "expected a scip Calls edge for the method invocation"
         );
+        fs::remove_dir_all(code.parent().unwrap()).ok();
+    }
+
+    #[test]
+    fn test_scip_concrete_call_preserves_trait_declaration_reference() {
+        let (code, graph) = copy_fixture("atlas-scip-impl-declaration");
+        build(
+            &code,
+            &graph,
+            &BuildOptions {
+                scip_index: Some(scip_protobuf_fixture()),
+                ..BuildOptions::default()
+            },
+        )
+        .unwrap();
+        let (_, mut shards) = load_graph(&graph).unwrap();
+        let edges = all_edges(&shards);
+        let from_run = |e: &&Edge| e.from.starts_with("atlas_basic::service::run#");
+        let calls: Vec<_> = edges
+            .iter()
+            .filter(from_run)
+            .filter(|e| e.kind == EdgeKind::Calls)
+            .collect();
+        assert_eq!(calls.len(), 1);
+        let call = calls[0];
+        assert!(call.to.contains(" for atlas_basic::store::MemStore::get#"));
+        assert_eq!(call.confidence, Some(EdgeConfidence::Exact));
+        let reference = edges
+            .iter()
+            .filter(from_run)
+            .find(|e| e.to.starts_with("atlas_basic::store::Store::get#"))
+            .unwrap();
+        assert_eq!(reference.kind, EdgeKind::References);
+        assert_eq!(reference.site, call.site);
+        assert_eq!(reference.confidence, Some(EdgeConfidence::Heuristic));
+        assert!(reference.evidence.as_deref().unwrap().contains(&call.to));
+        assert!(
+            !edges
+                .iter()
+                .filter(from_run)
+                .any(|e| e.target_text.as_deref() == Some("local 0"))
+        );
+
+        // Neither the method name alone nor an ambiguous declaration suffices.
+        for provenance in [Provenance::Syn, Provenance::Scip] {
+            let mut partial = shards.clone();
+            for shard in &mut partial {
+                shard
+                    .edges
+                    .retain(|e| e.kind != EdgeKind::ImplsTrait || e.provenance != provenance);
+            }
+            assert!(scip_method_declarations(partial.iter()).is_empty());
+        }
+        let store = shards
+            .iter_mut()
+            .find(|s| s.file == "src/store.rs")
+            .unwrap();
+        let mut duplicate = store
+            .nodes
+            .iter()
+            .find(|n| n.id == reference.to)
+            .unwrap()
+            .clone();
+        let mut contains = store
+            .edges
+            .iter()
+            .find(|e| e.kind == EdgeKind::Contains && e.to == reference.to)
+            .unwrap()
+            .clone();
+        duplicate.id.push_str("-other");
+        contains.to.clone_from(&duplicate.id);
+        store.nodes.push(duplicate);
+        store.edges.push(contains);
+        assert!(scip_method_declarations(shards.iter()).is_empty());
         fs::remove_dir_all(code.parent().unwrap()).ok();
     }
 

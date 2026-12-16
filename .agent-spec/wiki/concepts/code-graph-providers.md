@@ -23,6 +23,10 @@ status: active
 
 ## Role
 
+The provider SDK is an optional dependency of the `full` feature. Use `agent-spec-full
+atlas provider` for provider registration checks. The default milestone CLI has no
+provider discovery step.
+
 The F1 adapter kit is the producer boundary for Code Graph tools outside Rust
 Atlas. Its standalone Rust crate owns strict manifests, project registration,
 extractor and enricher payloads, canonical projection, bounded local process

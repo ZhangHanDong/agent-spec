@@ -120,3 +120,7 @@ human acceptance before any default changes.
 Reviewed for the 1.2 release: schema v6 graphs from `rust-atlas` 0.3.0 require a
 rebuild from 0.2, and this explicit invalidation preserves the same fail-closed
 authority boundary.
+
+A milestone graph shows syntactic Rust declarations and local test evidence. It cannot
+certify Atlas identity or freshness. Use `agent-spec-full atlas build` before checking a
+contract that declares Atlas symbols.

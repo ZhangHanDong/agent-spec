@@ -13,6 +13,9 @@ status: draft
 
 ## Role
 
+`yaml_frontend::register_node` is shared by import and v1 export. Projection errors
+occur before target writes. The ARC dialect retains its own identifier syntax.
+
 Knowledge liveness layer, intent compiler, trace, and governance.
 
 ## Maintenance

@@ -2437,7 +2437,7 @@ mod tests {
 
     #[test]
     fn test_atlas_query_checked_in_corpus_has_fixture_and_pinned_repository_tiers() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        let path = std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"))
             .join("benchmarks/atlas/query-corpus.json");
         let corpus = load_query_corpus(&path).expect("checked-in query corpus loads");
 
@@ -2469,7 +2469,7 @@ mod tests {
 
     #[test]
     fn test_atlas_query_checked_in_regression_receipt_is_passing() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"));
         let corpus = load_query_corpus(&root.join("benchmarks/atlas/query-corpus.json"))
             .expect("checked-in query corpus loads");
         let results = load_query_results(&root.join("benchmarks/atlas/query-results.json"))
@@ -2485,7 +2485,7 @@ mod tests {
 
     #[test]
     fn test_atlas_context_compiler_checked_in_regression_receipt_is_passing() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"));
         let corpus = load_query_corpus(&root.join("benchmarks/atlas/query-corpus.json"))
             .expect("checked-in query corpus loads");
         let results = load_query_results(&root.join("benchmarks/atlas/query-results.json"))
@@ -2529,7 +2529,7 @@ mod tests {
 
     #[test]
     fn test_atlas_concurrent_query_receipt_rejects_invalid_contracts() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"));
         let path = root.join("benchmarks/atlas/concurrent-query-receipt-v1.json");
         let receipt = load_concurrent_query_receipt(&path).expect("checked-in receipt loads");
 
@@ -2655,7 +2655,7 @@ mod tests {
 
     #[test]
     fn test_atlas_concurrent_query_checked_in_receipt_is_passing() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"));
         let fixture = root.join("fixtures/atlas/concurrent-query");
         assert!(fixture.join("Cargo.toml").is_file());
         assert!(fixture.join("src/lib.rs").is_file());
@@ -2728,7 +2728,7 @@ mod tests {
 
     #[test]
     fn test_atlas_context_live_fixture_matches_fixed_profiles() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"));
         let code = root.join("fixtures/atlas/basic");
         let graph = temp_dir("atlas-context-live-profiles").join("graph");
         rust_atlas::build(
@@ -2840,7 +2840,7 @@ mod tests {
 
     #[test]
     fn test_atlas_query_live_fixture_probe_scores_current_search_and_flow() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"));
         let code = root.join("fixtures/atlas/basic");
         let graph = temp_dir("atlas-query-live-probe").join("graph");
         rust_atlas::build(
@@ -2941,7 +2941,7 @@ mod tests {
 
     #[test]
     fn test_atlas_query_live_runtime_boundary_probe_scores_current_flow() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"));
         let code = root.join("fixtures/atlas/runtime-boundaries");
         let graph = temp_dir("atlas-query-live-runtime-boundary").join("graph");
         rust_atlas::build(
@@ -3422,7 +3422,7 @@ mod tests {
     #[test]
     fn test_atlas_eval_checked_in_corpus_covers_the_full_task_matrix() {
         let path =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("benchmarks/atlas/corpus.json");
+            std::path::Path::new(env!("AGENT_SPEC_WORKSPACE")).join("benchmarks/atlas/corpus.json");
         let corpus = load_corpus(&path).expect("checked-in corpus loads");
 
         for task_class in [
@@ -3621,7 +3621,7 @@ mod tests {
     fn test_atlas_eval_opt_in_runner_requires_command() {
         let dir = temp_dir("atlas-eval-runner");
         let child_receipt = dir.join("child-receipt.json");
-        let script = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        let script = std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"))
             .join("scripts/atlas-eval/run-opt-in.sh");
 
         let output = std::process::Command::new(script)
@@ -3663,7 +3663,7 @@ mod tests {
         std::fs::set_permissions(&agent, permissions).unwrap();
 
         let output = std::process::Command::new(
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"))
                 .join("scripts/atlas-eval/run-opt-in.sh"),
         )
         .arg(&plan)
@@ -3687,7 +3687,7 @@ mod tests {
     fn test_atlas_eval_opt_in_runner_rejects_malformed_and_empty_plans() {
         use std::os::unix::fs::PermissionsExt;
 
-        let script = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        let script = std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"))
             .join("scripts/atlas-eval/run-opt-in.sh");
 
         for (name, plan_json) in [
@@ -3796,7 +3796,7 @@ mod tests {
             ("fractional-trial", fractional_trial),
             ("zero-trial", zero_trial),
         ];
-        let script = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        let script = std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"))
             .join("scripts/atlas-eval/run-opt-in.sh");
 
         for (name, value) in cases {
@@ -3830,7 +3830,7 @@ mod tests {
         write_json_atomic(&plan, &compile_plan(&valid_corpus(3)).unwrap()).unwrap();
 
         let output = std::process::Command::new(
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"))
                 .join("scripts/atlas-eval/run-opt-in.sh"),
         )
         .arg(&plan)
@@ -3862,7 +3862,7 @@ mod tests {
 
         let output = std::process::Command::new("/bin/bash")
             .arg(
-                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"))
                     .join("scripts/atlas-eval/run-opt-in.sh"),
             )
             .arg(&plan)
@@ -3894,7 +3894,7 @@ mod tests {
         let captured_plan = dir.join("captured-plan.txt");
         let captured_arg = dir.join("captured-arg.txt");
         let injected_marker = dir.join("injected-marker");
-        let d4_receipt = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        let d4_receipt = std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"))
             .join("benchmarks/atlas/concurrent-query-receipt-v1.json");
         write_json_atomic(&plan, &compile_plan(&valid_corpus(3)).unwrap()).unwrap();
         std::fs::write(
@@ -3913,7 +3913,7 @@ printf '{"case_id":"workspace-navigation","arm":"atlas","trial":1,"correctness":
         let literal_arg = format!("literal; touch {}", injected_marker.display());
 
         let output = std::process::Command::new(
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            std::path::Path::new(env!("AGENT_SPEC_WORKSPACE"))
                 .join("scripts/atlas-eval/run-opt-in.sh"),
         )
         .arg(&plan)

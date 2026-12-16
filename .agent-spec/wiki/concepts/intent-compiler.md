@@ -20,6 +20,9 @@ status: draft
 
 ## Role
 
+The compiler remains available through `agent-spec-full requirements`. A short milestone
+is read directly, without generating intermediate requirements or a BDD contract.
+
 The intent compiler lowers stable KLL requirements into executable,
 verifiable, and traceable work:
 

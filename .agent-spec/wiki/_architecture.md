@@ -7,11 +7,21 @@ source_files:
   - build.rs
   - crates/code-graph-provider/Cargo.toml
   - crates/code-graph-provider/src/lib.rs
+  - crates/contract-tools/Cargo.toml
+  - crates/contract-tools/tests/guard.rs
   - crates/rust-atlas/Cargo.toml
   - crates/rust-atlas/src/context.rs
   - crates/rust-atlas/src/lib.rs
   - src/atlas_agent_eval.rs
   - src/main.rs
+  - crates/rust-atlas/src/main.rs
+  - crates/rust-atlas/tests/standalone.rs
+  - src/milestone/main.rs
+  - tests/book.rs
+  - tests/contract_guard_workflow.rs
+  - tests/doc_engineering.rs
+  - tests/milestone.rs
+  - tests/onboarding.rs
 ---
 # Architecture
 
@@ -21,10 +31,10 @@ source_files:
 - Project map data: [architecture/project-map.json](architecture/project-map.json)
 - Project map diagram: [architecture/project-map.mmd](architecture/project-map.mmd)
 - Provider: `rust-cargo`
-- Packages: 3
-- Dependencies: 26
-- Modules: 81
-- Module edges: 155
+- Packages: 4
+- Dependencies: 33
+- Modules: 90
+- Module edges: 161
 
 Reviewed for Atlas D2: committed generations change graph publication, not the
 workspace package or dependency topology summarized above.
@@ -39,6 +49,11 @@ Reviewed for Atlas E1: `src/atlas_agent_eval.rs` is an additive binary-local
 evaluation module. It adds no provider/runtime dependency and changes no
 default query or MCP topology.
 
-Reviewed for Atlas F1 and the 1.2 release: the workspace now has three packages.
-The provider SDK is independently publishable and the root binary depends on
-it; `rust-atlas` remains independent from both the binary and provider SDK.
+At the 1.2 release the workspace had three packages. The root binary used
+the independently publishable F1 provider SDK.
+
+In 2.0 the default executable enters at `src/milestone/main.rs` and has no
+workspace crate dependencies. The unpublished `agent-spec-contract-tools`
+member owns `src/main.rs`, the build script and optional dependencies on
+Rust Atlas and the provider SDK. Its `full` feature builds `agent-spec-full`
+with Git provenance from loose or packed branch references.

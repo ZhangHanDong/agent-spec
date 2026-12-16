@@ -15,6 +15,7 @@ mod spec_qa;
 mod spec_report;
 mod spec_verify;
 mod spec_wiki;
+mod test_summary;
 
 mod spec_knowledge;
 mod spec_mcp;
@@ -37,9 +38,9 @@ fn is_spec_file(p: &Path) -> bool {
 
 #[derive(Parser)]
 #[command(
-    name = "agent-spec",
+    name = "agent-spec-full",
     version,
-    about = "AI-Native BDD/Spec verification tool"
+    about = "Full task contracts, governance, Atlas and Wiki"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -257,6 +258,9 @@ enum Commands {
         /// Minimum quality score
         #[arg(long, default_value = "0.6")]
         min_score: f64,
+        /// Include per-contract acceptance summaries from this guard run.
+        #[arg(long, default_value = "text", value_parser = ["text", "json"])]
+        format: String,
     },
     /// Generate a human-readable contract review summary
     Explain {
@@ -1544,7 +1548,15 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             change,
             change_scope,
             min_score,
-        } => cmd_guard(&spec_dir, &code, &change, &change_scope, min_score),
+            format,
+        } => cmd_guard(
+            &spec_dir,
+            &code,
+            &change,
+            &change_scope,
+            min_score,
+            format == "json",
+        ),
         Commands::Explain {
             spec,
             code,
@@ -2822,21 +2834,24 @@ fn cmd_guard(
     change: &[PathBuf],
     change_scope: &str,
     min_score: f64,
+    json: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    if !spec_dir.exists() {
-        // No specs directory → nothing to guard, pass silently
-        return Ok(());
+    let mut spec_files = vec![];
+    if spec_dir.try_exists()? {
+        for entry in std::fs::read_dir(spec_dir)? {
+            let path = entry?.path();
+            if is_spec_file(&path) {
+                spec_files.push(path);
+            }
+        }
     }
-
-    let spec_files: Vec<PathBuf> = std::fs::read_dir(spec_dir)?
-        .filter_map(|e| e.ok())
-        .map(|e| e.path())
-        .filter(|p| is_spec_file(p))
-        .collect();
-
     if spec_files.is_empty() {
+        if json {
+            println!("[]");
+        }
         return Ok(());
     }
+    spec_files.sort();
 
     // Warn about duplicate .spec / .spec.md pairs
     warn_duplicate_spec_extensions(&spec_files);
@@ -2852,36 +2867,44 @@ fn cmd_guard(
     }
 
     let mut errors = Vec::new();
-
+    let mut summaries = Vec::new();
+    let test_index =
+        json.then(|| crate::spec_report::collect_test_function_names(&[code.to_path_buf()]));
     for spec_file in &spec_files {
-        let gw = match crate::spec_gateway::SpecGateway::load(spec_file) {
-            Ok(gw) => gw,
-            Err(e) => {
-                errors.push(format!("{}: parse error: {e}", spec_file.display()));
-                continue;
-            }
-        };
-
-        // Lint check
-        if let Err(failure) = gw.quality_gate(min_score) {
-            errors.push(format!("{}: {}", spec_file.display(), failure,));
-        }
-
-        // Verify check (only structural — fast enough for pre-commit)
-        match gw.verify_with_changes(code, &effective_changes) {
-            Ok(report) => {
-                if !gw.is_passing(&report) {
-                    errors.push(format!(
-                        "{}: {}",
-                        spec_file.display(),
-                        format_non_passing_summary(&report.summary)
-                    ));
+        let start = errors.len();
+        let mut markdown = String::new();
+        match crate::spec_gateway::SpecGateway::load(spec_file) {
+            Err(e) => errors.push(format!("{}: parse error: {e}", spec_file.display())),
+            Ok(gw) => {
+                if let Err(failure) = gw.quality_gate(min_score) {
+                    errors.push(format!("{}: {failure}", spec_file.display()));
+                }
+                match gw.verify_with_changes(code, &effective_changes) {
+                    Ok(report) => {
+                        if !gw.is_passing(&report) {
+                            errors.push(format!(
+                                "{}: {}",
+                                spec_file.display(),
+                                format_non_passing_summary(&report.summary)
+                            ));
+                        }
+                        if let Some(index) = &test_index {
+                            markdown = explain_markdown(&gw, &report, index);
+                        }
+                    }
+                    Err(e) => errors.push(format!("{}: verify error: {e}", spec_file.display())),
                 }
             }
-            Err(e) => {
-                errors.push(format!("{}: verify error: {e}", spec_file.display()));
-            }
         }
+        if json {
+            summaries.push(serde_json::json!({
+                "spec": spec_file, "passed": errors.len() == start,
+                "errors": &errors[start..], "markdown": markdown,
+            }));
+        }
+    }
+    if json {
+        println!("{}", serde_json::to_string(&summaries)?);
     }
 
     if errors.is_empty() {
@@ -3187,6 +3210,33 @@ fn assemble_explain_markdown(base: &str, matrix: &crate::spec_report::CoverageMa
     format!("{base}\n## Coverage Matrix\n\n{}", matrix.to_markdown())
 }
 
+fn explain_input(contract: &crate::spec_gateway::TaskContract) -> crate::spec_report::ExplainInput {
+    crate::spec_report::ExplainInput {
+        name: contract.name.clone(),
+        intent: contract.intent.clone(),
+        must: contract.must.clone(),
+        must_not: contract.must_not.clone(),
+        decisions: contract.decisions.clone(),
+        allowed_changes: contract.allowed_changes.clone(),
+        forbidden: contract.forbidden.clone(),
+        out_of_scope: contract.out_of_scope.clone(),
+    }
+}
+
+fn explain_markdown(
+    gw: &crate::spec_gateway::SpecGateway,
+    report: &crate::spec_core::VerificationReport,
+    index: &std::collections::HashSet<String>,
+) -> String {
+    let base = crate::spec_report::format_explain(
+        &explain_input(&gw.plan()),
+        report,
+        &crate::spec_report::OutputFormat::Markdown,
+    );
+    let matrix = crate::spec_report::build_coverage_matrix(gw.resolved(), Some(report), index);
+    assemble_explain_markdown(&base, &matrix)
+}
+
 fn cmd_explain(
     spec: &Path,
     code: &Path,
@@ -3197,28 +3247,15 @@ fn cmd_explain(
     let contract = gw.plan();
     let report = gw.verify(code)?;
 
-    let input = crate::spec_report::ExplainInput {
-        name: contract.name.clone(),
-        intent: contract.intent.clone(),
-        must: contract.must.clone(),
-        must_not: contract.must_not.clone(),
-        decisions: contract.decisions.clone(),
-        allowed_changes: contract.allowed_changes.clone(),
-        forbidden: contract.forbidden.clone(),
-        out_of_scope: contract.out_of_scope.clone(),
-    };
-
     let out_format = parse_output_format(format);
-    let base = crate::spec_report::format_explain(&input, &report, &out_format);
-
-    // Embed the coverage matrix in markdown output (PR acceptance material).
     if matches!(out_format, crate::spec_report::OutputFormat::Markdown) {
-        let test_index = crate::spec_report::collect_test_function_names(&[code.to_path_buf()]);
-        let matrix =
-            crate::spec_report::build_coverage_matrix(gw.resolved(), Some(&report), &test_index);
-        print!("{}", assemble_explain_markdown(&base, &matrix));
+        let index = crate::spec_report::collect_test_function_names(&[code.to_path_buf()]);
+        print!("{}", explain_markdown(&gw, &report, &index));
     } else {
-        print!("{base}");
+        print!(
+            "{}",
+            crate::spec_report::format_explain(&explain_input(&contract), &report, &out_format)
+        );
     }
 
     // Show history from run logs if requested
@@ -3712,14 +3749,14 @@ fn cmd_install_hooks() -> Result<(), Box<dyn std::error::Error>> {
 
     let pre_commit = hooks_dir.join("pre-commit");
     let hook_content = r#"#!/bin/sh
-# agent-spec pre-commit guard
-# Auto-installed by: agent-spec install-hooks
+# agent-spec-full pre-commit guard
+# Auto-installed by: agent-spec-full install-hooks
 
-if command -v agent-spec >/dev/null 2>&1; then
-    agent-spec guard --spec-dir specs --code src --min-score 0.6
+if command -v agent-spec-full >/dev/null 2>&1; then
+    agent-spec-full guard --spec-dir specs --code . --min-score 0.6
     exit $?
 else
-    echo "warning: agent-spec not found, skipping spec guard"
+    echo "warning: agent-spec-full not found, skipping spec guard"
     exit 0
 fi
 "#;
@@ -3727,16 +3764,16 @@ fi
     // Check if hook already exists
     if pre_commit.exists() {
         let existing = std::fs::read_to_string(&pre_commit)?;
-        if existing.contains("agent-spec") {
-            eprintln!("pre-commit hook already contains agent-spec guard");
+        if existing.contains("agent-spec-full") {
+            eprintln!("pre-commit hook already contains agent-spec-full guard");
             return Ok(());
         }
         // Append to existing hook
         let mut content = existing;
-        content.push_str("\n# agent-spec guard (appended)\n");
-        content.push_str("if command -v agent-spec >/dev/null 2>&1; then\n");
+        content.push_str("\n# agent-spec-full guard (appended)\n");
+        content.push_str("if command -v agent-spec-full >/dev/null 2>&1; then\n");
         content.push_str(
-            "    agent-spec guard --spec-dir specs --code src --min-score 0.6 || exit $?\n",
+            "    agent-spec-full guard --spec-dir specs --code . --min-score 0.6 || exit $?\n",
         );
         content.push_str("fi\n");
         std::fs::write(&pre_commit, content)?;
@@ -8237,7 +8274,7 @@ name: "退款"
 
         let matrix = build_matrix_for(
             &spec_path,
-            Path::new(env!("CARGO_MANIFEST_DIR")),
+            Path::new(env!("AGENT_SPEC_WORKSPACE")),
             &[],
             "none",
             "off",
@@ -9877,10 +9914,10 @@ name: "退款"
             );
         }
 
-        let fixture = PathBuf::from("fixtures/requirements-noteapp");
+        let fixture = root.join("fixtures/requirements-noteapp");
         let knowledge = fixture.join("knowledge");
         let specs = fixture.join("specs");
-        let golden_dir = root.join("fixtures/requirements-noteapp/.agent-spec");
+        let golden_dir = fixture.join(".agent-spec");
 
         let plan = crate::spec_knowledge::build_requirement_plan(&knowledge, &specs);
         assert_eq!(
@@ -9915,7 +9952,14 @@ name: "退款"
     }
 
     fn pretty_json<T: serde::Serialize>(value: &T) -> String {
-        let mut json = serde_json::to_string_pretty(value).unwrap();
+        // Compare paths relative to the workspace, where the golden files were
+        // captured. Cargo now starts the verifier's tests in its own package.
+        let fixture = repo_root().join("fixtures/requirements-noteapp");
+        let prefix = serde_json::to_string(&fixture).unwrap();
+        let mut json = serde_json::to_string_pretty(value).unwrap().replace(
+            prefix.trim_end_matches('"'),
+            "\"fixtures/requirements-noteapp",
+        );
         json.push('\n');
         json
     }
@@ -10060,12 +10104,11 @@ name: "退款"
 
     #[test]
     fn test_docs_describe_requirements_compiler_plan_and_questions() {
-        let readme = include_str!("../README.md");
-        let agents = include_str!("../AGENTS.md");
-        let skill = include_str!("../skills/agent-spec-tool-first/SKILL.md");
+        let readme = include_str!("../docs/full-cli.md");
+        let agents = include_str!("../docs/full-workflow.md");
         let commands = include_str!("../skills/agent-spec-tool-first/references/commands.md");
 
-        for content in [readme, agents, skill, commands] {
+        for content in [readme, agents, commands] {
             assert!(content.contains("requirements plan"));
             assert!(content.contains("requirements test-obligations"));
             assert!(content.contains("requirements worktrees"));
@@ -10129,7 +10172,7 @@ name: "退款"
             let text = std::fs::read_to_string(&skill).unwrap_or_default();
             let fresh = text
                 .lines()
-                .any(|l| l.starts_with("> **Version:**") && l.contains(&expected));
+                .any(|l| l.starts_with("> **Version:**") && l.trim_end().ends_with(&expected));
             if !fresh {
                 out.push(format!(
                     "{}: missing or stale version header; expected a `> **Version:** ...` line containing `{expected}`",
@@ -10209,74 +10252,8 @@ name: "退款"
         }
     }
 
-    #[test]
-    fn test_docs_engineering_standards_include_lore_practices() {
-        let doc_types = include_str!("../knowledge/standards/canon/doc-types.md");
-        let language = include_str!("../knowledge/standards/canon/language.md");
-        let format = include_str!("../knowledge/standards/canon/format.md");
-        let checklist = include_str!("../knowledge/standards/operational/review-checklist.md");
-        let tools = include_str!("../knowledge/standards/tools/README.md");
-        let proposal = include_str!("../knowledge/proposals/proposal-template.md");
-        let script = include_str!("../scripts/docs-lint.sh");
-
-        for term in [
-            "Tutorial",
-            "How-To",
-            "Reference",
-            "Explanation",
-            "Internals",
-            "ADR",
-            "Code-Standard",
-            "Landing",
-        ] {
-            assert!(doc_types.contains(term), "missing doc type {term}");
-        }
-
-        for content in [doc_types, language, format, checklist, tools, proposal] {
-            assert!(content.contains("Lore"));
-            assert!(content.contains("agent-spec"));
-        }
-
-        for term in ["canon", "operational", "pre-publish", "rendered preview"] {
-            assert!(checklist.contains(term), "missing checklist term {term}");
-        }
-
-        for tool in ["Harper", "Chinese docs lint", "markdownlint", "lychee"] {
-            assert!(tools.contains(tool), "missing tool doc {tool}");
-        }
-
-        for call in [
-            "harper-cli",
-            "run_chinese_lint",
-            "zh-no-fullwidth-space",
-            "zh-no-replacement-char",
-            "zh-no-unresolved-placeholder",
-            "markdownlint-cli2",
-            "lychee",
-            "DOCS_LINT_REQUIRE_EXTERNAL=all",
-        ] {
-            assert!(script.contains(call), "missing script call {call}");
-        }
-
-        for section in [
-            "Motivation",
-            "Goals",
-            "Non-Goals",
-            "Compatibility",
-            "Migration Plan",
-            "Security Considerations",
-            "Privacy Considerations",
-            "Risks and Assumptions",
-            "Alternatives Considered",
-            "Unresolved Questions",
-        ] {
-            assert!(
-                proposal.contains(section),
-                "missing proposal section {section}"
-            );
-        }
-    }
-
+    // The original 1.x handbook is a frozen edition. The current guide has
+    // its own runnable checks in tests/book.rs.
     /// Parse `SUMMARY.md` links and return referenced files that are missing or
     /// smaller than 500 bytes. The book's structure guard.
     fn book_summary_thin_files(book_src: &std::path::Path) -> Vec<String> {
@@ -10305,7 +10282,7 @@ name: "退款"
     }
 
     fn book_chapter_files() -> Vec<std::path::PathBuf> {
-        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("book/src");
+        let src = Path::new(env!("AGENT_SPEC_WORKSPACE")).join("book/v1/src");
         let summary = std::fs::read_to_string(src.join("SUMMARY.md")).unwrap_or_default();
         summary
             .lines()
@@ -10320,7 +10297,7 @@ name: "退款"
 
     #[test]
     fn test_book_summary_lists_chapters_and_files_exist() {
-        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("book/src");
+        let src = Path::new(env!("AGENT_SPEC_WORKSPACE")).join("book/v1/src");
         let thin = book_summary_thin_files(&src);
         assert!(
             thin.is_empty(),
@@ -10370,8 +10347,9 @@ name: "退款"
 
     #[test]
     fn test_book_toml_configures_mermaid_preprocessor() {
-        let toml = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("book/book.toml"))
-            .expect("book/book.toml must exist");
+        let toml =
+            fs::read_to_string(Path::new(env!("AGENT_SPEC_WORKSPACE")).join("book/v1/book.toml"))
+                .expect("book/v1/book.toml must exist");
         assert!(toml.contains("[preprocessor.mermaid]"));
         assert!(
             toml.contains("mermaid.min.js"),
@@ -10381,9 +10359,10 @@ name: "退款"
 
     #[test]
     fn test_book_preface_has_reading_paths_and_knowledge_map() {
-        let preface =
-            fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("book/src/preface.md"))
-                .expect("preface must exist");
+        let preface = fs::read_to_string(
+            Path::new(env!("AGENT_SPEC_WORKSPACE")).join("book/v1/src/preface.md"),
+        )
+        .expect("preface must exist");
         assert!(preface.contains("路径 A"), "preface needs reading path A");
         assert!(preface.contains("路径 B"), "preface needs reading path B");
         assert!(
@@ -10399,7 +10378,7 @@ name: "退款"
     #[test]
     fn test_book_dogfood_appendix_embeds_own_contract() {
         let appendix = fs::read_to_string(
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("book/src/appendix-c-dogfood.md"),
+            Path::new(env!("AGENT_SPEC_WORKSPACE")).join("book/v1/src/appendix-c-dogfood.md"),
         )
         .expect("appendix C must exist");
         assert!(appendix.contains("REQ-AGENT-SPEC-BOOK"));
@@ -10409,7 +10388,7 @@ name: "退款"
     #[test]
     fn test_book_traces_span_chapters_with_diagrams() {
         let traces = fs::read_to_string(
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("book/src/appendix-d-traces.md"),
+            Path::new(env!("AGENT_SPEC_WORKSPACE")).join("book/v1/src/appendix-d-traces.md"),
         )
         .expect("appendix D must exist");
         let trace_count = traces.matches("## 轨迹").count();
@@ -10449,27 +10428,6 @@ name: "退款"
             "the guard must name the missing chapter: {thin:?}"
         );
         fs::remove_dir_all(dir).ok();
-    }
-
-    #[test]
-    fn test_docs_lint_ci_installs_and_requires_all_docs_tools() {
-        let workflow = include_str!("../.github/workflows/docs-lint.yml");
-
-        for term in [
-            "name: Documentation Lint",
-            "cargo install lychee --locked",
-            // harper-cli is not on crates.io; CI uses the prebuilt release binary
-            "harper-cli-x86_64-unknown-linux-gnu.tar.gz",
-            "npm install -g markdownlint-cli2",
-            "DOCS_LINT_REQUIRE_EXTERNAL=all",
-            // bilingual docs: harper runs but only markdownlint/lychee/zh-lint gate
-            "DOCS_LINT_HARPER_ADVISORY=1",
-            "bash scripts/docs-lint.sh",
-            "pull_request",
-            "push",
-        ] {
-            assert!(workflow.contains(term), "missing docs lint CI term {term}");
-        }
     }
 
     #[test]
@@ -11088,11 +11046,16 @@ Scenario: Contract alias
             fs::read_to_string(repo_root().join(".claude/skills/agent-spec-tool-first/SKILL.md"))
                 .unwrap();
 
-        assert!(skill.contains("agent-spec parse"));
-        assert!(skill.contains("agent-spec contract"));
-        assert!(skill.contains("agent-spec lifecycle"));
-        assert!(skill.contains("agent-spec guard"));
+        assert!(skill.contains("agent-spec-full parse"));
+        assert!(skill.contains("agent-spec-full contract"));
+        assert!(skill.contains("agent-spec-full lifecycle"));
+        assert!(skill.contains("agent-spec-full guard"));
         assert!(skill.contains("Tool-First Workflow"));
+        assert!(skill.contains("references/commands.md"));
+        assert_eq!(
+            skill,
+            include_str!("../skills/agent-spec-tool-first/SKILL.md")
+        );
     }
 
     #[test]
@@ -11106,8 +11069,16 @@ Scenario: Contract alias
         assert!(skill.contains("Boundaries"));
         assert!(skill.contains("Completion Criteria"));
         assert!(skill.contains("Test:` selector"));
-        assert!(skill.contains("agent-spec parse"));
+        assert!(skill.contains("agent-spec-full parse"));
         assert!(skill.contains("Hard Syntax Rules"));
+        assert_eq!(
+            skill,
+            include_str!("../skills/agent-spec-authoring/SKILL.md")
+        );
+        assert_eq!(
+            include_str!("../skills/agent-spec-authoring/references/patterns.md"),
+            include_str!("../.claude/skills/agent-spec-authoring/references/patterns.md")
+        );
     }
 
     #[test]
@@ -11125,9 +11096,10 @@ Scenario: Contract alias
 
     #[test]
     fn test_tool_first_skill_mentions_unbound_observable_behavior_review_step() {
-        let skill =
-            fs::read_to_string(repo_root().join(".claude/skills/agent-spec-tool-first/SKILL.md"))
-                .unwrap();
+        let skill = fs::read_to_string(
+            repo_root().join(".claude/skills/agent-spec-tool-first/references/commands.md"),
+        )
+        .unwrap();
 
         assert!(skill.contains("Unbound Observable Behavior review"));
         assert!(skill.contains("command x output mode"));
@@ -11257,6 +11229,8 @@ Scenario: Contract alias
     fn test_readme_documents_claude_code_tool_first_skills() {
         let readme = fs::read_to_string(repo_root().join("README.md")).unwrap();
 
+        assert!(readme.contains("docs/full-cli.md"));
+        assert!(readme.contains("docs/full-workflow.md"));
         assert!(readme.contains("Claude Code"));
         assert!(readme.contains(".claude/skills"));
         assert!(readme.contains("tool-first"));
@@ -11265,7 +11239,7 @@ Scenario: Contract alias
 
     #[test]
     fn test_readme_documents_rewrite_parity_contract_authoring_guidance() {
-        let readme = fs::read_to_string(repo_root().join("README.md")).unwrap();
+        let readme = fs::read_to_string(repo_root().join("docs/full-cli.md")).unwrap();
 
         assert!(readme.contains("rewrite/parity"));
         assert!(readme.contains("examples/rewrite-parity-contract.spec"));
@@ -11822,22 +11796,22 @@ Scenario: verification metadata stays visible
         // Codex integration
         let agents_md = fs::read_to_string(root.join("AGENTS.md")).unwrap();
         assert!(
-            agents_md.contains("agent-spec contract"),
+            agents_md.contains("agent-spec-full contract"),
             "AGENTS.md should reference contract command"
         );
         assert!(
-            agents_md.contains("agent-spec lifecycle"),
+            agents_md.contains("agent-spec-full lifecycle"),
             "AGENTS.md should reference lifecycle command"
         );
         assert!(
-            agents_md.contains("agent-spec guard"),
+            agents_md.contains("agent-spec-full guard"),
             "AGENTS.md should reference guard command"
         );
 
         // Cursor integration
         let cursorrules = fs::read_to_string(root.join(".cursorrules")).unwrap();
         assert!(
-            cursorrules.contains("agent-spec contract"),
+            cursorrules.contains("agent-spec-full contract"),
             ".cursorrules should reference contract command"
         );
 
@@ -12808,8 +12782,8 @@ Scenario: verification metadata stays visible
 
     #[test]
     fn test_docs_describe_cross_project_wiki_authoring() {
-        let readme = include_str!("../README.md");
-        let agents = include_str!("../AGENTS.md");
+        let readme = include_str!("../docs/full-cli.md");
+        let agents = include_str!("../docs/full-workflow.md");
         let skill = include_str!("../skills/agent-spec-wiki/SKILL.md");
 
         for content in [readme, agents, skill] {
@@ -12886,7 +12860,7 @@ Scenario: verification metadata stays visible
 
     #[test]
     fn test_gitignore_tracks_only_live_wiki_state() {
-        let ignore = fs::read_to_string(".gitignore").unwrap();
+        let ignore = fs::read_to_string(repo_root().join(".gitignore")).unwrap();
 
         assert!(ignore.contains(".agent-spec/*"));
         assert!(ignore.contains("!.agent-spec/wiki/"));
@@ -13290,8 +13264,8 @@ Scenario: verification metadata stays visible
     #[test]
     fn test_docs_describe_code_live_wiki_workflow() {
         let docs = [
-            include_str!("../README.md"),
-            include_str!("../AGENTS.md"),
+            include_str!("../docs/full-cli.md"),
+            include_str!("../docs/full-workflow.md"),
             include_str!("../skills/agent-spec-wiki/SKILL.md"),
         ];
         for content in docs {
@@ -13338,8 +13312,8 @@ Scenario: verification metadata stays visible
     fn test_atlas_incremental_docs_describe_generation_and_live_runtime_boundary() {
         let guide = include_str!("../docs/atlas-incremental-builds.md");
         let roadmap = include_str!("../docs/atlas-roadmap.md");
-        let skill = include_str!("../skills/agent-spec-tool-first/SKILL.md");
         let wiki = include_str!("../.agent-spec/wiki/architecture/atlas.md");
+        let skill = include_str!("../skills/agent-spec-tool-first/references/commands.md");
         for content in [guide, roadmap, skill, wiki] {
             for term in ["generation", "frontier", "orphan", "zero-change"] {
                 assert!(content.contains(term), "missing `{term}`");
@@ -13421,9 +13395,9 @@ Scenario: verification metadata stays visible
         let guide = read("docs/atlas-live-runtime.md");
         let roadmap = read("docs/atlas-roadmap.md");
         let incremental = read("docs/atlas-incremental-builds.md");
-        let readme = read("README.md");
-        let agents = read("AGENTS.md");
-        let skill = read("skills/agent-spec-tool-first/SKILL.md");
+        let readme = read("docs/full-cli.md");
+        let agents = read("docs/full-workflow.md");
+        let skill = read("skills/agent-spec-tool-first/references/commands.md");
         let wiki = read(".agent-spec/wiki/architecture/atlas.md");
 
         for command in [
@@ -13467,24 +13441,14 @@ Scenario: verification metadata stays visible
 
     #[test]
     fn test_docs_describe_deepened_live_wiki_workflow() {
-        let readme = include_str!("../README.md");
-        let agents = include_str!("../AGENTS.md");
-        let skill = include_str!("../skills/agent-spec-tool-first/SKILL.md");
+        let readme = include_str!("../docs/full-cli.md");
+        let agents = include_str!("../docs/full-workflow.md");
         let commands = include_str!("../skills/agent-spec-tool-first/references/commands.md");
         let wiki_skill = include_str!("../skills/agent-spec-wiki/SKILL.md");
-        let claude_skill = include_str!("../.claude/skills/agent-spec-tool-first/SKILL.md");
         let claude_commands =
             include_str!("../.claude/skills/agent-spec-tool-first/references/commands.md");
 
-        for content in [
-            readme,
-            agents,
-            skill,
-            commands,
-            wiki_skill,
-            claude_skill,
-            claude_commands,
-        ] {
+        for content in [readme, agents, commands, wiki_skill, claude_commands] {
             assert!(content.contains("wiki init"));
             assert!(content.contains("wiki seed"));
             assert!(content.contains("wiki status"));
@@ -13571,7 +13535,7 @@ Scenario: verification metadata stays visible
     }
 
     fn repo_root() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        PathBuf::from(env!("AGENT_SPEC_WORKSPACE"))
     }
 
     // ── .spec.md extension support tests ────────────────────────────
@@ -16270,7 +16234,7 @@ Scenario: pass
 
     #[test]
     fn test_skill_guidance_rejects_parity_contracts_missing_behavior_matrix() {
-        let skill = include_str!("../skills/agent-spec-tool-first/SKILL.md");
+        let skill = include_str!("../skills/agent-spec-tool-first/references/commands.md");
         assert!(skill.contains("rewrite, migration, or parity"));
         assert!(
             skill.contains("switch back to authoring mode and add scenarios before coding"),

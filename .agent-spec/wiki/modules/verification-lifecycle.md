@@ -18,6 +18,9 @@ tags:
 
 ## Role
 
+`agent-spec-full guard --format json` builds each review from its guard result. A review
+no longer needs a second test run. Lifecycle risk checks remain separate.
+
 The lifecycle pipeline is the main quality gate for a Task Contract. It combines
 spec linting with mechanical verification and returns scenario verdicts that an
 agent can act on without changing the contract.
@@ -38,6 +41,9 @@ The boundary verifier runs only when explicit changed paths are available. It
 collects allowed and forbidden path boundaries from the task spec and compares
 them with normalized changed files. A changed file outside the allowed set, or
 inside a forbidden boundary, fails the boundary scenario.
+The plan and verifier share path parsing and glob matching. Root files such as
+`Cargo.toml`, `Cargo.lock`, dotfiles and scripts are literal paths. A plan can
+inspect a single file without scanning its siblings.
 
 The test verifier looks for explicit scenario `Test:` selectors first, then
 falls back to legacy comment bindings. It runs Cargo tests with the selected
@@ -50,8 +56,8 @@ filter and converts test output to scenario evidence. Successful tests produce
 The intended loop is:
 
 ```bash
-agent-spec contract specs/task.spec.md
-agent-spec lifecycle specs/task.spec.md --code . --format json
+agent-spec-full contract specs/task.spec.md
+agent-spec-full lifecycle specs/task.spec.md --code . --format json
 ```
 
 When lifecycle fails, fix the implementation or tests that are bound to the

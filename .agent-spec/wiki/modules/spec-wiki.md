@@ -13,6 +13,9 @@ status: maintained
 
 ## Role
 
+Run `agent-spec-full wiki index` after changing article metadata. The lightweight CLI
+never initializes this directory or refreshes the optional project map.
+
 Repo-local code live wiki, architecture inventory, source trace checks, and
 deterministic cross-project architecture maps.
 

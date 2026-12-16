@@ -1,44 +1,39 @@
-# Summary
+# 目录
 
-[前言](preface.md)
+<!-- mdBook requires level-one headings for part titles. -->
+<!-- markdownlint-disable MD025 -->
 
-# 第一部分 入门
+[从第 9 个连接开始](preface.md)
 
-- [意图编译器是什么](ch01-intent-compiler.md)
-- [安装与第一个合同](ch02-first-contract.md)
-- [七步工作流](ch03-seven-steps.md)
+# 第一部分 跑通一次验收
 
-# 第二部分 合同
+- [先跑一个会失败的例子](ch01-first-run.md)
+- [写一份三段式里程碑](ch02-milestone.md)
+- [让 Agent 按需选工具](ch03-skill.md)
 
-- [合同四要素](ch04-four-elements.md)
-- [场景 DSL 与测试绑定](ch05-scenario-dsl.md)
-- [质量门:lint](ch06-lint.md)
-- [验证与重试:lifecycle](ch07-lifecycle.md)
-- [边界、守卫与符号](ch08-boundaries-guard.md)
-- [验收与追溯](ch09-acceptance.md)
+# 第二部分 守住关键行为
 
-# 第三部分 意图编译
+- [把验收项绑到真实测试](ch04-bindings.md)
+- [用反例检验测试](ch05-invariants.md)
+- [读懂报告和过期结果](ch06-evidence.md)
 
-- [从 PRD 到需求 IR](ch10-intake.md)
-- [治理与三轴状态](ch11-governance.md)
-- [计划与工作单元](ch12-planning.md)
-- [溯源与重放](ch13-provenance.md)
-- [编译束与代码绑定](ch14-compile-bind.md)
+# 第三部分 看任务与架构
 
-# 第四部分 知识与生态
+- [两张图回答两个问题](ch07-graphs.md)
+- [用 Atlas 找调用者](ch08-atlas.md)
 
-- [KLL 与 liveness](ch15-kll.md)
-- [Rust Atlas](ch16-atlas.md)
-- [Live Wiki 与 MCP](ch17-wiki-mcp.md)
+# 第四部分 验证长期规则
 
-# 第五部分 理念与架构
+- [用 AEL 表达跨里程碑约束](ch09-ael.md)
+- [何时用 TLA+ 和 Lean](ch10-formal.md)
 
-- [设计哲学](ch18-philosophy.md)
-- [架构全景](ch19-architecture.md)
+# 第五部分 团队使用
+
+- [在 CI 中复用同一次结果](ch11-ci.md)
+- [独立使用文档工程](ch12-docs.md)
 
 ---
 
-[附录 A 命令速查表](appendix-a-commands.md)
-[附录 B 场景 DSL 参考卡](appendix-b-dsl.md)
-[附录 C 本书的 Spec（自举）](appendix-c-dogfood.md)
-[附录 D 端到端轨迹](appendix-d-traces.md)
+[附录 A 命令与状态速查](appendix-a-reference.md)
+[附录 B 两次验收的完整路径](appendix-b-walkthroughs.md)
+[附录 C 本书如何验证示例](appendix-c-sources.md)
