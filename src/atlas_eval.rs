@@ -3285,7 +3285,7 @@ mod tests {
             (Arm::Baseline, 2),
             (Arm::Baseline, 3),
         ];
-        for (case, runs) in corpus.cases.iter().zip(plan.runs.chunks_exact(6)) {
+        for (case, runs) in corpus.cases.iter().zip(plan.runs.as_chunks::<6>().0) {
             for (run, (arm, trial)) in runs.iter().zip(expected_trials) {
                 assert_eq!(run.case_id, case.id);
                 assert_eq!(run.arm, arm);

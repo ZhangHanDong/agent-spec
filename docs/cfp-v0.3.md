@@ -1587,7 +1587,7 @@ CFP v0.3 在 v0.2 基础上演化,本次更新的多个关键设计来自社区�
 
 [MCP] Anthropic, "Model Context Protocol Specification", 2024.
 
-[Makepad] Arends, R., et al., "Makepad: Rust native UI framework with Live DSL", <https://makepad.dev>
+[Makepad] Arends, R., et al., "Makepad: Rust native UI framework with Live DSL", <https://github.com/makepad/makepad>
 
 [Karpathy-GUI] Karpathy, A., "On the future of LLM GUI", X post, 2025.
 

@@ -2034,7 +2034,7 @@ mod tests {
 
         assert_eq!(plan.schema, AGENT_PLAN_SCHEMA);
         assert_eq!(plan.runs.len(), 9);
-        for trial_runs in plan.runs.chunks_exact(3) {
+        for trial_runs in plan.runs.as_chunks::<3>().0 {
             assert_eq!(
                 trial_runs.iter().map(|run| run.arm).collect::<Vec<_>>(),
                 vec![
@@ -2347,7 +2347,7 @@ mod tests {
 
         assert_eq!(plan.schema, SERVING_PLAN_SCHEMA);
         assert_eq!(plan.runs.len(), 24);
-        for pair in plan.runs.chunks_exact(2) {
+        for pair in plan.runs.as_chunks::<2>().0 {
             assert_eq!(pair[0].arm, ServingArm::Direct);
             assert_eq!(pair[1].arm, ServingArm::Worker);
             assert_eq!(pair[0].profile, pair[1].profile);
