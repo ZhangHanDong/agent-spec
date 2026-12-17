@@ -60,6 +60,10 @@ member owns `src/main.rs`, the build script and optional dependencies on
 Rust Atlas and the provider SDK. Its `full` feature builds `agent-spec-full`
 with Git provenance from loose or packed branch references.
 
+The optional `--roadmap` view groups tasks by phase after the dashboard
+loads the selected projects. The plan references existing evidence by
+project, milestone and key. These references cannot open new sources.
+
 The RC2 package embeds the dashboard HTML, CSS and JavaScript. A single
 snapshot supplies the local page, HTML export and JSON output. Live mode
 uses `notify` to signal a fresh read. The page can also import task lists

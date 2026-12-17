@@ -48,6 +48,11 @@ declarations, explicit sibling imports and optional JSON dependency lists.
 Use Atlas for deeper analysis. See `docs/dashboard.md` for source discovery,
 status meanings and the scope of an exported snapshot.
 
+When `status --help` lists `--roadmap`, a plan groups tasks by delivery phase.
+The resolver uses selected projects and loaded checklists. It reports ambiguous
+project names and unreadable milestone sources before counting a delivery.
+Manual checks shared across tasks leave unfinished manual-only tasks open.
+
 Milestone checks resolve test paths in each Cargo target. Conditional declarations
 with the same path are ambiguous even if only one alternative has a binding.
 An explicit `verify --ael <BINARY>` uses the AEL assurance plan in place of

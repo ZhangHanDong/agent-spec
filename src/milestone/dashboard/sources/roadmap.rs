@@ -42,6 +42,29 @@ struct Requirement {
     key: String,
 }
 
+// Display names may be suffixed in selection order. Selectors must remain
+// stable, even when a selected project yields no readable evidence.
+struct Source<'a> {
+    selector: String,
+    project: &'a Project,
+}
+
+impl<'a> Source<'a> {
+    fn new(primary: &Path, root: &Path, project: &'a Project) -> Self {
+        let selector = if root == primary {
+            ".".to_owned()
+        } else if let Ok(path) = root.strip_prefix(primary) {
+            path.to_string_lossy().replace('\\', "/")
+        } else {
+            root.file_name()
+                .unwrap_or(root.as_os_str())
+                .to_string_lossy()
+                .into_owned()
+        };
+        Self { selector, project }
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Work {
@@ -154,7 +177,14 @@ fn list<'a>(project: &'a Project, source: &str) -> Result<&'a [Task]> {
         .ok_or_else(|| format!("unknown checklist {source}, select it with --tasks").into())
 }
 
-fn named(text: &str, source: &str, line: usize) -> Result<(String, String)> {
+fn named(item: &Task, source: &str, line: usize) -> Result<(String, String)> {
+    let text = match item.status {
+        Status::Accepted => item.text.strip_prefix("[ACCEPTED]"),
+        Status::Blocked => item.text.strip_prefix("[BLOCKED]"),
+        _ => None,
+    }
+    .unwrap_or(&item.text)
+    .trim_start();
     let (id, title) = text
         .split_once(char::is_whitespace)
         .ok_or_else(|| format!("{source}:{line}: expected ID and title"))?;
@@ -204,8 +234,12 @@ impl Row {
             .checks
             .iter()
             .all(|key| plan.checks[key].status == Status::Accepted);
-        let required = !self.requires.is_empty() || !self.checks.is_empty();
-        if tested && confirmed && (required || self.development == Status::Accepted) {
+        // A shared signoff cannot by itself finish planned or ongoing work.
+        let ready = !self.requires.is_empty()
+            || self.development == Status::Accepted
+            || (!self.checks.is_empty()
+                && matches!(self.development, Status::Done | Status::Review));
+        if tested && confirmed && ready {
             return "delivered";
         }
         if tested && !self.requires.is_empty() {
@@ -220,18 +254,46 @@ impl Row {
 }
 
 impl Roadmap {
-    fn link(&self, r: &Requirement) -> std::result::Result<usize, String> {
-        let mut found = self.evidence.iter().enumerate().filter(|(_, e)| {
-            e.milestone == r.milestone
-                && e.result.key.as_deref() == Some(&r.key)
-                && r.project.as_ref().is_none_or(|p| p == &e.project)
-        });
+    fn link(&self, r: &Requirement, sources: &[Source<'_>]) -> std::result::Result<usize, String> {
         let name = format!(
             "{}:{}/{}",
             r.project.as_deref().unwrap_or("*"),
             r.milestone,
             r.key
         );
+        if let Some(selector) = &r.project
+            && sources
+                .iter()
+                .filter(|s| &s.selector == selector)
+                .nth(1)
+                .is_some()
+        {
+            return Err(format!("ambiguous project for {name}"));
+        }
+        // A failed read can hide a second match. Unrelated files and
+        // projects outside an explicit selector cannot affect this key.
+        let path = PathBuf::from(format!("milestones/{}.md", r.milestone));
+        for source in sources {
+            if r.project.as_ref().is_some_and(|p| p != &source.selector) {
+                continue;
+            }
+            if let Some(issue) = source.project.issues.iter().find(|issue| {
+                issue.path == Path::new(".")
+                    || issue.path == Path::new("milestones")
+                    || issue.path == path
+            }) {
+                return Err(format!(
+                    "unavailable evidence {name} in {}:{}",
+                    source.selector,
+                    issue.path.display()
+                ));
+            }
+        }
+        let mut found = self.evidence.iter().enumerate().filter(|(_, e)| {
+            e.milestone == r.milestone
+                && e.result.key.as_deref() == Some(&r.key)
+                && r.project.as_ref().is_none_or(|p| p == &e.project)
+        });
         match (found.next(), found.next()) {
             (Some((idx, _)), None) => Ok(idx),
             (None, _) => Err(format!("missing evidence {name}")),
@@ -276,32 +338,27 @@ pub(super) fn read(roots: &[PathBuf], projects: &[Project], path: &Path) -> Resu
         return Err("expected roadmap version 1".into());
     }
     let mut plan = Roadmap::default();
-    plan.collect_evidence(roots, projects);
-    plan.populate(config, &text, &file, &projects[0])?;
+    let sources: Vec<_> = projects
+        .iter()
+        .zip(roots)
+        .map(|(project, path)| Source::new(root, path, project))
+        .collect();
+    plan.collect_evidence(&sources);
+    plan.populate(config, &text, &file, &sources)?;
     Ok(plan)
 }
 
 impl Roadmap {
-    fn collect_evidence(&mut self, roots: &[PathBuf], projects: &[Project]) {
-        for (index, p) in projects.iter().enumerate() {
-            let project = if index == 0 {
-                ".".to_owned()
-            } else {
-                roots[index]
-                    .strip_prefix(&roots[0])
-                    .ok()
-                    .and_then(Path::to_str)
-                    .map(|s| s.replace('\\', "/"))
-                    .unwrap_or_else(|| p.name.clone())
-            };
-            for group in &p.groups {
+    fn collect_evidence(&mut self, sources: &[Source<'_>]) {
+        for source in sources {
+            for group in &source.project.groups {
                 if let Group::Milestone {
                     id, path, items, ..
                 } = group
                 {
                     for item in items {
                         self.evidence.push(Proof {
-                            project: project.clone(),
+                            project: source.selector.clone(),
                             milestone: id.clone(),
                             path: path.clone(),
                             result: item.clone(),
@@ -317,8 +374,9 @@ impl Roadmap {
         config: Plan<'_>,
         text: &str,
         file: &str,
-        project: &Project,
+        sources: &[Source<'_>],
     ) -> Result<()> {
+        let project = sources[0].project;
         let lines = Lines::new(text);
         let mut work = Vec::new();
         for raw in config.phases {
@@ -332,7 +390,7 @@ impl Roadmap {
             if let Some(source) = &phase.source {
                 for item in list(project, source)? {
                     let line = item.line.unwrap_or_default();
-                    let (id, title) = named(&item.text, source, line)?;
+                    let (id, title) = named(item, source, line)?;
                     let (milestone, key) = id
                         .split_once('/')
                         .ok_or_else(|| format!("{source}:{line}: expected milestone/key"))?;
@@ -382,20 +440,29 @@ impl Roadmap {
         for source in config.check_lists {
             for item in list(project, &source)? {
                 let line = item.line.unwrap_or_default();
-                let (id, body) = named(&item.text, &source, line)?;
-                let mut parts = body.split(" @");
-                let title = parts.next().unwrap_or_default().to_string();
-                for target in parts {
+                let (id, body) = named(item, &source, line)?;
+                let mut title = body.as_str();
+                while let Some((prefix, token)) = title.rsplit_once(char::is_whitespace) {
+                    let Some(target) = token.strip_prefix('@') else {
+                        break;
+                    };
                     let Some(&index) = indices.get(target) else {
                         return Err(format!("{source}:{line}: unknown task {target}").into());
                     };
                     work[index].2.checks.push(id.clone());
+                    title = prefix.trim_end();
+                }
+                if title.split_whitespace().any(|word| word.starts_with('@')) {
+                    return Err(format!(
+                        "{source}:{line}: expected a title followed by @task references"
+                    )
+                    .into());
                 }
                 add_check(
                     &mut self.checks,
                     Check {
                         id,
-                        title,
+                        title: title.to_owned(),
                         line,
                         source: source.clone(),
                         status: item.status,
@@ -425,7 +492,7 @@ impl Roadmap {
                 (t.optional, &mut row.optional),
             ] {
                 for r in refs {
-                    match self.link(&r) {
+                    match self.link(&r, sources) {
                         Ok(i) => {
                             dest.insert(i);
                             used.insert(i);

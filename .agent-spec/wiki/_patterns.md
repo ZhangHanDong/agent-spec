@@ -31,6 +31,10 @@ The public command reports outcomes in the reader's language. The JSON
 contract keeps original text, verdicts and test locations. The reviewed
 Markdown milestone remains the source for goals and human decisions.
 
+Resolve roadmap tasks by stable IDs. Status markers and display order
+do not change identity. If a failed read could hide another matching key,
+keep the task open until its evidence can be resolved unambiguously.
+
 Count checklist completion separately from acceptance. The dashboard labels
 external confirmations, reads current receipts for native checks and keeps
 items visible when evidence expires. The RC2 file watcher refreshes this

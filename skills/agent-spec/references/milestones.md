@@ -65,6 +65,11 @@ This view reads existing milestones, root `tasks.md`,
 archive and `.kiro/specs/*/tasks.md`. It needs no initialization.
 Use `--entry path/to/main.rs` for a custom Rust root.
 
+If the project already maps tasks to phases and `status --help` lists
+`--roadmap`, pass the project-relative plan with `--roadmap FILE`. Use
+`--project DIR` for other evidence sources. Inspect unresolved links and
+keep delivered tasks, passing tests and confirmed checks separate.
+
 A checked task counts toward completion. Keep it awaiting acceptance until a
 current test passes, a person confirms the milestone, or the external list
 explicitly records acceptance. Identify which source supplied each decision.

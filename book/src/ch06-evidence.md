@@ -69,6 +69,12 @@ target/debug/agent-spec status --dashboard --lang zh --entry src/milestone/main.
 里程碑里的人工确认、有效的测试通过或外部清单明确记录的验收才进入「已通过」。
 同一页能看多个项目，顶端的完成率不能代替任一里程碑的验收结论。
 
+如果 `status --help` 列出 `--roadmap`，可以按交付阶段查看同一项工作。
+在仓库根目录运行 `target/debug/agent-spec status --dashboard --code examples/pool --roadmap roadmap.json`。
+展开 `pool.admit`，可以看到两个边界测试和一项人工检查。它们合起来只对应一个交付任务。
+其他项目也可以关联[路线图和已有清单](https://github.com/ZhangHanDong/agent-spec/blob/main/docs/dashboard.md#沿用-markdown-清单)。
+对于只依赖人工检查的任务，确认共享检查不会让待开发的任务自动交付。
+
 ## 同一份结果还能用吗
 
 `verify` 把这次结果写到项目的 `.agent-spec/milestones/capacity.json`。三种只读视图会核对当前输入。

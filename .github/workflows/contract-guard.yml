@@ -32,12 +32,16 @@ jobs:
       - run: cargo build --locked --bin agent-spec
       - run: target/debug/agent-spec verify milestone-core
       - run: target/debug/agent-spec verify dashboard
+      - run: target/debug/agent-spec verify dashboard-roadmap
+      - name: Check the reviewed inputs to the formal models
+        run: sha256sum -c scripts/formal/sources.sha256
       - run: target/debug/agent-spec verify capacity --code examples/pool
       - name: Review the same evidence
         if: always()
         run: |
           target/debug/agent-spec report milestone-core >> "$GITHUB_STEP_SUMMARY"
           target/debug/agent-spec report dashboard >> "$GITHUB_STEP_SUMMARY"
+          target/debug/agent-spec report dashboard-roadmap >> "$GITHUB_STEP_SUMMARY"
           for kind in tasks architecture; do
             echo '```mermaid' >> "$GITHUB_STEP_SUMMARY"
             if [ "$kind" = architecture ]; then

@@ -603,10 +603,7 @@ fn roadmap_counts_shared_checks_once_and_orders_phases() {
     assert_eq!(plan["phases"][1]["items"][0]["status"], "review");
 }
 
-// @spec: dashboard-roadmap/delivery
-#[test]
-fn roadmap_revokes_delivery_on_stale_evidence_and_unconfirmed_checks() {
-    let p = Project::new();
+fn verify_screen(p: &Project) {
     p.write("milestones/screen.md", ONE);
     p.write(
         "Cargo.toml",
@@ -624,6 +621,13 @@ fn roadmap_revokes_delivery_on_stale_evidence_and_unconfirmed_checks() {
             .status
             .success()
     );
+}
+
+// @spec: dashboard-roadmap/delivery
+#[test]
+fn roadmap_revokes_delivery_on_stale_evidence_and_unconfirmed_checks() {
+    let p = Project::new();
+    verify_screen(&p);
     assert_eq!(
         p.plan(PLAN)["roadmap"]["phases"][0]["items"][0]["status"],
         "review"
@@ -670,6 +674,174 @@ fn roadmap_revokes_delivery_on_stale_evidence_and_unconfirmed_checks() {
     assert_eq!(data["roadmap"]["totals"]["delivered"], 2);
     assert_eq!(data["roadmap"]["totals"]["passed"], 0);
     assert_eq!(data["roadmap"]["phases"][0]["items"][0]["optional"][0], 0);
+}
+
+// @spec: dashboard-roadmap/manual
+#[test]
+fn roadmap_shared_manual_signoff_does_not_finish_planned_work() {
+    let p = Project::new();
+    let mut plan: Value = serde_json::from_str(PLAN).unwrap();
+    plan["tasks"][0]["requires"] = serde_json::json!([]);
+    plan["checks"][0]["status"] = "accepted".into();
+    for (development, expected) in [
+        ("todo", "todo"),
+        ("in_progress", "in_progress"),
+        ("blocked", "blocked"),
+        ("done", "delivered"),
+        ("review", "delivered"),
+        ("accepted", "delivered"),
+    ] {
+        plan["tasks"][0]["status"] = development.into();
+        let snapshot = p.plan(&plan.to_string());
+        let map = &snapshot["roadmap"];
+        assert_eq!(
+            map["phases"][0]["items"][0]["status"], expected,
+            "{development}"
+        );
+        assert_eq!(map["phases"][1]["items"][0]["status"], "delivered");
+        assert_eq!(map["totals"]["confirmed"], 1);
+    }
+}
+
+// @spec: dashboard-roadmap/links
+#[test]
+fn roadmap_keeps_markers_out_of_ids_and_links_checks_across_whitespace() {
+    let p = Project::new();
+    verify_screen(&p);
+    let plan = r#"{"version":1,"phases":[{"id":"X","title":"UX","order":0,"source":"tasks/dev.md"}],"check_lists":["tasks/qa.md"]}"#;
+    p.write("tasks/dev.md", "- [-] screen/frame Watch");
+    for space in [" ", "\t", "  ", "\u{3000}"] {
+        p.write(
+            "tasks/qa.md",
+            &format!("- [ ] load Test  screen{space}@screen/frame{space}@screen/frame"),
+        );
+        let data = p.plan(plan);
+        let map = &data["roadmap"];
+        assert_eq!(map["totals"]["delivered"], 0, "{space:?}");
+        assert_eq!(map["totals"]["checks"], 1);
+        assert_eq!(map["checks"]["load"]["title"], "Test  screen");
+        assert_eq!(map["phases"][0]["items"][0]["status"], "review");
+    }
+    p.write(
+        "tasks/qa.md",
+        "- [x] [ACCEPTED] load Load @screen/frame\n- [x] [ACCEPTED] retry Retry @screen/frame",
+    );
+    let done = p.plan(plan);
+    assert_eq!(done["roadmap"]["totals"]["delivered"], 1);
+    assert_eq!(
+        done["roadmap"]["phases"][0]["items"][0]["checks"],
+        serde_json::json!(["load", "retry"])
+    );
+    p.write("tasks/dev.md", "- [ ] [BLOCKED] screen/frame Watch");
+    let blocked = p.plan(plan);
+    let task = &blocked["roadmap"]["phases"][0]["items"][0];
+    assert_eq!(task["id"], "screen/frame");
+    assert_eq!(task["status"], "blocked");
+    p.write("tasks/dev.md", "- [x] [ACCEPTED] screen/frame Watch");
+    p.write("tasks/qa.md", "- [ ] [BLOCKED] load Test @screen/frame");
+    let paused = p.plan(plan);
+    assert_eq!(paused["roadmap"]["checks"]["load"]["status"], "blocked");
+    assert_eq!(
+        paused["roadmap"]["phases"][0]["items"][0]["status"],
+        "attention"
+    );
+    for invalid in [
+        "load @screen/frame",
+        "load Test @",
+        "load Test @screen/frame extra",
+    ] {
+        p.write("tasks/qa.md", &format!("- [ ] {invalid}"));
+        let data = p.plan(plan);
+        assert_eq!(data["roadmap"]["totals"]["delivered"], 0);
+        assert!(
+            data["projects"][0]["issues"][0]["message"]
+                .as_str()
+                .unwrap()
+                .contains("tasks/qa.md:1")
+        );
+    }
+}
+
+// @spec: dashboard-roadmap/projects
+#[test]
+fn roadmap_never_resolves_an_external_project_by_its_display_order() {
+    let p = Project::new();
+    let packages = Project::new();
+    let a = Project(packages.0.join("east/api"));
+    let b = Project(packages.0.join("west/api"));
+    verify_screen(&a);
+    b.write("milestones/screen.md", ONE);
+    let plan = PLAN
+        .replace(r#""project":".""#, r#""project":"api""#)
+        .replace("done", "accepted");
+    p.write("plan.json", &plan);
+    for (x, y) in [(&a, &b), (&b, &a)] {
+        let data = p.read(&[
+            "--roadmap",
+            "plan.json",
+            "--project",
+            x.0.to_str().unwrap(),
+            "--project",
+            y.0.to_str().unwrap(),
+        ]);
+        let task = &data["roadmap"]["phases"][0]["items"][0];
+        assert_eq!(task["status"], "attention");
+        assert!(task["problems"][0].as_str().unwrap().contains("ambiguous"));
+    }
+    // Even an empty second project must not silently make the selector unique.
+    fs::remove_file(b.0.join("milestones/screen.md")).unwrap();
+    let data = p.read(&[
+        "--roadmap",
+        "plan.json",
+        "--project",
+        a.0.to_str().unwrap(),
+        "--project",
+        b.0.to_str().unwrap(),
+    ]);
+    assert_eq!(
+        data["roadmap"]["phases"][0]["items"][0]["status"],
+        "attention"
+    );
+    let one = p.read(&["--roadmap", "plan.json", "--project", a.0.to_str().unwrap()]);
+    assert_eq!(
+        one["roadmap"]["phases"][0]["items"][0]["status"],
+        "delivered"
+    );
+}
+
+// @spec: dashboard-roadmap/incomplete
+#[test]
+fn roadmap_does_not_promote_a_key_when_another_source_breaks() {
+    let p = Project::new();
+    let other = Project::new();
+    verify_screen(&p);
+    other.write("milestones/screen.md", ONE);
+    let explicit = PLAN.replace("done", "accepted");
+    let implicit = explicit.replace(r#""project":".","#, "");
+    let status = |plan: &str| {
+        p.write("plan.json", plan);
+        let data = p.read(&[
+            "--roadmap",
+            "plan.json",
+            "--project",
+            other.0.to_str().unwrap(),
+        ]);
+        data["roadmap"]["phases"][0]["items"][0]["status"].clone()
+    };
+    assert_eq!(status(&implicit), "attention");
+    other.write("milestones/screen.md", "# Truncated");
+    assert_eq!(status(&implicit), "attention");
+    assert_eq!(status(&explicit), "delivered");
+    fs::rename(
+        other.0.join("milestones/screen.md"),
+        other.0.join("milestones/unrelated.md"),
+    )
+    .unwrap();
+    assert_eq!(status(&implicit), "delivered");
+    fs::remove_dir_all(other.0.join("milestones")).unwrap();
+    other.write("milestones", "unreadable directory");
+    assert_eq!(status(&implicit), "attention");
+    assert_eq!(status(&explicit), "delivered");
 }
 
 // @spec: dashboard-roadmap/move

@@ -122,6 +122,13 @@ target/debug/agent-spec status --dashboard --lang zh --code examples/pool --road
 - `optional` 和 `optional_checks` 分别引用可选测试与人工检查，其结果不影响交付。错误或歧义引用会在任务上提示，修复关联后再判断交付。
 - 没有必需证据的任务需要显式标为 `accepted`。带有必需证据的任务要等所有必需测试通过和人工检查确认。受阻的任务不能交付。
 
+如果只要求人工检查，任务本身还要进入 `done`、`review` 或 `accepted` 才能交付。
+这样，确认一项共享检查时，待开发和开发中的任务会保留原状态。
+
+两个外部项目的目录同名时，`project` 无法区分它们。看板会提示歧义，调整 `--project` 顺序不会改变结果。
+省略 `project` 时，如果某个项目、里程碑目录或对应的里程碑读取失败，看板会把任务标为「需关注」。
+可以用 `project` 指定能正常读取的唯一来源。其他里程碑的读取错误不会影响这项关联。
+
 ### 沿用 Markdown 清单
 
 每个任务对应一个唯一的验收键时，可以用阶段的 `source` 和顶层 `check_lists` 直接引用主项目已加载的清单。
@@ -142,7 +149,8 @@ target/debug/agent-spec status --dashboard --lang zh --code examples/pool --road
 - [ ] capacity/ninth 拒绝第九个连接
 ```
 
-在 `tasks/qa.md` 中用检查 ID 开头，末尾列出关联任务。普通 `[x]` 只记录完成，明确确认时才写 `[x] [ACCEPTED]`。
+在 `tasks/qa.md` 中用检查 ID 开头，末尾列出关联任务。用空格或制表符分隔各个 `@任务ID`。
+普通 `[x]` 只记录完成，明确确认时才写 `[x] [ACCEPTED]`。将 `[ ] [BLOCKED]` 或 `[x] [ACCEPTED]` 放在 ID 前面，任务和检查的 ID 都保持不变。
 
 ```markdown
 - [ ] load 核对高峰期的监控记录 @capacity/eighth @capacity/ninth
