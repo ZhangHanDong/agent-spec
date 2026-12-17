@@ -62,4 +62,4 @@ agent-spec init capacity --name "连接池容量" --lang zh
 人确认后把 `[ ]` 改为 `[x]`，这项会计入 `reviewed`。每项只选一种标记。复选框后直接写测试键会报错。
 修改文件后记得重新验证自动项，原因见[第 6 章「同一份结果还能用吗」](ch06-evidence.md)。
 
-**版本说明** agent-spec 2.0.0-rc.1。`src/milestone/spec.rs` 中的 `init`、`Milestone::parse` 和 `Item::parse` 分别负责创建文件、检查段落和解析验收项。
+**版本说明** agent-spec 2.0.0-rc.2。`src/milestone/spec.rs` 中的 `init`、`Milestone::parse` 和 `Item::parse` 分别负责创建文件、检查段落和解析验收项。

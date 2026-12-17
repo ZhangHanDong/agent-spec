@@ -1,6 +1,6 @@
-# agent-spec 2.0 RC1
+# agent-spec 2.0 RC2
 
-**Release candidate `2.0.0-rc.1`.** Try the new CLI from this checkout
+**Release candidate `2.0.0-rc.2`.** Try the new CLI from this checkout
 before upgrading a global installation. The five default commands work with
 Markdown milestones. Existing task contracts use the
 [repository verifier](docs/full-cli.md).
@@ -24,7 +24,7 @@ The walkthrough simulates the examples locally and never runs your code.
 With Rust and Cargo installed, run these commands from a fresh checkout.
 
 ```bash
-git clone --branch v2.0.0-rc.1 https://github.com/ZhangHanDong/agent-spec.git
+git clone --branch v2.0.0-rc.2 https://github.com/ZhangHanDong/agent-spec.git
 cd agent-spec
 cargo build --locked
 target/debug/agent-spec verify capacity --code examples/pool
@@ -67,9 +67,16 @@ approval of the error message, stays separate from automated checks.
 
 ## Track projects in a dashboard
 
-**Development checkout only.** The published RC1 and 1.x binaries predate
-this view. Check `agent-spec status --help` for `--dashboard`. From a checkout
-that includes the [dashboard](src/milestone/dashboard/mod.rs), run the following.
+Install the release candidate explicitly to get the dashboard. Run the
+second command from a project with milestones or a task list.
+
+```bash
+cargo install --locked --version 2.0.0-rc.2 agent-spec
+agent-spec status --dashboard
+```
+
+To explore this repository and the pool example together, run these commands
+from the root of the RC2 checkout.
 
 ```bash
 cargo build --locked
@@ -92,7 +99,7 @@ covers the file formats, evidence and export scope.
 
 Choose one installer command from this checkout. Both install the 2.0 CLI
 and the [agent-spec skill](skills/agent-spec/SKILL.md). Make sure Cargo's
-bin directory is on your PATH. Check `agent-spec --version` for `2.0.0-rc.1`.
+bin directory is on your PATH. Check `agent-spec --version` for `2.0.0-rc.2`.
 
 ```bash
 # Codex

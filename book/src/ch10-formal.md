@@ -49,4 +49,4 @@ scripts/formal/check.py --local skip
 要把结果交给已有的 AEL 计划，参见[附录 B 的第二次验收](appendix-b-walkthroughs.md)。
 `--formal` 安装的是辅助编写模型和证明的技能，使用者仍须选定具体规则与工具。
 
-**版本说明** agent-spec 2.0.0-rc.1。模型、定理和执行入口位于 `scripts/formal/`，与 `tests/milestone.rs` 中的过期和忽略测试相互核对。
+**版本说明** agent-spec 2.0.0-rc.2。模型、定理和执行入口位于 `scripts/formal/`，与 `tests/milestone.rs` 中的过期和忽略测试相互核对。

@@ -135,7 +135,12 @@ for (const lang of ["en", "zh"]) {
     click("#withFormal");
     assert.ok(text("#commands").includes("--atlas --formal --docs"));
     click('[data-client="cli"]');
-    assert.ok(!text("#commands").includes("agent-docs"));
+    const version = text(".version").slice(1);
+    assert.equal(text("#commands"), [
+      "cargo install --locked --version " + version + " agent-spec",
+      "agent-spec --version",
+      "agent-spec status --dashboard" + (lang === "zh" ? " --lang zh" : ""),
+    ].join("\n"));
     click('[data-client="codex"]');
     assert.ok(text("#commands").includes("--codex --atlas --formal --docs"));
     for (const [change, task, gaps] of [

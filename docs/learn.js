@@ -343,8 +343,8 @@
       t("在本仓库使用 JDK、TLC、Python 3 和 Cargo，配置 TLA2TOOLS。","Use JDK, TLC, Python 3 and Cargo here. Set TLA2TOOLS."),
       t("在本仓库使用 Lean、Python 3 和 Cargo。","Use Lean, Python 3 and Cargo in this repository."),
       t("在仓库根目录用 --docs-only 单独安装文档工具。确保 ~/.local/bin 已加入 PATH。","Install with --docs-only and add ~/.local/bin to PATH. Run from the repository root."),
-      t("用包含看板的开发版源码，在仓库根目录运行 cargo build --locked。执行下方命令后，打开终端显示的本机地址。",
-        "Run cargo build --locked in a development checkout with dashboard support. Run the command below and open the printed local URL.")
+      t("在 RC2 仓库根目录运行 cargo build --locked。执行下方命令后，打开终端显示的本机地址。",
+        "Run cargo build --locked at the root of the RC2 checkout. Run the command below and open the printed local URL.")
     ];
     const command = r[9];
     const lang = zh ? "zh" : "en";
@@ -436,7 +436,7 @@
   function render() {
     pages[stage]();
     const detail = steps[stage];
-    document.title=`${detail[zh?1:2]} · ${t("交互教程","Interactive guide")} · agent-spec 2.0 RC1`;
+    document.title=`${detail[zh?1:2]} · ${t("交互教程","Interactive guide")} · agent-spec 2.0 RC2`;
   }
   function layout() {
     const language = zh?"zh":"en";

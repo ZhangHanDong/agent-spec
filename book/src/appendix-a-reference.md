@@ -8,7 +8,7 @@
 | 创建中文模板 | `agent-spec init capacity --lang zh` | 否。文件已存在时保留原文。 |
 | 收集当前证据 | `agent-spec verify capacity` | 有绑定时运行。 |
 | 看进度 | `agent-spec status capacity` | 否。 |
-| 打开[开发版看板](ch06-evidence.md#同时跟进多个里程碑) | `agent-spec status --dashboard` | 否。加 `--output progress.html` 可导出快照。 |
+| 打开[进度看板](ch06-evidence.md#同时跟进多个里程碑) | `agent-spec status --dashboard` | 否。加 `--output progress.html` 可导出快照。 |
 | 画任务图 | `agent-spec graph capacity` | 否。 |
 | 画模块图 | `agent-spec graph --kind architecture` | 否。 |
 | 读评审报告 | `agent-spec report capacity` | 否。 |
@@ -40,4 +40,4 @@ JSON 结果保留原始字段与状态值。单独写文档请看[第 12 章](ch
 Markdown 路径下，`verify` 返回 0 表示验收完成，1 表示未完成或未通过，2 表示参数、输入或运行错误。
 `status` 返回 0 只代表成功读取。AEL 的结论查看 `assurance`，保留它自己的诊断。
 
-**版本说明** agent-spec 2.0.0-rc.1。参数来自 `src/milestone/main.rs` 的 `Action`，状态来自 `runner.rs` 的 `Verdict` 和 `evidence.rs` 的 `read`。
+**版本说明** agent-spec 2.0.0-rc.2。参数来自 `src/milestone/main.rs` 的 `Action`，状态来自 `runner.rs` 的 `Verdict` 和 `evidence.rs` 的 `read`。

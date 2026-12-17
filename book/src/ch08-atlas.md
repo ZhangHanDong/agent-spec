@@ -48,4 +48,4 @@ flowchart TD
 **回到验收。** 图帮我们选择先检查哪些调用点。判断满员时是否真的拒绝，仍要看[边界测试](ch04-bindings.md)的执行结果。
 索引更新与里程碑验收互相独立。
 
-**版本说明** agent-spec 2.0.0-rc.1 与同仓的 rust-atlas 0.4.0-rc.1。可用命令见 `crates/rust-atlas/src/main.rs` 的 `Action`，只读查询参数见 `run`。
+**版本说明** agent-spec 2.0.0-rc.2 与同仓的 rust-atlas 0.4.0-rc.1。可用命令见 `crates/rust-atlas/src/main.rs` 的 `Action`，只读查询参数见 `run`。

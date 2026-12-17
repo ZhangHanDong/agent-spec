@@ -28,8 +28,14 @@
 
 ## 让页面跟着项目更新
 
-看板命令在当前开发版提供。已发布的 `v2.0.0-rc.1` 和 1.x 没有这个选项。
-从包含看板源码的仓库根目录构建一次，以下示例都使用本地二进制。
+看板从 RC2 开始提供。安装时请指定版本，再到有里程碑或任务清单的项目根目录启动看板。
+
+```bash
+cargo install --locked --version 2.0.0-rc.2 agent-spec
+agent-spec status --dashboard --lang zh
+```
+
+如果要同时查看本仓库和连接池示例，请在 RC2 源码根目录构建一次。以下示例使用本地二进制。
 
 ```bash
 cargo build --locked

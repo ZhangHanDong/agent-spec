@@ -38,5 +38,6 @@ interpretation and maintained prose.
 `rust-agents/codewiki` is an evidence label only. Current behavior is guarded by
 the local requirement, Task Contract, implementation, and tests listed above.
 
-The methodology applies to the optional full Wiki. A milestone project can draw the
-direct module view without adopting this documentation flow.
+The methodology applies to the optional full Wiki. A milestone project can
+draw the direct module view in `graph` or `status --dashboard` independently
+of this documentation flow.

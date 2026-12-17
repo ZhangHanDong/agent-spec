@@ -6,7 +6,7 @@
 
 | 事项 | 约定 |
 | --- | --- |
-| 版本 | agent-spec 2.0.0-rc.1。进度看板使用[开发版](dashboard.md)，引用按文件和函数定位。 |
+| 版本 | agent-spec 2.0.0-rc.2。包含[进度看板](dashboard.md)，引用按文件和函数定位。 |
 | 稿件 | [目录](../book/src/SUMMARY.md)决定章节顺序，正文位于 `book/src/`。 |
 | 格式 | 使用中文全角标点，命令和输出保持原样。章首说明读者目标和前置条件，章末列出适用版本与可查实现。 |
 | 核对 | [附录 C](../book/src/appendix-c-sources.md)列出来源。对照 `src/milestone/`、测试、脚本与示例验证。 |

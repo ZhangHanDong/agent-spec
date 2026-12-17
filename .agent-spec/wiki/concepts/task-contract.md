@@ -23,7 +23,7 @@ contract acceptance and trace records.
 
 The dashboard can read a sibling `specs/*/tasks.md` checklist. Its checkmarks
 describe progress in that file. Use the contract's lifecycle report to review
-the results of its executable scenarios.
+the results of its executable scenarios with `agent-spec-full lifecycle`.
 
 Human-authored task contract that defines intent, decisions, boundaries, and completion criteria.
 

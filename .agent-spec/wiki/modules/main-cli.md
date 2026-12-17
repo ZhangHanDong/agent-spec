@@ -40,6 +40,7 @@ Reports put the original goal and open work ahead of the expandable test
 evidence. The goal heading selects the display language. Changing `--lang`
 leaves authored text, manual decisions and JSON evidence intact.
 
+Install the dashboard CLI with `cargo install --locked --version 2.0.0-rc.2 agent-spec`.
 `status --dashboard` aggregates milestones, Markdown checklists and task JSON
 for one or more projects. It listens on loopback unless the caller requests
 `--output` or `--format json`. The architecture view reads direct Rust module

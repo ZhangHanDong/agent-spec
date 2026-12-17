@@ -210,27 +210,29 @@
       one("#withFormal").checked && "--formal",
       one("#withDocs").checked && "--docs"
     ].filter(Boolean);
-    const line = cli
-      ? "cargo install --locked --path . --bin agent-spec"
-      : ["bash install-skills.sh", ...flags].join(" ");
-    one("#commands").textContent = [
-      "git clone --branch v2.0.0-rc.1 https://github.com/ZhangHanDong/agent-spec.git",
+    const commands = cli ? [
+      "cargo install --locked --version 2.0.0-rc.2 agent-spec",
+      "agent-spec --version",
+      "agent-spec status --dashboard" + (zh ? " --lang zh" : "")
+    ] : [
+      "git clone --branch v2.0.0-rc.2 https://github.com/ZhangHanDong/agent-spec.git",
       "cd agent-spec",
-      line,
-      ...(!cli && one("#withDocs").checked ? ['export PATH="$HOME/.local/bin:$PATH"', "agent-docs check README.md"] : []),
+      ["bash install-skills.sh", ...flags].join(" "),
+      ...(one("#withDocs").checked ? ['export PATH="$HOME/.local/bin:$PATH"', "agent-docs check README.md"] : []),
       "agent-spec verify capacity --code examples/pool"
-    ].join("\n");
+    ];
+    one("#commands").textContent = commands.join("\n");
     const directory = client === "codex" ? "~/.codex/skills" : "~/.claude/skills";
     one("#destination").textContent = cli
-      ? localize("Installs just the 2.0 CLI. Your existing skills stay in place.",
-                 "仅安装 2.0 命令行程序，保留现有技能。")
+      ? localize("Run these commands in your project. Open the local URL printed by the CLI. Press Ctrl+C to stop.",
+                 "在你的项目根目录运行这些命令。打开终端打印的本机地址，按 Ctrl+C 停止看板。")
       : localize(`Skills go to ${directory} by default. Install AEL, TLA+ and Lean separately as needed.`,
                  `技能默认安装到 ${directory}。AEL、TLA+ 和 Lean 工具按需另装。`);
   }
 
   function translate() {
     document.documentElement.lang = zh ? "zh-Hans" : "en";
-    document.title = localize(initialTitle, "agent-spec 2.0 RC1 · 一个里程碑，一份规格");
+    document.title = localize(initialTitle, "agent-spec 2.0 RC2 · 一个里程碑，一份规格");
     description.content = localize(initialDescription, "用 Markdown 写下里程碑，绑定关键 Rust 测试，让 Agent 按需选择检查并展示验收证据。");
     translations.forEach((en, el) => { el.textContent = localize(en, el.dataset.zh); });
     each("[data-label-zh]", el => {

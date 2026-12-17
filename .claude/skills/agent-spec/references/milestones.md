@@ -60,7 +60,7 @@ automation. The output language has no effect on the evidence.
 
 For a board or cross-project review, choose `agent-spec status --dashboard`
 without a milestone id. Use `--code DIR` to select the primary project.
-This development option reads existing milestones, root `tasks.md`,
+This view reads existing milestones, root `tasks.md`,
 `tasks/*.md`, `specs/*/tasks.md`, `openspec/changes/*/tasks.md` outside the
 archive and `.kiro/specs/*/tasks.md`. It needs no initialization.
 Use `--entry path/to/main.rs` for a custom Rust root.

@@ -33,7 +33,8 @@ Markdown milestone remains the source for goals and human decisions.
 
 Count checklist completion separately from acceptance. The dashboard labels
 external confirmations, reads current receipts for native checks and keeps
-items visible when evidence expires. A file change triggers a read only.
+items visible when evidence expires. The RC2 file watcher refreshes this
+view without invoking `verify`.
 
 The optional AEL producer reads the assurance revision before executing tests.
 Only declared native checks receive observations. Store results and bundles by

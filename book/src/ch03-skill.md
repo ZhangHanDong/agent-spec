@@ -22,7 +22,7 @@ bash install-skills.sh
 
 默认复制一个 `agent-spec` 技能。Codex 读 `$CODEX_HOME/skills`，未设置时使用 `~/.codex/skills`。
 Claude Code 使用 `~/.claude/skills`。可用 `AGENT_SPEC_SKILLS_DIR` 指定其他目标。
-重新打开会话后，先用 `agent-spec --version` 确认命令行解析到了 2.0.0-rc.1。
+重新打开会话后，先用 `agent-spec --version` 确认命令行解析到了 2.0.0-rc.2。
 
 ## 怎样向 Agent 提问
 
@@ -34,7 +34,7 @@ Claude Code 使用 `~/.claude/skills`。可用 `AGENT_SPEC_SKILLS_DIR` 指定其
 | 「新增一个可配置的上限，列出要验收的结果。」 | 先确认默认值、合法范围和超限行为。目标明确后再写新规格。 |
 
 在本章的互动练习中选「跟进多个项目」，点击「打开看板示例」。
-[第 6 章](ch06-evidence.md#同时跟进多个里程碑)说明如何区分清单完成与验收通过，以及何时需要开发版 CLI。
+[第 6 章](ch06-evidence.md#同时跟进多个里程碑)说明如何区分清单完成与验收通过，以及如何用 CLI 跟进本地项目。
 
 ```mermaid
 flowchart TD
@@ -54,4 +54,4 @@ TLC、Lean 和 AEL 程序仍由项目准备。同时使用文档工程可加 `--
 Skill 是 Agent 读取的操作指引。具体执行仍由 Agent 按任务和授权选择，CLI 不会因为目录里多了一个技能就启动它。
 想知道选择是否合适，可以让 Agent 在交付时说明测试覆盖的承诺、没检查的部分及仍须人判断的事项。
 
-**版本说明** agent-spec 2.0.0-rc.1。入口在 `skills/agent-spec/SKILL.md`，按需读取的文件在同目录的 `references/`。安装范围由 `install-skills.sh` 决定。
+**版本说明** agent-spec 2.0.0-rc.2。入口在 `skills/agent-spec/SKILL.md`，按需读取的文件在同目录的 `references/`。安装范围由 `install-skills.sh` 决定。

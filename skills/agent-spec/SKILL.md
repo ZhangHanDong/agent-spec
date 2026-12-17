@@ -5,7 +5,7 @@ description: Work with agent-spec milestones, acceptance evidence and project in
 
 # Agent Spec
 
-> **Version:** 2.0.0-rc.1 | **Last Updated:** 2026-12-17 | **Tracks:** agent-spec 2.0.0-rc.1
+> **Version:** 2.0.0-rc.2 | **Last Updated:** 2026-12-17 | **Tracks:** agent-spec 2.0.0-rc.2
 
 Start with the result a person should see and the promise that could break.
 Use the reader’s language. Check the

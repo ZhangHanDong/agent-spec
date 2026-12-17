@@ -5,7 +5,7 @@ description: Plan, write, and review reader-facing Markdown documentation in Eng
 
 # Agent Docs
 
-> **Version:** 1.0.0 | **Last Updated:** 2026-12-16 | **Tracks:** agent-spec 2.0.0-rc.1
+> **Version:** 1.0.0 | **Last Updated:** 2026-12-17 | **Tracks:** agent-spec 2.0.0-rc.2
 
 Identify the reader and the task they should be able to complete after
 reading. Follow the project's local terminology, publishing rules and directory

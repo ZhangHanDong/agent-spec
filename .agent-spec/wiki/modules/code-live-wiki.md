@@ -22,7 +22,8 @@ tags:
 ## Role
 
 All maintained article and inventory commands use `agent-spec-full wiki`. The default
-`agent-spec graph` works without reading the article index.
+`agent-spec graph` and `agent-spec status --dashboard` work without reading
+the article index.
 
 The code live wiki is repo-local agent working memory under `.agent-spec/wiki`.
 It is not the durable truth layer. Durable requirements and decisions belong in

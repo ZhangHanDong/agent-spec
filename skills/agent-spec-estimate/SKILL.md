@@ -11,7 +11,7 @@ description: |
 
 # Agent Spec Estimate
 
-> **Version:** 1.3.1 | **Last Updated:** 2026-12-16 | **Tracks:** agent-spec 2.0.0-rc.1
+> **Version:** 1.3.1 | **Last Updated:** 2026-12-17 | **Tracks:** agent-spec 2.0.0-rc.2
 
 You are an expert at estimating AI agent work effort from structured Task Contracts. Help users by:
 - **Estimating specs**: Read a `.spec`/`.spec.md` file and produce a round-based effort estimate

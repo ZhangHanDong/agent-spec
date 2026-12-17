@@ -60,7 +60,7 @@ member owns `src/main.rs`, the build script and optional dependencies on
 Rust Atlas and the provider SDK. Its `full` feature builds `agent-spec-full`
 with Git provenance from loose or packed branch references.
 
-The default CLI embeds the dashboard HTML, CSS and JavaScript. A single
+The RC2 package embeds the dashboard HTML, CSS and JavaScript. A single
 snapshot supplies the local page, HTML export and JSON output. Live mode
 uses `notify` to signal a fresh read. The page can also import task lists
 directly in the browser.

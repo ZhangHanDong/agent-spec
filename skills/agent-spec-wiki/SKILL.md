@@ -5,7 +5,7 @@ description: Use when initializing, checking, enriching, or reviewing agent-spec
 
 # Agent-Spec Code Live Wiki Workflow
 
-> **Version:** 1.0.0 | **Last Updated:** 2026-12-16 | **Tracks:** agent-spec 2.0.0-rc.1
+> **Version:** 1.0.0 | **Last Updated:** 2026-12-17 | **Tracks:** agent-spec 2.0.0-rc.2
 
 Use this skill for repo-local code live wiki maintenance and review.
 

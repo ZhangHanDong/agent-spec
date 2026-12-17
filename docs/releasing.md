@@ -62,10 +62,11 @@ and tagged checkout must be clean.
 Use `release/<version>` for a candidate. A push runs the full workspace,
 contract, documentation, registry dry-run and offline site checks. Check
 the exact commit before publication. The production Pages job stays on
-`main`. Keep an RC off the stable branch until the final release.
+`main`. For RC2 the maintainer approved merging the tested candidate into
+`main` to deploy the site. The crate and GitHub release remain prereleases.
 
-For this candidate, `agent-spec` is `2.0.0-rc.1` and `rust-atlas` is
-`0.4.0-rc.1`. The graph provider stays at its published `0.1.0`. Verify
+Publish only `agent-spec 2.0.0-rc.2` for this candidate. The published
+`rust-atlas 0.4.0-rc.1` and graph provider `0.1.0` are unchanged. Verify
 the source archives and run both dry runs with registry access.
 
 ```bash
@@ -73,10 +74,11 @@ cargo publish --dry-run --locked -p rust-atlas --features cli
 cargo publish --dry-run --locked -p agent-spec
 ```
 
-After the gates pass, publish the two candidates. Sign the tag for the
+After the gates pass, publish the updated crate. Sign the tag for the
 same commit, then mark the GitHub release as a pre-release. Include
-`target/agent-spec-site.zip` and `docs/agent-docs.zip` so readers can try
-the handbook and documentation tools before the stable site changes.
+`target/agent-spec-site.zip`, `docs/agent-docs.zip`, the sample
+`docs/dashboard.html` as `agent-spec-dashboard.html` and `SHA256SUMS`.
+Verify the deployed site and dashboard after merging into `main`.
 
 ## Publish Order
 

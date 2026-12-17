@@ -5,7 +5,7 @@ description: Write or edit full agent-spec .spec and .spec.md task contracts, in
 
 # Agent Spec Authoring
 
-> **Version:** 3.6.0 | **Last Updated:** 2026-12-16 | **Tracks:** agent-spec 2.0.0-rc.1
+> **Version:** 3.6.0 | **Last Updated:** 2026-12-17 | **Tracks:** agent-spec 2.0.0-rc.2
 
 ## Routing: What You Hold, Where It Goes
 

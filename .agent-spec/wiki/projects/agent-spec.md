@@ -34,8 +34,8 @@ and flow articles referenced here.
 The project map records selected design inputs from important external projects
 without scanning those repositories or treating them as local source truth.
 
-The three publishable packages are `agent-spec`,
-`agent-spec-code-graph-provider` and `rust-atlas`. See the Cargo manifests
-for their current versions.
+The RC2 release updates `agent-spec`. The two independently published
+packages, `agent-spec-code-graph-provider` and `rust-atlas`, retain their
+existing versions. See the Cargo manifests for the exact versions.
 The fourth workspace member, `agent-spec-contract-tools`, builds the private
 repository CLI. Agent Docs ships separately as a Python command and a skill.

@@ -7,7 +7,7 @@ For a Markdown milestone, install the `agent-spec` package and run
 For existing task contracts, copy
 [contract-guard-minimal.yml](contract-guard-minimal.yml) to
 `.github/workflows/contract-guard.yml` in the project that owns `specs/`.
-The workflow expects a Rust project and the published `v2.0.0-rc.1` Git tag.
+The workflow expects a Rust project and the published `v2.0.0-rc.2` Git tag.
 It builds [agent-spec-full](../full-cli.md) in the runner's temporary
 directory, outside the source tree being checked.
 

@@ -6,6 +6,13 @@ All notable changes to `agent-spec` are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.0.0-rc.2] - 2026-12-17
+
+Install the candidate with `cargo install --locked --version 2.0.0-rc.2 agent-spec`.
+The optional `rust-atlas 0.4.0-rc.1` and graph provider `0.1.0` are unchanged.
+Upgrading from RC1 requires no Atlas rebuild. For upgrades from 1.x, see
+the breaking changes and Atlas instructions under RC1.
+
 ### Added
 
 - [Progress dashboard](docs/dashboard.md) for multiple projects. Run

@@ -20,6 +20,8 @@ tags:
 
 `agent-spec-full guard --format json` builds each review from its guard result. A review
 no longer needs a second test run. Lifecycle risk checks remain separate.
+Use the contract report for scenario verdicts. A dashboard checkmark can
+come from a Markdown task list with no executable scenario.
 
 The lifecycle pipeline is the main quality gate for a Task Contract. It combines
 spec linting with mechanical verification and returns scenario verdicts that an

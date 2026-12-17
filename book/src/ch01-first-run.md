@@ -8,7 +8,7 @@
 
 ## 在副本里运行
 
-已有 2.0 源码的读者直接进入仓库。第一次获取源码时，用 `git clone --branch v2.0.0-rc.1 https://github.com/ZhangHanDong/agent-spec.git` 克隆项目，进入 `agent-spec` 目录并确认根目录的 `Cargo.toml` 写着 `2.0.0-rc.1`。
+已有 2.0 源码的读者直接进入仓库。第一次获取源码时，用 `git clone --branch v2.0.0-rc.2 https://github.com/ZhangHanDong/agent-spec.git` 克隆项目，进入 `agent-spec` 目录并确认根目录的 `Cargo.toml` 写着 `2.0.0-rc.2`。
 下列命令适用于 macOS 或 Linux。它们保留全局安装，在临时目录里做实验。
 
 ```bash
@@ -77,4 +77,4 @@ target/debug/agent-spec report capacity --code "$pool"
 刚才的两个断言只检查了两个输入。它们对这一个等号非常敏感，尚未验证并发请求能否同时抢到最后一个空位。
 先学会在[里程碑](ch02-milestone.md)里准确地写下这层区别。
 
-**版本说明** agent-spec 2.0.0-rc.1。示例见 `examples/pool/src/lib.rs` 的 `admits`，自动演练见 `tests/onboarding.rs` 的 `test_capacity_example_detects_boundary_mutation`。
+**版本说明** agent-spec 2.0.0-rc.2。示例见 `examples/pool/src/lib.rs` 的 `admits`，自动演练见 `tests/onboarding.rs` 的 `test_capacity_example_detects_boundary_mutation`。

@@ -54,7 +54,7 @@ Limit the pool to eight connections.
 也可以下载离线看板，打开 HTML 文件，点「打开清单」选择本机的 Markdown 或 JSON 文件。
 这一步只读取选中的文件。要查看正在变化的项目和测试记录，请使用本机服务。
 
-看板也可以读取自己机器上的项目。此选项在开发版提供，已发布的 RC1 不含此功能。
+从 RC2 开始，可以用 `status --dashboard` 在本机跟进多个项目。
 先在包含看板源码的仓库中运行 `cargo build --locked`，确认 `target/debug/agent-spec status --help` 列出 `--dashboard`。
 
 ```bash
@@ -105,4 +105,4 @@ CARGO_TARGET_DIR="$(mktemp -d)" target/debug/agent-spec verify capacity --code "
 输入指纹回答「记录对应哪些文件」，构建缓存还会影响「测试程序实际编译了什么」。
 [附录 A](appendix-a-reference.md)列出其他状态及应对方法。要把同一份结果交给 CI，见[第 11 章](ch11-ci.md#保留第一次验证的结论)。
 
-**版本说明** agent-spec 2.0.0-rc.1。文件收集见 `src/milestone/runner.rs` 的 `inputs`。记录校验和状态计算见 `src/milestone/evidence.rs` 的 `read` 与 `valid_items`，人读报告见 `src/milestone/present.rs`。
+**版本说明** agent-spec 2.0.0-rc.2。文件收集见 `src/milestone/runner.rs` 的 `inputs`。记录校验和状态计算见 `src/milestone/evidence.rs` 的 `read` 与 `valid_items`，人读报告见 `src/milestone/present.rs`。
