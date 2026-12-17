@@ -55,6 +55,10 @@ function load(t, page, lang, section = "") {
 for (const lang of ["en", "zh"]) {
   test(lang + " · verify homepage against actual CLI, toggle and inspect evidence", (t) => {
     const { find, text, click, all, doc } = load(t, "index", lang);
+    assert.ok(find("[data-dashboard]").href.endsWith("dashboard.html?lang=" + lang));
+    const offline = find("#dashboard a[download]");
+    assert.equal(offline.download, "agent-spec-dashboard.html");
+    assert.equal(offline.getAttribute("href"), "dashboard.html");
     assert.equal(text("#snippet"), read("examples/pool/milestones/capacity.md").trim());
     click('[data-view="test"]');
     assert.equal(text("#snippet"), read("examples/pool/src/lib.rs").trim());
@@ -143,17 +147,31 @@ for (const lang of ["en", "zh"]) {
       assert.equal(text("#delivery-gaps"), gaps);
     }
   });
-  test(lang + " · eight routes point to chapters that exist", (t) => {
+  test(lang + " · skill routes link to the guide, documentation and dashboard", (t) => {
     const { find, click, text, all } = load(t, "learn", lang, "skill");
-    assert.equal(all('[data-do="task"]').length, 8);
-    for (let i = 0; i < 8; i++) {
-      click('[data-do="task"][data-value="' + i + '"]');
+    const routes = all('[data-do="task"]').map(button => button.dataset.value);
+    assert.equal(routes.length, 9);
+    for (const id of routes) {
+      click('[data-do="task"][data-value="' + id + '"]');
       const chap = find("#read").getAttribute("href");
       assert.ok(hasChapter(chap), chap);
+      if (text(".destination b") === "agent-docs") {
+        assert.equal(text("#command"), "agent-docs check README.md");
+        assert.ok(find(".caption a").href.endsWith("lang=" + lang + "#documentation"));
+      }
     }
-    assert.equal(text(".destination b"), "agent-docs");
-    assert.ok(text("body").includes("agent-docs check README.md"));
-    assert.ok(find(".caption a").href.endsWith("lang=" + lang + "#documentation"));
+    assert.equal(text(".destination b"), "status --dashboard");
+    assert.equal(find("#read").getAttribute("href"), "book/ch06-evidence.html");
+    assert.ok(find(".caption a").href.endsWith("dashboard.html?lang=" + lang));
+    const [binary, ...args] = text("#command").split(" ");
+    assert.equal(binary, "target/debug/agent-spec");
+    assert.deepEqual(args, ["status","--dashboard","--lang",lang,"--entry","src/milestone/main.rs","--project","examples/pool"]);
+    const result = spawnSync(cli, [...args, "--format", "json"], { encoding:"utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    const {projects} = JSON.parse(result.stdout);
+    assert.equal(projects.length, 2);
+    assert.ok(projects[0].groups.some(g => g.id === "dashboard"));
+    assert.ok(projects[1].groups.some(g => g.id === "capacity"));
   });
   test(lang + " · every chapter renders its initial scenario", (t) => {
     for (const stage of ["spec", "binding", "verify", "graph", "challenge", "assurance"]) {

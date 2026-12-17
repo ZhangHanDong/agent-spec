@@ -2,12 +2,14 @@ use super::Result;
 use super::evidence::{self, View};
 use super::spec::Milestone;
 use serde::Serialize;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 #[derive(Serialize)]
 struct Node {
     label: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    source: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     state: Option<&'static str>,
 }
@@ -20,7 +22,11 @@ pub struct Graph {
 
 impl Graph {
     fn node(&mut self, label: String, state: Option<&'static str>) -> usize {
-        self.nodes.push(Node { label, state });
+        self.nodes.push(Node {
+            label,
+            state,
+            source: None,
+        });
         self.nodes.len() - 1
     }
 
@@ -110,6 +116,19 @@ pub fn architecture(root: &Path, entry: Option<&Path>, spec: Option<&Milestone>)
             graph.child(parent, file.into(), "evidence");
         }
     }
+    modules(root, entry, &mut graph, false)?;
+    Ok(graph)
+}
+
+/// Keep the small CLI diagram intact. The dashboard also shows explicit
+/// sibling imports inside each directly declared module.
+pub fn dependencies(root: &Path, entry: Option<&Path>) -> Result<Option<Graph>> {
+    let mut graph = Graph::default();
+    modules(root, entry, &mut graph, true)?;
+    Ok((!graph.nodes.is_empty()).then_some(graph))
+}
+
+fn modules(root: &Path, entry: Option<&Path>, graph: &mut Graph, imports: bool) -> Result<()> {
     let entries = match entry {
         Some(file) => vec![file],
         None => [Path::new("src/lib.rs"), Path::new("src/main.rs")]
@@ -117,12 +136,14 @@ pub fn architecture(root: &Path, entry: Option<&Path>, spec: Option<&Milestone>)
             .filter(|p| root.join(p).is_file())
             .collect(),
     };
-    if entries.is_empty() {
+    if entries.is_empty() && !imports {
         return Err("no Rust entry file. Use --entry <relative.rs>".into());
     }
     for relative in entries {
         let path = root.join(relative).canonicalize()?;
-        if relative.is_absolute()
+        if (imports && path != root.join(relative))
+            || !path.is_file()
+            || relative.is_absolute()
             || !path.starts_with(root)
             || path.extension().is_none_or(|e| e != "rs")
         {
@@ -131,24 +152,97 @@ pub fn architecture(root: &Path, entry: Option<&Path>, spec: Option<&Milestone>)
         let file = syn::parse_file(&std::fs::read_to_string(&path)?)
             .map_err(|e| format!("{}: {e}", relative.display()))?;
         let parent = graph.node(relative.display().to_string(), None);
-        let modules = file
+        let modules: BTreeMap<_, _> = file
             .items
-            .into_iter()
+            .iter()
             .filter_map(|item| match item {
-                syn::Item::Mod(m) => Some(m.ident.to_string()),
+                syn::Item::Mod(m) => Some((m.ident.to_string(), m)),
                 _ => None,
             })
-            .collect::<BTreeSet<_>>();
-        for module in modules.iter().take(12) {
-            graph.child(parent, module.clone(), "declares");
+            .collect();
+        let limit = if imports { 128 } else { 12 };
+        let mut indices = BTreeMap::new();
+        for name in modules.keys().take(limit) {
+            let index = graph.node(name.clone(), None);
+            graph.edges.push((parent, index, "declares"));
+            indices.insert(name.as_str(), index);
         }
-        if modules.len() > 12 {
+        if modules.len() > limit {
             graph.child(
                 parent,
-                format!("… {} more modules", modules.len() - 12),
+                format!("… {} more modules", modules.len() - limit),
                 "omitted",
             );
         }
+        if imports {
+            for (&name, &from) in &indices {
+                let module = modules[name];
+                let items = if let Some((_, items)) = &module.content {
+                    graph.nodes[from].source = Some(relative.display().to_string());
+                    items
+                } else {
+                    if module.attrs.iter().any(|attr| attr.path().is_ident("path")) {
+                        continue;
+                    }
+                    let dir = relative.parent().unwrap_or(Path::new(""));
+                    let Some(file) = [
+                        dir.join(format!("{name}.rs")),
+                        dir.join(name).join("mod.rs"),
+                    ]
+                    .into_iter()
+                    .find(|f| root.join(f).is_file()) else {
+                        continue;
+                    };
+                    let full = root.join(&file);
+                    if full.canonicalize()? != full {
+                        continue;
+                    }
+                    graph.nodes[from].source = Some(file.display().to_string());
+                    &syn::parse_file(&std::fs::read_to_string(&full)?)
+                        .map_err(|e| format!("{}: {e}", file.display()))?
+                        .items
+                };
+                let mut used = BTreeSet::new();
+                for item in items {
+                    if let syn::Item::Use(u) = item {
+                        imported(&u.tree, false, &mut used);
+                    }
+                }
+                for dependency in used {
+                    if let Some(&to) = indices.get(dependency.as_str())
+                        && to != from
+                    {
+                        graph.edges.push((from, to, "imports"));
+                    }
+                }
+            }
+        }
     }
-    Ok(graph)
+    Ok(())
+}
+
+// Resolve only use crate::sibling and use super::{sibling, ...} at this level.
+// Bare names can be external crates. Globs and macro expansion are not inferred.
+fn imported(tree: &syn::UseTree, rooted: bool, names: &mut BTreeSet<String>) {
+    use syn::UseTree;
+    match tree {
+        UseTree::Group(group) => {
+            for item in &group.items {
+                imported(item, rooted, names);
+            }
+        }
+        UseTree::Path(p) if !rooted && (p.ident == "crate" || p.ident == "super") => {
+            imported(&p.tree, true, names)
+        }
+        UseTree::Path(p) if rooted => {
+            names.insert(p.ident.to_string());
+        }
+        UseTree::Name(n) if rooted => {
+            names.insert(n.ident.to_string());
+        }
+        UseTree::Rename(n) if rooted => {
+            names.insert(n.ident.to_string());
+        }
+        _ => {}
+    }
 }

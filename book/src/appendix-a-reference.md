@@ -8,11 +8,12 @@
 | 创建中文模板 | `agent-spec init capacity --lang zh` | 否。文件已存在时保留原文。 |
 | 收集当前证据 | `agent-spec verify capacity` | 有绑定时运行。 |
 | 看进度 | `agent-spec status capacity` | 否。 |
+| 打开[开发版看板](ch06-evidence.md#同时跟进多个里程碑) | `agent-spec status --dashboard` | 否。加 `--output progress.html` 可导出快照。 |
 | 画任务图 | `agent-spec graph capacity` | 否。 |
 | 画模块图 | `agent-spec graph --kind architecture` | 否。 |
 | 读评审报告 | `agent-spec report capacity` | 否。 |
 
-除了 `init`，以上命令都可以加 `--format json`。预设输出分别是文本、Mermaid 或 Markdown。
+除了 `init`，以上命令都可以加 `--format json`。看板默认提供本机网页，其他命令默认输出文本、Mermaid 或 Markdown。
 `graph --entry` 只适用于架构图，文件路径相对于 `--code`。已有 AEL 规则时，参见[第 9 章](ch09-ael.md)。
 
 语言选项 `--lang zh` 和 `--lang en` 控制模板、摘要与图中的状态文案。默认跟随 `## 目标` 或 `## Goal`。

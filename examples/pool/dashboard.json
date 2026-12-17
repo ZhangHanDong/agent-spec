@@ -1,0 +1,18 @@
+{
+  "title": "Release rehearsal",
+  "tasks": [
+    {"id": "T01", "text": "Show a useful message when the pool is full.", "status": "accepted", "detail": "Example review. The message explains how to retry."},
+    {"id": "T02", "text": "Document the eight-connection limit.", "status": "done"},
+    {"id": "T03", "text": "Show active connections in the client.", "status": "in_progress"},
+    {"id": "T04", "text": "Retry after a connection is released.", "status": "blocked", "source": "client/retry.ts:27", "test": "retry_after_release", "detail": "Example failure. The client kept the previous rejection after a slot became free."},
+    {"id": "T05", "text": "Review the timeout with the operations team.", "status": "review"},
+    {"id": "T06", "text": "Measure contention with several clients.", "status": "todo"}
+  ],
+  "modules": [
+    {"name": "Pool", "depends_on": ["Admission", "Metrics"]},
+    {"name": "Client", "depends_on": ["Pool", "Retry"]},
+    {"name": "Retry", "depends_on": ["Pool"]},
+    {"name": "Admission"},
+    {"name": "Metrics"}
+  ]
+}

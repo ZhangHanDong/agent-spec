@@ -57,4 +57,8 @@ flowchart LR
 默认入口是包内存在的 `src/lib.rs` 和 `src/main.rs`。每个入口最多展开 12 个直接模块，多出的会标出数量。
 它只读语法，带条件的模块也可能出现。要找谁调用了 `admits`，先从源码着手，有必要再读[第 8 章](ch08-atlas.md)。
 
+想沿着导入关系继续读，可以在[第 6 章的实时看板](ch06-evidence.md#同时跟进多个里程碑)里选当前仓库，打开「架构」，选择 `runner`。
+右侧能看到它显式导入的同级模块，例如 `bindings`。这里虚线表示模块声明，实线表示直接导入。
+看板每个 Rust 入口最多展示 128 个直接模块，其他语言的项目可以通过 JSON 清单提供模块依赖。
+
 **版本说明** agent-spec 2.0.0-rc.1。两种关系分别见 `src/milestone/graph.rs` 的 `tasks` 和 `architecture`。`Graph::mermaid` 会缩短长标签，完整文本可用 `--format json` 读取。

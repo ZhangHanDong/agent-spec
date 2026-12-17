@@ -6,6 +6,10 @@ graph TD
   main["main"]
   milestone__ael["milestone::ael"]
   milestone__bindings["milestone::bindings"]
+  milestone__dashboard["milestone::dashboard"]
+  milestone__dashboard__server["milestone::dashboard::server"]
+  milestone__dashboard__sources["milestone::dashboard::sources"]
+  milestone__dashboard__watch["milestone::dashboard::watch"]
   milestone__evidence["milestone::evidence"]
   milestone__graph["milestone::graph"]
   milestone__main["milestone::main"]
@@ -110,6 +114,9 @@ graph TD
   main --> spec_wiki
   main --> test_summary
   main --> vcs
+  milestone__dashboard --> milestone__dashboard__server
+  milestone__dashboard --> milestone__dashboard__sources
+  milestone__dashboard --> milestone__dashboard__watch
   spec_core --> spec_core__ast
   spec_core --> spec_core__error
   spec_core --> spec_core__lint

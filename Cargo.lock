@@ -8,6 +8,7 @@ version = "2.0.0-rc.1"
 dependencies = [
  "blake3",
  "clap",
+ "notify",
  "serde",
  "serde_json",
  "syn",

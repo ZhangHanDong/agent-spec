@@ -55,3 +55,19 @@ can expand the test evidence to check the binding. A `## 目标` heading selects
 Chinese labels automatically. Use `--lang en` or `--lang zh` to override
 the labels while preserving the author's words. Use `--format json` for
 automation. The output language has no effect on the evidence.
+
+## Dashboard
+
+For a board or cross-project review, choose `agent-spec status --dashboard`
+without a milestone id. Use `--code DIR` to select the primary project.
+This development option reads existing milestones, root `tasks.md`,
+`tasks/*.md`, `specs/*/tasks.md`, `openspec/changes/*/tasks.md` outside the
+archive and `.kiro/specs/*/tasks.md`. It needs no initialization.
+Use `--entry path/to/main.rs` for a custom Rust root.
+
+A checked task counts toward completion. Keep it awaiting acceptance until a
+current test passes, a person confirms the milestone, or the external list
+explicitly records acceptance. Identify which source supplied each decision.
+Review the `issues` and `architecture_error` fields in dashboard JSON.
+Do not infer a passing milestone from an aggregate percentage or a graph.
+Snapshots include task text and failure details. Check their scope before sharing.

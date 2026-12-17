@@ -39,7 +39,8 @@ jobs:
           curl -fsSL https://github.com/rust-lang/mdBook/releases/download/v0.5.4/mdbook-v0.5.4-x86_64-unknown-linux-gnu.tar.gz             | tar -xz -C "$HOME/.local/bin"
           curl -fsSL https://github.com/badboy/mdbook-mermaid/releases/download/v0.17.0/mdbook-mermaid-v0.17.0-x86_64-unknown-linux-gnu.tar.gz             | tar -xz -C "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: Build the handbook and standalone documentation package
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build the handbook, sample dashboard and documentation package
         run: |
           bash scripts/build-site.sh
           unzip -q target/agent-spec-site.zip -d target/pages

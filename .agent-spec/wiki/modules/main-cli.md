@@ -3,6 +3,9 @@ title: "Main CLI"
 type: module
 source_files:
   - src/milestone
+  - docs/dashboard.md
+  - tests/dashboard.rs
+  - tests/dashboard.cjs
   - skills/agent-spec/SKILL.md
   - skills/agent-docs/SKILL.md
   - crates/contract-tools/Cargo.toml
@@ -36,6 +39,13 @@ json` for single-run contract reviews.
 Reports put the original goal and open work ahead of the expandable test
 evidence. The goal heading selects the display language. Changing `--lang`
 leaves authored text, manual decisions and JSON evidence intact.
+
+`status --dashboard` aggregates milestones, Markdown checklists and task JSON
+for one or more projects. It listens on loopback unless the caller requests
+`--output` or `--format json`. The architecture view reads direct Rust module
+declarations, explicit sibling imports and optional JSON dependency lists.
+Use Atlas for deeper analysis. See `docs/dashboard.md` for source discovery,
+status meanings and the scope of an exported snapshot.
 
 Milestone checks resolve test paths in each Cargo target. Conditional declarations
 with the same path are ambiguous even if only one alternative has a binding.

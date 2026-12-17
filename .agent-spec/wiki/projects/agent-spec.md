@@ -25,6 +25,8 @@ tags:
 # agent-spec
 
 The default CLI reads a Markdown milestone and records selected Rust tests.
+Its dashboard also reads existing task lists. Teams can open the exported
+HTML and inspect their own Markdown or JSON files offline.
 The agent-spec skill loads guidance for milestones, Atlas or AEL as needed.
 The optional full CLI owns contract compilation, trace history and the project
 and flow articles referenced here.
@@ -32,7 +34,8 @@ and flow articles referenced here.
 The project map records selected design inputs from important external projects
 without scanning those repositories or treating them as local source truth.
 
-The three publishable packages are `agent-spec` 2.0.0,
-`agent-spec-code-graph-provider` 0.1.0 and `rust-atlas` 0.3.0.
+The three publishable packages are `agent-spec`,
+`agent-spec-code-graph-provider` and `rust-atlas`. See the Cargo manifests
+for their current versions.
 The fourth workspace member, `agent-spec-contract-tools`, builds the private
 repository CLI. Agent Docs ships separately as a Python command and a skill.

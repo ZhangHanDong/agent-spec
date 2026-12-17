@@ -17,8 +17,10 @@ source_files:
   - crates/rust-atlas/src/main.rs
   - crates/rust-atlas/tests/standalone.rs
   - src/milestone/main.rs
+  - src/milestone/dashboard
   - tests/book.rs
   - tests/contract_guard_workflow.rs
+  - tests/dashboard.rs
   - tests/doc_engineering.rs
   - tests/milestone.rs
   - tests/onboarding.rs
@@ -28,6 +30,10 @@ source_files:
 The public command reports outcomes in the reader's language. The JSON
 contract keeps original text, verdicts and test locations. The reviewed
 Markdown milestone remains the source for goals and human decisions.
+
+Count checklist completion separately from acceptance. The dashboard labels
+external confirmations, reads current receipts for native checks and keeps
+items visible when evidence expires. A file change triggers a read only.
 
 The optional AEL producer reads the assurance revision before executing tests.
 Only declared native checks receive observations. Store results and bundles by

@@ -321,7 +321,12 @@
         "scripts/formal/check.py --local skip", "ch10-formal","assurance"],
       ["写一份指南","Write a guide","面向读者","For readers","agent-docs","独立做文档评审","Review the documentation",
         "只需 Python 即可起草和检查 Markdown。先确定读者，再核对示例、本地链接与渲染效果。","Use Python to draft and check Markdown. Identify the reader, then check examples, links and the rendered page.",
-        "agent-docs check README.md", "ch12-docs",null]
+        "agent-docs check README.md", "ch12-docs","documentation"],
+      ["跟进多个项目","Track projects","只读","Read only","status --dashboard","打开进度看板","Open the dashboard",
+        "在「需关注」里点开受阻任务，查看原因。清单勾选会计入完成率，验收仍需测试通过或明确确认。",
+        "Open a blocked task under Needs attention to see why it stopped. Checked tasks count toward progress. Acceptance needs a passing test or explicit confirmation.",
+        "target/debug/agent-spec status --dashboard --lang "+t("zh","en")+" --entry src/milestone/main.rs --project examples/pool",
+        "ch06-evidence","dashboard"]
     ];
     const r = routes[state.task], index = zh ? 0 : 1;
     intro(t("这次该用什么工具？","Which tool fits this task?"),
@@ -337,11 +342,19 @@
       t("在已审查的 AEL 项目里使用本地 AEL_BIN。","Set AEL_BIN to the trusted AEL build in a reviewed project."),
       t("在本仓库使用 JDK、TLC、Python 3 和 Cargo，配置 TLA2TOOLS。","Use JDK, TLC, Python 3 and Cargo here. Set TLA2TOOLS."),
       t("在本仓库使用 Lean、Python 3 和 Cargo。","Use Lean, Python 3 and Cargo in this repository."),
-      t("在仓库根目录用 --docs-only 单独安装文档工具。确保 ~/.local/bin 已加入 PATH。","Install with --docs-only and add ~/.local/bin to PATH. Run from the repository root.")
+      t("在仓库根目录用 --docs-only 单独安装文档工具。确保 ~/.local/bin 已加入 PATH。","Install with --docs-only and add ~/.local/bin to PATH. Run from the repository root."),
+      t("用包含看板的开发版源码，在仓库根目录运行 cargo build --locked。执行下方命令后，打开终端显示的本机地址。",
+        "Run cargo build --locked in a development checkout with dashboard support. Run the command below and open the printed local URL.")
     ];
     const command = r[9];
-    const jump = r[11] ? action("follow",r[11],t("打开对应实验","Open experiment")+arrow,undefined,"plain") :
-      `<a class="plain" href="index.html?lang=${zh?"zh":"en"}#documentation">${t("选择文档读者","Choose a reader")}${arrow}</a>`;
+    const lang = zh ? "zh" : "en";
+    const links = {
+      documentation: [`index.html?lang=${lang}#documentation`,t("选择文档读者","Choose a reader")],
+      dashboard: [`dashboard.html?lang=${lang}`,t("打开看板示例","Try the dashboard")]
+    };
+    const link = links[r[11]];
+    const jump = link ? `<a class="plain" href="${link[0]}">${link[1]}${arrow}</a>` :
+      action("follow",r[11],t("打开对应实验","Open experiment")+arrow,undefined,"plain");
     scene(`${legend(t("Agent 如何选择","How the agent chooses"),"skills/agent-spec")}
       <div class="decision-map">
         <div class="prompt"><b>$agent-spec</b> ${r[index]}</div>

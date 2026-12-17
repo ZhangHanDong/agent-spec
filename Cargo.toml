@@ -9,7 +9,7 @@ version.workspace = true
 license = "MIT"
 repository = "https://github.com/ZhangHanDong/agent-spec"
 homepage = "https://zhanghandong.github.io/agent-spec/"
-include = ["/src/milestone/**", "/src/test_summary.rs", "/tests/milestone.rs", "/README.md", "/LICENSE"]
+include = ["/src/milestone/**", "/src/test_summary.rs", "/tests/milestone.rs", "/tests/dashboard.rs", "/README.md", "/LICENSE"]
 
 [workspace]
 members = [".", "crates/rust-atlas", "crates/code-graph-provider", "crates/contract-tools"]
@@ -36,6 +36,7 @@ name = "agent-spec"
 path = "src/milestone/main.rs"
 
 [dependencies]
+notify = "8.2"
 blake3.workspace = true
 serde.workspace = true
 serde_json.workspace = true

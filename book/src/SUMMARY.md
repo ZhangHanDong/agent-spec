@@ -15,7 +15,7 @@
 
 - [把验收项绑到真实测试](ch04-bindings.md)
 - [用反例检验测试](ch05-invariants.md)
-- [读懂报告和过期结果](ch06-evidence.md)
+- [查看进度看板、报告和过期证据](ch06-evidence.md)
 
 # 第三部分 看任务与架构
 

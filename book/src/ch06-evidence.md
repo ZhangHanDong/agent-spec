@@ -1,4 +1,4 @@
-# 读懂报告和过期结果
+# 查看进度看板、报告和过期证据
 
 > **定位** 评审改动或排查验收结果时阅读。沿用[第 1 章](ch01-first-run.md)的 `$pool` 副本。
 > [互动练习 · 查看一份已经过期的记录，亲手复验](../../docs/learn.html?lang=zh&case=stale#verify)
@@ -44,6 +44,30 @@ Limit the pool to eight connections.
 
 给自动化程序使用时加 `--format json`，输出字段不随语言改变。
 `passed` 统计自动通过的项，`reviewed` 统计人工勾选的项。跳过的测试标记为 `skip`，不计入通过数。只有证据没有过期且两者合计等于全部验收项时，里程碑才是 `verified`。
+
+## 同时跟进多个里程碑
+
+在[官网示例](../../docs/index.html?lang=zh#dashboard)中打开看板，选择「需关注」。
+发布演练中的重试任务受阻，点开卡片可以找到外部工具记录的测试名、位置和原因。
+从「架构」进入 `Pool`，选择 `Retry`，检查它依赖的模块。
+
+也可以下载离线看板，打开 HTML 文件，点「打开清单」选择本机的 Markdown 或 JSON 文件。
+这一步只读取选中的文件。要查看正在变化的项目和测试记录，请使用本机服务。
+
+看板也可以读取自己机器上的项目。此选项在开发版提供，已发布的 RC1 不含此功能。
+先在包含看板源码的仓库中运行 `cargo build --locked`，确认 `target/debug/agent-spec status --help` 列出 `--dashboard`。
+
+```bash
+target/debug/agent-spec status --dashboard --lang zh --entry src/milestone/main.rs --project examples/pool
+```
+
+打开终端给出的地址。左栏分别列出当前仓库与 `examples/pool`，点「未完成」查看还需处理的工作。
+如果要观察第 1 章的副本，把最后的 `examples/pool` 换成 `"$pool"`。
+只有副本中的验收记录会随那次练习更新。用 `Ctrl+C` 停止本机服务，关闭前可以导出离线快照。
+
+普通任务清单的 `[x]` 只表示工作已完成。它计入总进度，仍在「待验收」一列。
+里程碑里的人工确认、有效的测试通过或外部清单明确记录的验收才进入「已通过」。
+同一页能看多个项目，顶端的完成率不能代替任一里程碑的验收结论。
 
 ## 同一份结果还能用吗
 

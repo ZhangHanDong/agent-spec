@@ -1,6 +1,6 @@
 # 附录 C 本书如何验证示例
 
-想复核一句结论，可以从下面的文件和符号开始。本书以 agent-spec 2.0.0-rc.1 的源码为准。
+想复核一句结论，可以从下面的文件和符号开始。本书以 agent-spec 2.0.0-rc.1 为基础，看板示例使用包含 `src/milestone/dashboard/` 的开发版源码。
 核对示例时先运行 `target/debug/agent-spec --version`。下列函数名可以帮你定位实现。
 
 ## 案例和实现
@@ -11,6 +11,7 @@
 | 3 | `skills/agent-spec/SKILL.md`、`install-skills.sh` | 对照路径选择与安装参数，区分技能指引和实际命令。 |
 | 4、5 | `src/milestone/bindings.rs` 的 `resolve`、`runner.rs` 的 `execute` | 按声明查找测试，核对失败项。单调性练习可单独运行。 |
 | 6、7 | `src/milestone/evidence.rs` 的 `read`、`graph.rs` 的 `architecture` | 实测输入变化前后状态，再比较两种关系。 |
+| 3、6、7 | `tests/dashboard.rs`、`tests/dashboard.cjs`、`tests/site.cjs` | 核对多项目命令、任务分列、失败原因、证据过期和依赖图。 |
 | 8 | `crates/rust-atlas/src/main.rs`、`examples/pool/src/lib.rs` | 语法搜索能找到声明。对照 SCIP 引用与函数调用处。 |
 | 9、10 | `scripts/check-ael.sh`、`scripts/check-ael-formal.sh`、`scripts/formal/` | 在隔离项目复核反例和证据缺口。 |
 | 11 | `.github/workflows/contract-guard.yml`、`src/milestone/main.rs` | 核对执行入口和退出码。 |

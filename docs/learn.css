@@ -205,6 +205,7 @@
 
 /* Skill routes and assurance evidence. */
 .route-list { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.route-list .route:last-child:nth-child(odd) { grid-column:1 / -1; }
 .route { text-align:left; font-size:15px; padding-inline:12px; }
 .decision-map { display:flex; align-items:center; justify-content:center; flex-direction:column; min-height:332px; padding:32px; }
 .prompt, .router, .destination { display:flex; align-items:center; gap:12px; justify-content:center; max-width:100%; padding:14px 23px; border-radius:10px; background:white; border:1px solid #b7cbb8; font-size:15px; }

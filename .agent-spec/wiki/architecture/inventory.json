@@ -3,9 +3,9 @@
   "root": ".",
   "packages": [
     {
-      "id": "path+.#2.0.0",
+      "id": "path+.#2.0.0-rc.1",
       "name": "agent-spec",
-      "version": "2.0.0",
+      "version": "2.0.0-rc.1",
       "path": ".",
       "language": "rust",
       "kind": "workspace-member"
@@ -19,17 +19,17 @@
       "kind": "workspace-member"
     },
     {
-      "id": "path+crates/contract-tools#2.0.0",
+      "id": "path+crates/contract-tools#2.0.0-rc.1",
       "name": "agent-spec-contract-tools",
-      "version": "2.0.0",
+      "version": "2.0.0-rc.1",
       "path": "crates/contract-tools",
       "language": "rust",
       "kind": "workspace-member"
     },
     {
-      "id": "path+crates/rust-atlas#0.3.0",
+      "id": "path+crates/rust-atlas#0.4.0-rc.1",
       "name": "rust-atlas",
-      "version": "0.3.0",
+      "version": "0.4.0-rc.1",
       "path": "crates/rust-atlas",
       "language": "rust",
       "kind": "workspace-member"
@@ -53,6 +53,12 @@
       "name": "contract_guard_workflow",
       "kind": "test",
       "src_path": "tests/contract_guard_workflow.rs"
+    },
+    {
+      "package": "agent-spec",
+      "name": "dashboard",
+      "kind": "test",
+      "src_path": "tests/dashboard.rs"
     },
     {
       "package": "agent-spec",
@@ -125,6 +131,12 @@
     {
       "from": "agent-spec",
       "to": "clap",
+      "kind": "external",
+      "source": "cargo-metadata"
+    },
+    {
+      "from": "agent-spec",
+      "to": "notify",
       "kind": "external",
       "source": "cargo-metadata"
     },
@@ -349,6 +361,26 @@
     {
       "name": "milestone::bindings",
       "path": "src/milestone/bindings.rs",
+      "kind": "rust-module"
+    },
+    {
+      "name": "milestone::dashboard",
+      "path": "src/milestone/dashboard/mod.rs",
+      "kind": "rust-module"
+    },
+    {
+      "name": "milestone::dashboard::server",
+      "path": "src/milestone/dashboard/server.rs",
+      "kind": "rust-module"
+    },
+    {
+      "name": "milestone::dashboard::sources",
+      "path": "src/milestone/dashboard/sources.rs",
+      "kind": "rust-module"
+    },
+    {
+      "name": "milestone::dashboard::watch",
+      "path": "src/milestone/dashboard/watch.rs",
       "kind": "rust-module"
     },
     {
@@ -893,6 +925,24 @@
       "to": "vcs",
       "kind": "declares",
       "source": "src/main.rs"
+    },
+    {
+      "from": "milestone::dashboard",
+      "to": "milestone::dashboard::server",
+      "kind": "declares",
+      "source": "src/milestone/dashboard/mod.rs"
+    },
+    {
+      "from": "milestone::dashboard",
+      "to": "milestone::dashboard::sources",
+      "kind": "declares",
+      "source": "src/milestone/dashboard/mod.rs"
+    },
+    {
+      "from": "milestone::dashboard",
+      "to": "milestone::dashboard::watch",
+      "kind": "declares",
+      "source": "src/milestone/dashboard/mod.rs"
     },
     {
       "from": "spec_core",
@@ -1787,6 +1837,11 @@
       "kind": "test"
     },
     {
+      "name": "dashboard",
+      "path": "tests/dashboard.rs",
+      "kind": "test"
+    },
+    {
       "name": "doc_engineering",
       "path": "tests/doc_engineering.rs",
       "kind": "test"
@@ -1818,6 +1873,7 @@
     "src/milestone/main.rs",
     "tests/book.rs",
     "tests/contract_guard_workflow.rs",
+    "tests/dashboard.rs",
     "tests/doc_engineering.rs",
     "tests/milestone.rs",
     "tests/onboarding.rs"

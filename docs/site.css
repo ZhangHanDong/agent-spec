@@ -336,3 +336,15 @@ footer .bar span { margin-right: auto; font: 13px var(--mono); }
   .map-demo code { font-size:12px; }
   .process-path { margin:25px 0 14px; }
 }
+
+/* Keep the progress dashboard in the main navigation at every width. */
+body:not(.lesson) nav a { white-space:nowrap; }
+@media (min-width:881px) and (max-width:1060px) {
+  body:not(.lesson) header .bar { gap:14px; }
+  body:not(.lesson) nav { gap:14px; font-size:14px; }
+  body:not(.lesson) .tools { gap:12px; }
+}
+@media (max-width:465px) {
+  body:not(.lesson) nav { display:grid; grid-template-columns:repeat(3,1fr); gap:0 8px; padding:4px 0 9px; }
+  body:not(.lesson) nav a { text-align:center; padding:8px 0; }
+}

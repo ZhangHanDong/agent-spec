@@ -2,6 +2,7 @@
 
 mod ael;
 mod bindings;
+mod dashboard;
 mod evidence;
 mod graph;
 mod present;
@@ -24,7 +25,7 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
     after_help = "Start with 'agent-spec init demo'. Use 'agent-spec report demo' to read the outcome and supporting evidence."
 )]
 struct Cli {
-    /// Project root containing milestones/ and, for Rust tests, Cargo.toml.
+    /// Project root. Only Rust tests require Cargo.toml.
     #[arg(long, default_value = ".", global = true)]
     code: PathBuf,
     /// Language for templates and summaries. Defaults to the milestone's headings, otherwise English.
@@ -57,11 +58,13 @@ enum Action {
         #[arg(long, value_enum, default_value = "text")]
         format: SummaryFormat,
     },
-    /// Read progress and evidence freshness without running tests.
+    /// Read progress and evidence freshness or serve a local --dashboard.
     Status {
         milestone: Option<String>,
         #[arg(long, value_enum, default_value = "text")]
         format: SummaryFormat,
+        #[command(flatten)]
+        dashboard: dashboard::Options,
     },
     /// Draw the acceptance items or direct Rust module declarations.
     Graph {
@@ -142,10 +145,15 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 cli.lang.unwrap_or(Language::En),
             );
         }
+        Action::Status {
+            format, dashboard, ..
+        } if dashboard.enabled => dashboard::run(root, dashboard, format, cli.lang)?,
         Action::Verify {
             milestone, format, ..
         }
-        | Action::Status { milestone, format } => {
+        | Action::Status {
+            milestone, format, ..
+        } => {
             let spec = load(milestone)?;
             let view = evidence::read(&root, &spec, verify)?;
             match format {

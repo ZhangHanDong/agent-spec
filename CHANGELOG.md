@@ -6,6 +6,15 @@ All notable changes to `agent-spec` are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- [Progress dashboard](docs/dashboard.md) for multiple projects. Run
+  `agent-spec status --dashboard` to follow task lists, milestone evidence
+  and module dependencies without running tests. Export an offline page or
+  open Markdown and JSON files directly in the browser.
+- Failed Rust tests now include the matching panic location and assertion
+  when the test runner reports them.
+
 ## [2.0.0-rc.1] - 2026-12-16
 
 This first 2.0 release candidate pairs `agent-spec 2.0.0-rc.1` with the optional

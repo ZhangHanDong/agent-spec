@@ -17,8 +17,10 @@ source_files:
   - crates/rust-atlas/src/main.rs
   - crates/rust-atlas/tests/standalone.rs
   - src/milestone/main.rs
+  - src/milestone/dashboard
   - tests/book.rs
   - tests/contract_guard_workflow.rs
+  - tests/dashboard.rs
   - tests/doc_engineering.rs
   - tests/milestone.rs
   - tests/onboarding.rs
@@ -32,9 +34,9 @@ source_files:
 - Project map diagram: [architecture/project-map.mmd](architecture/project-map.mmd)
 - Provider: `rust-cargo`
 - Packages: 4
-- Dependencies: 33
-- Modules: 90
-- Module edges: 161
+- Dependencies: 34
+- Modules: 94
+- Module edges: 164
 
 Reviewed for Atlas D2: committed generations change graph publication, not the
 workspace package or dependency topology summarized above.
@@ -57,3 +59,8 @@ workspace crate dependencies. The unpublished `agent-spec-contract-tools`
 member owns `src/main.rs`, the build script and optional dependencies on
 Rust Atlas and the provider SDK. Its `full` feature builds `agent-spec-full`
 with Git provenance from loose or packed branch references.
+
+The default CLI embeds the dashboard HTML, CSS and JavaScript. A single
+snapshot supplies the local page, HTML export and JSON output. Live mode
+uses `notify` to signal a fresh read. The page can also import task lists
+directly in the browser.

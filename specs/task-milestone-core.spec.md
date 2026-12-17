@@ -12,6 +12,7 @@ diagrams derived from local inputs. Let readers review the outcome in their lang
 ## Decisions
 
 - Provide init, verify, status, graph and report in the default binary.
+- Use status --dashboard to follow several projects, distinguish acceptance from task completion and inspect direct dependencies without running tests.
 - Release agent-spec 2.0.0 with one default agent-spec skill and a runnable example shared by the README and website.
 - Keep the bilingual guide usable offline. Compare its simulated pool verdicts with the CLI across 36 combinations in CI.
 - Keep the Chinese 2.0 handbook concise. Cover two worked examples, twelve chapters, three appendices and an independent documentation exercise.
@@ -190,6 +191,30 @@ Scenario: Read the AEL outcome in terms of promises
   Given an AEL assessment with one missing check and one verified claim
   When the reader requests a Chinese summary
   Then the uncovered obligation and critical gap appear before the verified claim
+
+Scenario: Follow multiple projects in a dashboard
+  Test: dashboard_reads_selected_projects_without_project_dependencies
+  Given projects with different task layouts and no Cargo manifest
+  When the reader selects local projects and task lists
+  Then the dashboard lists tasks once per source with their location and status
+
+Scenario: Keep progress separate from acceptance
+  Test: dashboard_reuses_the_status_verdict_and_never_runs_tests
+  Given a reviewed milestone item, a passing test and a completed checklist task
+  When the reader edits the source and checks the dashboard again
+  Then the test becomes stale while the reviewed item and task retain their own status
+
+Scenario: Follow local changes without serving project files
+  Test: dashboard_live_view_rereads_only_the_configured_sources
+  Given a dashboard bound to a local project
+  When a task file changes while a reader is connected
+  Then the reader receives a change event and can read the new task status without access to arbitrary files
+
+Scenario: Inspect immediate module dependencies
+  Test: dashboard_separates_module_declarations_imports_and_external_graphs
+  Given a Rust entry file and an external dependency list
+  When the reader opens the architecture view
+  Then the graph distinguishes declarations, explicit imports and dependencies supplied by the other project
 
 Scenario: Check a document without installing the milestone CLI
   Test:

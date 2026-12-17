@@ -231,23 +231,23 @@ pub fn execute(
             .args(["--", "--format", "pretty", "--exact"])
             .args(names.keys())
             .output();
-        let results = output
-            .map_err(|e| e.to_string())
-            .and_then(|o| interpret(&o, names.keys().map(String::as_str).collect()));
+        let results = output.map_err(|e| e.to_string()).and_then(|o| {
+            let verdicts = interpret(&o, names.keys().map(String::as_str).collect())?;
+            Ok((verdicts, o.stdout))
+        });
         for (name, indices) in names {
             for index in indices {
                 let item = &mut items[index];
                 match &results {
                     Err(error) => item.set(Verdict::Uncertain, error.clone()),
-                    Ok(results) => match results.get(&name) {
+                    Ok((results, stdout)) => match results.get(&name) {
                         Some(verdict) => item.set(
                             *verdict,
                             match verdict {
-                                Verdict::Skip => "test ignored",
-                                Verdict::Fail => "test failed",
-                                _ => "test passed",
-                            }
-                            .into(),
+                                Verdict::Skip => "test ignored".into(),
+                                Verdict::Fail => failure_detail(stdout, &name, root),
+                                _ => "test passed".into(),
+                            },
                         ),
                         None => item.set(Verdict::Skip, "test did not run".into()),
                     },
@@ -255,6 +255,35 @@ pub fn execute(
             }
         }
     }
+}
+
+// Only describe a failure after the complete test summary has been validated.
+// Keep its panic location and assertion, never the surrounding captured output.
+fn failure_detail(stdout: &[u8], name: &str, root: &Path) -> String {
+    let output = String::from_utf8_lossy(stdout);
+    let header = format!("---- {name} stdout ----");
+    let mut lines = output
+        .lines()
+        .skip_while(|line| *line != header)
+        .skip(1)
+        .take_while(|line| !line.starts_with("---- ") && *line != "failures:");
+    let Some(panic) =
+        lines.find(|line| line.starts_with("thread '") && line.contains(" panicked at "))
+    else {
+        return "test failed".into();
+    };
+    std::iter::once(panic)
+        .chain(lines.take(3).take_while(|line| {
+            !line.trim().is_empty()
+                && !line.starts_with("note:")
+                && !line.starts_with("stack backtrace:")
+        }))
+        .collect::<Vec<_>>()
+        .join("\n")
+        .replace(root.to_string_lossy().as_ref(), ".")
+        .chars()
+        .take(600)
+        .collect()
 }
 
 fn interpret(

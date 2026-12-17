@@ -41,6 +41,8 @@ to read a report wastes time and can change the result being reviewed.
 
 [REQ-MILESTONE-CORE-READABLE] The report MUST put the original goal, open items, then next steps ahead of test details. Switching languages changes only the CLI's own text. The author's wording stays intact. The JSON result stays identical.
 
+[REQ-MILESTONE-CORE-DASHBOARD] The status dashboard MUST show cross-project progress, delivery stages, acceptance evidence and module dependencies. A live view MUST reflect local changes without running tests. Checklist completion alone MUST NOT count as a passing test.
+
 [REQ-MILESTONE-CORE-DOCS] The documentation package (skill plus command) MUST install independently in a plain Markdown project with Python.
 
 ## Scenarios
@@ -167,6 +169,34 @@ Scenario: Read the AEL outcome in terms of promises
   When the reader requests the Chinese summary
   Then the summary shows the missing evidence and obligation before the verified statement
 
+Rule: REQ-MILESTONE-CORE-DASHBOARD
+
+Scenario: Follow multiple projects in a dashboard
+  Given projects with different task layouts and no Cargo manifest
+  When the reader selects local projects and task lists
+  Then the dashboard lists tasks once per source with their location and status
+
+Rule: REQ-MILESTONE-CORE-DASHBOARD
+
+Scenario: Keep progress separate from acceptance
+  Given a reviewed milestone item, a passing test and a completed checklist task
+  When the reader edits the source and checks the dashboard again
+  Then the test becomes stale while the reviewed item and task retain their own status
+
+Rule: REQ-MILESTONE-CORE-DASHBOARD
+
+Scenario: Follow local changes without serving project files
+  Given a dashboard bound to a local project
+  When a task file changes while a reader is connected
+  Then the reader receives a change event and can read the new task status without access to arbitrary files
+
+Rule: REQ-MILESTONE-CORE-DASHBOARD
+
+Scenario: Inspect immediate module dependencies
+  Given a Rust entry file and an external dependency list
+  When the reader opens the architecture view
+  Then the graph distinguishes declarations, explicit imports and dependencies supplied by the other project
+
 Rule: REQ-MILESTONE-CORE-DOCS
 
 Scenario: Check a document without installing the milestone CLI
@@ -183,6 +213,7 @@ None.
 - [Milestone design and measured counterexamples](../../docs/2026-12-14-milestone-spec.md)
 - [AEL assurance integration](../../docs/ael-evaluation.md)
 - [Documentation toolkit](../../skills/agent-docs/SKILL.md) · [Isolated checks](../../tests/agent_docs.py)
+- [Progress dashboard](../../docs/dashboard.md) · [Dashboard checks](../../tests/dashboard.rs)
 - [Interactive guide](../../docs/learn.html) · [CLI comparison](../../tests/learn.cjs)
 
 ## Open Questions

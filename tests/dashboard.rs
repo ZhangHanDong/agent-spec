@@ -1,0 +1,545 @@
+//! Cross-project dashboard tests exercise the packaged binary in temporary projects.
+#![allow(clippy::unwrap_used)]
+use serde_json::Value;
+use std::fs;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::TcpStream;
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
+
+struct Project(PathBuf);
+
+impl Project {
+    fn new() -> Self {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let root = std::env::temp_dir().join(format!(
+            "agent-dashboard {}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&root).unwrap();
+        Self(root)
+    }
+
+    fn write(&self, path: &str, body: &str) {
+        let file = self.0.join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, body).unwrap();
+    }
+
+    fn cli(&self) -> Command {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_agent-spec"));
+        cmd.current_dir(&self.0)
+            .env("CARGO_NET_OFFLINE", "true")
+            .env("CARGO_TARGET_DIR", self.0.join("target"));
+        cmd
+    }
+
+    fn dashboard(&self) -> Command {
+        let mut cmd = self.cli();
+        cmd.args(["status", "--dashboard"]);
+        cmd
+    }
+
+    fn read(&self, args: &[&str]) -> Value {
+        let output = self
+            .dashboard()
+            .args(["--format", "json"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        serde_json::from_slice(&output.stdout).unwrap()
+    }
+}
+
+impl Drop for Project {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+// @spec: dashboard/sources
+#[test]
+fn dashboard_reads_selected_projects_without_project_dependencies() {
+    let p = Project::new();
+    let other = Project::new();
+    other.write("TASKS.md", "- [X] Ship");
+    p.write(
+        "tasks.md",
+        "# Main\n## Feature\n- [x] Released\n  * [-] Draft\n1. [!] Waiting\n+ [ ] Next",
+    );
+    p.write("specs/001-search/tasks.md", "- [ ] T001 [P] [US1] Find");
+    p.write(".kiro/specs/pay/tasks.md", "- [ ]* Optional");
+    p.write("openspec/changes/cli/tasks.md", "- [ ] [BLOCKED] Pending");
+    p.write("openspec/changes/archive/tasks.md", "- [x] Archived");
+    p.write(
+        "openspec/changes/archive/expired/tasks.md",
+        "- [x] Archived",
+    );
+    p.write(
+        "tasks/release.md",
+        "```md\n- [x] Sample\n```\n~~~\n- [x] Sample\n~~~\n<!--\n- [x] Comment\n-->\n- [~] Review",
+    );
+    p.write("docs/plan.md", "# Rollout\n- [ ] Canary");
+    p.write("docs/private.md", "- [x] Private");
+    p.write("team.json", r#"{"title":"Web","tasks":[{"id":"UX-9","text":"Search","status":"blocked","detail":"Needs API"}]}"#);
+    let second = other.0.to_str().unwrap();
+    let data = p.read(&[
+        "--tasks",
+        "docs/plan.md",
+        "--tasks",
+        "team.json",
+        "--tasks",
+        "./tasks.md",
+        "--project",
+        second,
+        "--project",
+        second,
+        "--project",
+        ".",
+    ]);
+    assert_eq!(data["schema"], 1);
+    assert_eq!(data["projects"].as_array().unwrap().len(), 2);
+    let project = &data["projects"][0];
+    assert_eq!(project["issues"], serde_json::json!([]));
+    let groups = project["groups"].as_array().unwrap();
+    assert_eq!(groups.len(), 7);
+    let by_title = |title: &str| groups.iter().find(|g| g["title"] == title).unwrap();
+    let items = by_title("Main")["items"].as_array().unwrap();
+    assert_eq!(
+        items
+            .iter()
+            .map(|i| i["status"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        ["done", "in_progress", "blocked", "todo"]
+    );
+    assert_eq!(items[0]["section"], "Feature");
+    assert_eq!(items[0]["line"], 3);
+    assert_eq!(by_title("release")["items"].as_array().unwrap().len(), 1);
+    assert_eq!(by_title("release")["items"][0]["status"], "in_progress");
+    assert_eq!(by_title("cli")["items"][0]["status"], "blocked");
+    assert_eq!(by_title("pay")["items"][0]["text"], "Optional");
+    assert_eq!(
+        by_title("001-search")["items"][0]["text"],
+        "T001 [P] [US1] Find"
+    );
+    assert_eq!(by_title("Web")["items"][0]["detail"], "Needs API");
+    assert_eq!(by_title("Rollout")["kind"], "markdown");
+    assert_eq!(
+        data["projects"][1]["groups"][0]["items"][0]["status"],
+        "done"
+    );
+    assert!(!data.to_string().contains("Private"));
+    assert!(!p.0.join(".agent-spec").exists() && !p.0.join("Cargo.lock").exists());
+}
+
+// @spec: dashboard/evidence
+#[test]
+fn dashboard_reuses_the_status_verdict_and_never_runs_tests() {
+    let p = Project::new();
+    p.write(
+        "milestones/demo.md",
+        "# Demo\n## 目标\nKeep files\n## 验收\n- `limit` Limit\n- [x] Read\n## 相关文档\n- Guide",
+    );
+    p.write("tasks.md", "- [x] Task");
+    p.write(
+        "Cargo.toml",
+        "[package]\nname='sample'\nversion='0.1.0'\nedition='2021'\n[workspace]\n",
+    );
+    p.write(
+        "src/lib.rs",
+        "// @spec: demo/limit\n#[test]\nfn limit() {std::fs::write(\"ran\", \"yes\").unwrap();}",
+    );
+    let first = p.read(&[]);
+    let group = &first["projects"][0]["groups"][0];
+    assert_eq!(group["items"][0]["verdict"], "pending");
+    assert_eq!(group["items"][1]["verdict"], "reviewed");
+    assert_eq!(
+        first["projects"][0]["groups"][1]["items"][0]["status"],
+        "done"
+    );
+    assert!(!p.0.join("ran").exists() && !p.0.join(".agent-spec").exists());
+    let verify = p
+        .cli()
+        .args(["verify", "demo", "--format", "json"])
+        .output()
+        .unwrap();
+    assert!(verify.status.success(), "{verify:?}");
+    fs::remove_file(p.0.join("ran")).unwrap();
+    let receipt = p.0.join(".agent-spec/milestones/demo.json");
+    let saved = fs::read(&receipt).unwrap();
+    let observed = p.read(&[]);
+    let current = &observed["projects"][0]["groups"][0];
+    assert_eq!(
+        current["items"],
+        serde_json::from_slice::<Value>(&verify.stdout).unwrap()["items"]
+    );
+    assert_eq!(current["items"][0]["verdict"], "pass");
+    p.write("src/added.rs", "// source changed");
+    let stale = p.read(&[]);
+    let stale = &stale["projects"][0]["groups"][0];
+    assert_eq!(stale["state"], "stale");
+    assert_eq!(stale["items"][0]["verdict"], "stale");
+    assert_eq!(stale["items"][1]["verdict"], "reviewed");
+    assert_eq!(saved, fs::read(&receipt).unwrap());
+    fs::write(receipt, "broken").unwrap();
+    p.write("milestones/invalid.md", "# Empty");
+    let broken = p.read(&[]);
+    let project = &broken["projects"][0];
+    assert_eq!(project["issues"].as_array().unwrap().len(), 2);
+    assert_eq!(project["groups"][0]["state"], "unavailable");
+    assert_eq!(project["groups"][0]["items"][0]["verdict"], "pending");
+    assert_eq!(project["groups"][1]["items"].as_array().unwrap().len(), 1);
+    assert!(
+        !project
+            .to_string()
+            .contains(&p.0.canonicalize().unwrap().to_string_lossy().to_string())
+    );
+    assert!(!p.0.join("ran").exists());
+}
+
+// @spec: dashboard/snapshot
+#[test]
+fn dashboard_snapshot_is_self_contained_and_treats_input_as_text() {
+    let p = Project::new();
+    p.write(
+        "tasks.md",
+        "- [x] </script><script>window.injected=1</script> {{script}}",
+    );
+    let output = p
+        .dashboard()
+        .args(["--output", "report.html", "--lang", "zh"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let path = p.0.join("report.html");
+    let html = fs::read_to_string(&path).unwrap();
+    assert!(html.contains(r#"lang="zh-CN" data-live="false""#));
+    assert!(html.contains("connect-src 'none'"));
+    assert!(
+        html.contains(r#"\u003c/script>\u003cscript>window.injected=1\u003c/script> {{script}}"#)
+    );
+    assert!(!html.contains("<script src=") && !html.contains("<script>window.injected"));
+    p.write("tasks.md", "- [ ] Changed");
+    let next = p
+        .dashboard()
+        .args(["--output", "report.html"])
+        .output()
+        .unwrap();
+    assert!(!next.status.success());
+    assert_eq!(html, fs::read_to_string(path).unwrap());
+    let stdout = p.dashboard().args(["--output", "-"]).output().unwrap();
+    assert!(stdout.status.success());
+    assert!(
+        String::from_utf8(stdout.stdout)
+            .unwrap()
+            .contains("Changed")
+    );
+}
+
+struct Server(Child);
+impl Drop for Server {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+// @spec: dashboard/live
+#[test]
+fn dashboard_live_view_rereads_only_the_configured_sources() {
+    let p = Project::new();
+    p.write("private.md", "- [ ] Secret");
+    let mut server = Server(
+        p.dashboard()
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    );
+    let url = BufReader::new(server.0.stdout.take().unwrap())
+        .lines()
+        .next()
+        .unwrap()
+        .unwrap();
+    assert!(url.starts_with("http://127.0.0.1:"));
+    let addr = url.trim_start_matches("http://").trim_end_matches('/');
+    let get = |route: &str, host: &str| {
+        let mut stream = TcpStream::connect(addr).unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(8)))
+            .unwrap();
+        write!(stream, "GET {route} HTTP/1.1\r\nHost: {host}\r\n\r\n").unwrap();
+        let mut response = String::new();
+        stream.read_to_string(&mut response).unwrap();
+        response
+    };
+    let page = get("/", addr);
+    assert!(page.starts_with("HTTP/1.1 200") && page.contains("data-live=\"true\""));
+    assert!(!page.contains("Secret"));
+    let mut events = TcpStream::connect(addr).unwrap();
+    events
+        .set_read_timeout(Some(Duration::from_secs(8)))
+        .unwrap();
+    write!(events, "GET /events HTTP/1.1\r\nHost: {addr}\r\n\r\n").unwrap();
+    let mut lines = BufReader::new(events).lines();
+    let mut next_message = || {
+        lines
+            .by_ref()
+            .map(|l| l.unwrap())
+            .find(|l| l.starts_with("data: "))
+            .unwrap()
+    };
+    assert_eq!(next_message(), "data: ready");
+    p.write("tasks.md", "- [ ] Ready");
+    assert_eq!(next_message(), "data: changed");
+    let read = || {
+        let response = get("/data.json", addr);
+        let (headers, body) = response.split_once("\r\n\r\n").unwrap();
+        assert!(headers.contains("Cache-Control: no-store"));
+        serde_json::from_str::<Value>(body).unwrap()
+    };
+    assert_eq!(
+        read()["projects"][0]["groups"][0]["items"][0]["status"],
+        "todo"
+    );
+    p.write("tasks.md", "- [x] Ready");
+    assert_eq!(
+        read()["projects"][0]["groups"][0]["items"][0]["status"],
+        "done"
+    );
+    for path in [
+        "/private.md",
+        "/data.json?tasks=private.md",
+        "/../private.md",
+    ] {
+        let rejected = get(path, addr);
+        assert!(rejected.starts_with("HTTP/1.1 404") && !rejected.contains("Secret"));
+    }
+    assert!(get("/", "other.test").starts_with("HTTP/1.1 403"));
+    assert!(
+        get(
+            "/data.json",
+            &format!("{addr}\r\nOrigin: https://other.test")
+        )
+        .starts_with("HTTP/1.1 403")
+    );
+    assert!(!p.0.join(".agent-spec").exists());
+}
+
+#[test]
+fn dashboard_rejects_incompatible_flags_and_untrusted_verdicts() {
+    let p = Project::new();
+    for args in [
+        &["status", "--tasks", "plan.md"][..],
+        &["status", "demo", "--dashboard"][..],
+        &[
+            "status",
+            "--dashboard",
+            "--format",
+            "json",
+            "--port",
+            "1234",
+        ][..],
+        &["status", "--dashboard", "--format", "json", "--output", "-"][..],
+        &[
+            "status",
+            "--dashboard",
+            "--tasks",
+            "../outside.md",
+            "--output",
+            "-",
+        ][..],
+        &[
+            "status",
+            "--dashboard",
+            "--tasks",
+            "/absolute.md",
+            "--output",
+            "-",
+        ][..],
+        &[
+            "status",
+            "--dashboard",
+            "--tasks",
+            "tasks.txt",
+            "--output",
+            "-",
+        ][..],
+    ] {
+        assert_eq!(
+            p.cli().args(args).output().unwrap().status.code(),
+            Some(2),
+            "{args:?}"
+        );
+    }
+    for task in [
+        r#"{"text":"Do it","status":"pass"}"#,
+        r#"{"text":"Do it","status":"done","verdict":"pass"}"#,
+        r#"{"text":" ","status":"done"}"#,
+        r#"{"id":"1","text":"Do it","status":"todo"},{"id":"1","text":"Do it","status":"done"}"#,
+    ] {
+        p.write(
+            "external.json",
+            &format!(r#"{{"title":"Feed","tasks":[{task}]}}"#),
+        );
+        let result = p.read(&["--tasks", "external.json"]);
+        assert_eq!(result["projects"][0]["groups"], serde_json::json!([]));
+        assert_eq!(result["projects"][0]["issues"][0]["path"], "external.json");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn dashboard_does_not_follow_linked_files_or_folders() {
+    let inside = Project::new();
+    let outside = Project::new();
+    outside.write("tasks.md", "- [ ] External task");
+    std::os::unix::fs::symlink(&outside.0, inside.0.join("docs")).unwrap();
+    std::os::unix::fs::symlink(outside.0.join("tasks.md"), inside.0.join("tasks.md")).unwrap();
+    let result = inside.read(&["--tasks", "docs/tasks.md"]);
+    assert!(
+        result["projects"][0]["groups"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(result["projects"][0]["issues"].as_array().unwrap().len(), 2);
+    assert!(!result.to_string().contains("External task"));
+}
+
+// @spec: dashboard/failure
+#[test]
+fn dashboard_reports_only_the_matching_assertion_and_file() {
+    let p = Project::new();
+    p.write(
+        "milestones/demo.md",
+        "# Limit\n## Goal\nKeep limits\n## Acceptance\n- `min` Lower\n- `max` Upper\n## References",
+    );
+    p.write(
+        "Cargo.toml",
+        "[package]\nname='sample'\nversion='0.1.0'\nedition='2021'\n[workspace]\n",
+    );
+    p.write(
+        "src/lib.rs",
+        r#"
+// @spec: demo/min
+#[test]
+fn minimum() { println!("unrelated output"); assert_eq!(2,3,"lower limit"); }
+// @spec: demo/max
+#[test]
+fn maximum() { panic!("upper limit"); }
+"#,
+    );
+    let out = p
+        .cli()
+        .args(["verify", "demo", "--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    let data = p.read(&[]);
+    let items = &data["projects"][0]["groups"][0]["items"];
+    for (i, name, reason, other) in [
+        (0, "minimum", "lower limit", "upper limit"),
+        (1, "maximum", "upper limit", "lower limit"),
+    ] {
+        assert_eq!(items[i]["test"], name);
+        assert_eq!(items[i]["verdict"], "fail");
+        assert_eq!(items[i]["source"], "src/lib.rs");
+        let detail = items[i]["detail"].as_str().unwrap();
+        assert!(
+            detail.contains(reason) && detail.contains("src/lib.rs:"),
+            "{detail}"
+        );
+        assert!(!detail.contains(other) && !detail.contains("unrelated output"));
+    }
+}
+
+// @spec: dashboard/architecture
+#[test]
+fn dashboard_separates_module_declarations_imports_and_external_graphs() {
+    let p = Project::new();
+    p.write(
+        "app/main.rs",
+        "mod store; mod client; mod ui { use super::client as c; }",
+    );
+    p.write(
+        "app/client.rs",
+        "use crate::{store::Db, store::Item};\n// use super::ui;\nuse std::fs;",
+    );
+    p.write("app/store/mod.rs", "pub struct Db; pub struct Item;");
+    p.write("web.json",r#"{"title":"Client","tasks":[],"modules":[{"name":"Home","depends_on":["API"]},{"name":"API"}]}"#);
+    let data = p.read(&["--entry", "app/main.rs", "--tasks", "web.json"]);
+    let project = &data["projects"][0];
+    let graph = &project["architecture"];
+    let edges = graph["edges"].as_array().unwrap();
+    assert_eq!(edges.len(), 5, "{graph}");
+    assert_eq!(edges[0], serde_json::json!([0, 1, "declares"]));
+    assert_eq!(edges[3], serde_json::json!([1, 2, "imports"]));
+    assert_eq!(edges[4], serde_json::json!([3, 1, "imports"]));
+    assert_eq!(graph["nodes"][2]["source"], "app/store/mod.rs");
+    assert_eq!(project["groups"][0]["modules"][0]["depends_on"][0], "API");
+    assert!(!p.0.join("target").exists());
+    p.write(
+        "web.json",
+        r#"{"title":"Broken","tasks":[],"modules":[{"name":"Home","depends_on":["missing"]}]}"#,
+    );
+    let broken = p.read(&["--tasks", "web.json"]);
+    assert_eq!(broken["projects"][0]["issues"][0]["path"], "web.json");
+}
+
+// @spec: dashboard/stages
+#[test]
+fn dashboard_preserves_explicit_acceptance_and_delivery_stages() {
+    let p = Project::new();
+    p.write(
+        "tasks.md",
+        "- [ ] Design\n- [-] Build\n- [?] Review\n- [x] Ready\n- [x] [ACCEPTED] Signed off",
+    );
+    p.write("team.json",r#"{"title":"Infra","tasks":[{"text":"Check staging","status":"review","test":"login","source":"smoke.py:9"},{"text":"Ops approval","status":"accepted"}]}"#);
+    let data = p.read(&["--tasks", "team.json"]);
+    let groups = &data["projects"][0]["groups"];
+    let rows = groups[0]["items"].as_array().unwrap();
+    assert_eq!(
+        rows.iter()
+            .map(|r| r["status"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        ["todo", "in_progress", "review", "done", "accepted"]
+    );
+    assert!(rows.iter().all(|r| r.get("verdict").is_none()));
+    assert_eq!(groups[1]["items"][0]["source"], "smoke.py:9");
+    assert_eq!(groups[1]["items"][1]["status"], "accepted");
+    let page = p
+        .dashboard()
+        .args(["--output", "-", "--lang", "zh"])
+        .output()
+        .unwrap();
+    let html = String::from_utf8(page.stdout).unwrap();
+    for label in [
+        "项目总览",
+        "待开发",
+        "开发中",
+        "待验收",
+        "已通过",
+        "验收证据",
+        "架构",
+    ] {
+        assert!(html.contains(label), "{label}");
+    }
+}
+
+#[test]
+fn dashboard_deduplicates_spelling_aliases_but_keeps_distinct_files() {
+    let p = Project::new();
+    p.write("TASKS.md", "- [ ] One");
+    let distinct = !p.0.join("tasks.md").exists();
+    if distinct {
+        p.write("tasks.md", "- [ ] Two");
+    }
+    let data = p.read(&["--tasks", "tasks.md", "--tasks", "./TASKS.md"]);
+    let groups = data["projects"][0]["groups"].as_array().unwrap();
+    assert_eq!(groups.len(), if distinct { 2 } else { 1 });
+}

@@ -16,6 +16,9 @@ status: maintained
 
 Wiki maintenance belongs to `agent-spec-full wiki`. The default graph command reads Rust
 module declarations directly and leaves the tracked Wiki untouched.
+The index points to dashboard source files and tests under Main CLI.
+For current task progress, read `status --dashboard` directly. Snapshots
+capture a point in time and stay outside the tracked Wiki.
 
 Maintained agent-readable wiki pages backed by `source_files`, not durable KLL
 truth. Module and concept pages preserve reusable local understanding; project

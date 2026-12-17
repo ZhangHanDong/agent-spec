@@ -38,11 +38,12 @@ bash scripts/docs-lint.sh --external required --harper-advisory
 cargo build --locked --features full
 cargo build --locked -p rust-atlas --features cli
 target/debug/agent-spec verify milestone-core
+target/debug/agent-spec verify dashboard
 target/debug/agent-spec verify capacity --code examples/pool
 site_tests="$(mktemp -d)"
 npm install --prefix "$site_tests" --ignore-scripts --no-save jsdom@29.1.1
 NODE_PATH="$site_tests/node_modules" AGENT_SPEC_BIN=target/debug/agent-spec \
-  node --test tests/learn.cjs tests/site.cjs
+  node --test tests/learn.cjs tests/site.cjs tests/dashboard.cjs
 bash scripts/build-site.sh
 target/debug/rust-atlas build --code .
 target/debug/rust-atlas check --code .

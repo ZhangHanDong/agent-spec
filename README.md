@@ -12,7 +12,7 @@ evidence when you need to check it.
 
 [Website source](docs/index.html) · [Interactive tour / 交互教程](docs/learn.html) ·
 [2.0 中文手册](book/src/preface.md) · [目录](book/src/SUMMARY.md) · [Agent skill](skills/agent-spec/SKILL.md) ·
-[Documentation tools](#write-and-review-documentation)
+[Progress dashboard / 进度看板](docs/dashboard.md) · [Documentation tools](#write-and-review-documentation)
 
 Try the [interactive examples](docs/learn.html) offline in a browser. Change
 the admission rule, inspect the stale receipt, verify the boundary, then
@@ -64,6 +64,29 @@ Confirmed outcomes
 
 Restore the strict comparison and verify again. A human decision, such as
 approval of the error message, stays separate from automated checks.
+
+## Track projects in a dashboard
+
+**Development checkout only.** The published RC1 and 1.x binaries predate
+this view. Check `agent-spec status --help` for `--dashboard`. From a checkout
+that includes the [dashboard](src/milestone/dashboard/mod.rs), run the following.
+
+```bash
+cargo build --locked
+target/debug/agent-spec status --dashboard --entry src/milestone/main.rs --project examples/pool
+```
+
+Open the printed loopback URL. Filter open work across milestones, switch to
+the four-stage board, inspect a failing assertion or explore module imports.
+The page follows file and receipt changes without running tests.
+Press Ctrl+C to stop. Use `--output progress.html` for an offline snapshot.
+
+Projects using Spec Kit, OpenSpec or Kiro task layouts can point `--code` at
+their root. Use `--tasks plan.md` for another checklist, or provide a
+[JSON task list with dependencies](examples/pool/dashboard.json).
+Checkmarks count toward progress. Acceptance needs a current test pass
+or an explicit confirmation. The [dashboard guide](docs/dashboard.md)
+covers the file formats, evidence and export scope.
 
 ## Give your agent one entry point
 

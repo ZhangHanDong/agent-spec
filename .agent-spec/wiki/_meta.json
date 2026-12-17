@@ -2,7 +2,7 @@
   "project": "agent-spec",
   "repo_path": ".",
   "generator": "agent-spec code live wiki",
-  "generator_version": "2.0.0",
-  "last_compiled_commit": "2483398da89bd392186849bb865aae969667ac0a",
+  "generator_version": "2.0.0-rc.1",
+  "last_compiled_commit": "a0c7072798e0177ed1f7cfc58b57afdb874a25da",
   "last_compiled_at": null
 }

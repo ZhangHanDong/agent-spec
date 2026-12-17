@@ -1,11 +1,11 @@
 ---
 name: agent-spec
-description: Work with agent-spec milestones, acceptance evidence and project invariants. Use when asked to scope or verify a milestone, choose checks for a risky change, or show task progress or Rust dependencies in an agent-spec project.
+description: Work with agent-spec milestones, acceptance evidence and project invariants. Use when asked to scope or verify a milestone, choose checks for a risky change, show Rust dependencies, or review a dashboard across SDD projects and task lists.
 ---
 
 # Agent Spec
 
-> **Version:** 2.0.0-rc.1 | **Last Updated:** 2026-12-16 | **Tracks:** agent-spec 2.0.0-rc.1
+> **Version:** 2.0.0-rc.1 | **Last Updated:** 2026-12-17 | **Tracks:** agent-spec 2.0.0-rc.1
 
 Start with the result a person should see and the promise that could break.
 Use the reader’s language. Check the
@@ -17,6 +17,13 @@ answers the current question. A tool's presence alone never makes it a gate.
 - **Progress or review.** Use `agent-spec status <id>` or `report <id>`.
   Use `graph <id>` for tasks and `graph --kind architecture` for direct Rust
   modules. These views reuse local evidence. A status request needs no build.
+- **Project overview or live dashboard.** Check `agent-spec status --help`
+  for `--dashboard`. Use `status --dashboard --format json` for a single read,
+  `--output progress.html` for an offline page or `status --dashboard` for
+  a local live view. Include additional projects with `--project DIR` and
+  project-relative Markdown or JSON lists with `--tasks FILE`. Check source
+  errors and separate completed tasks from accepted outcomes. See the
+  [dashboard notes](references/milestones.md#dashboard) for scope and evidence.
 - **Write or verify a milestone.** Follow the [milestone guide](references/milestones.md)
   for a three-section Markdown file, test bindings and verification.
 - **Cross-module work.** When direct inspection leaves callers or change

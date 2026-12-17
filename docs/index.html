@@ -25,6 +25,7 @@
     <a class="brand" href="#top"><img src="mark.svg" alt="" width="33" height="33">agent-spec<span class="version">v2.0.0-rc.1</span></a>
     <nav aria-label="Main" data-label-zh="主导航">
       <a href="learn.html?lang=en" data-lesson="spec" data-zh="交互教程">Tour</a>
+      <a href="dashboard.html?lang=en" data-dashboard data-zh="看板">Dashboard</a>
       <a href="#process" data-zh="原理">How it works</a>
       <a href="#skills" data-zh="技能">Skill</a>
       <a href="#start" data-zh="安装">Install</a>
@@ -199,7 +200,7 @@ Limit the pool to eight connections.
       <p data-zh="告诉 Agent 你想确认什么。它会按需读取指引。修复普通错误，补一个回归测试通常就够了。">Tell your agent what you want to learn. It reads the relevant guide on demand. For a small bug, a regression test may be all you need.</p>
       <blockquote data-zh="“用 $agent-spec 看看 examples/pool 里 capacity 的进度，先别重新跑测试。”">“Use $agent-spec to review capacity in examples/pool without rerunning tests.”</blockquote>
       <div class="skill-links">
-        <a class="inline text-link" href="learn.html?lang=en#skill" data-lesson="skill"><span data-zh="切换任务，看 Agent 怎么选">Try eight different tasks</span><svg class="icon"><use href="#arrow"/></svg></a>
+        <a class="inline text-link" href="learn.html?lang=en#skill" data-lesson="skill"><span data-zh="切换任务，看 Agent 怎么选">See how the agent chooses</span><svg class="icon"><use href="#arrow"/></svg></a>
         <a class="inline text-link" href="https://github.com/ZhangHanDong/agent-spec/blob/v2.0.0-rc.1/skills/agent-spec/SKILL.md"><span data-zh="查看入口技能">Read the skill</span><svg class="icon"><use href="#out"/></svg></a>
         </div>
     </div>
@@ -208,6 +209,15 @@ Limit the pool to eight connections.
         <summary data-zh="这个里程碑还有哪些缺口？">What still needs review?</summary>
         <p data-zh="查进度、读报告、画任务图都复用本地结果。修改代码后，重新验收才能更新证据。">Read progress, a report or a task diagram from the same evidence. After a code change, verify again to refresh the results.</p>
         <code>agent-spec status capacity --code examples/pool</code>
+      </details>
+      <details name="routes" id="dashboard">
+        <summary data-zh="如何跟进多个项目？">How can I track several projects?</summary>
+        <p data-zh="在浏览器中查看四个开发阶段、验收依据和模块依赖。可以直接打开自己的 Markdown 或 JSON 清单，内容留在本机。开发版 CLI 还会监听文件变化。">Explore four stages of work, acceptance evidence and module dependencies. Open Markdown or JSON lists locally in your browser. The development CLI also watches files for changes.</p>
+        <code>agent-spec status --dashboard</code>
+        <div class="skill-links">
+          <a class="inline" href="dashboard.html?lang=en" data-dashboard><span data-zh="打开看板示例">Try the dashboard</span><svg class="icon"><use href="#arrow"/></svg></a>
+          <a class="inline" href="dashboard.html" download="agent-spec-dashboard.html"><span data-zh="下载离线看板">Download offline dashboard</span><svg class="icon"><use href="#arrow"/></svg></a>
+        </div>
       </details>
       <details name="routes" id="architecture">
         <summary data-zh="这个项目有哪些模块？">How does this project fit together?</summary>

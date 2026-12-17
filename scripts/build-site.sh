@@ -8,6 +8,7 @@ python3 - <<'PY'
 from pathlib import Path
 from shutil import copy2, copytree, make_archive
 from tempfile import TemporaryDirectory
+from subprocess import check_output
 from zipfile import ZipFile, ZIP_DEFLATED
 
 docs = Path("docs")
@@ -19,6 +20,21 @@ with TemporaryDirectory(prefix="site-", dir=target) as work:
                  "learn-model.js", "learn.css", "learn.js"):
         copy2(docs / name, stage / name)
     copytree(docs / "book", stage / "book")
+    # Export exactly the checked-in examples. Never include local receipts or
+    # discover extra workspace files in the downloadable public dashboard.
+    with TemporaryDirectory(prefix="dashboard-") as fixture:
+        sample = Path(fixture) / "pool"
+        (sample / "milestones").mkdir(parents=True)
+        for file in ("milestones/capacity.md", "dashboard.json"):
+            copy2(Path("examples/pool") / file, sample / file)
+        page = check_output([
+            "cargo", "run", "--quiet", "--locked", "--bin", "agent-spec", "--",
+            "status", "--dashboard", "--code", str(sample), "--tasks", "dashboard.json",
+            "--output", "-"
+        ], text=True)
+        page = page.replace('data-live="false"', 'data-live="false" data-demo="true"', 1)
+        (stage / "dashboard.html").write_text(page, encoding="utf-8")
+        copy2(stage / "dashboard.html", docs / "dashboard.html")
     skill = Path("skills/agent-docs")
     with ZipFile(stage / "agent-docs.zip", "w", ZIP_DEFLATED) as z:
         for name in ("SKILL.md", "agents/openai.yaml", "references/types.md",

@@ -26,6 +26,7 @@
 
   function showExample() {
     document.body.classList.toggle("broken", broken);
+    each("[data-dashboard]", el => { el.href = "dashboard.html?lang=" + (zh ? "zh" : "en"); });
     each("[data-lesson]", el => { el.href = lessonHref(el.dataset.lesson); });
     each("[data-rule]", el => el.setAttribute("aria-pressed", (el.dataset.rule === "inclusive") === broken));
     one("#request").textContent = broken ? localize("Admitted", "放行") : localize("Rejected", "拒绝");

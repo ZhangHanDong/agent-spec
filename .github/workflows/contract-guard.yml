@@ -31,11 +31,13 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --locked --bin agent-spec
       - run: target/debug/agent-spec verify milestone-core
+      - run: target/debug/agent-spec verify dashboard
       - run: target/debug/agent-spec verify capacity --code examples/pool
       - name: Review the same evidence
         if: always()
         run: |
           target/debug/agent-spec report milestone-core >> "$GITHUB_STEP_SUMMARY"
+          target/debug/agent-spec report dashboard >> "$GITHUB_STEP_SUMMARY"
           for kind in tasks architecture; do
             echo '```mermaid' >> "$GITHUB_STEP_SUMMARY"
             if [ "$kind" = architecture ]; then
@@ -53,7 +55,7 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/site-tests" --ignore-scripts --no-save jsdom@29.1.1
           NODE_PATH="$RUNNER_TEMP/site-tests/node_modules" AGENT_SPEC_BIN=target/debug/agent-spec \
-            node --test tests/learn.cjs tests/site.cjs
+            node --test tests/learn.cjs tests/site.cjs tests/dashboard.cjs
 
   rust-checks:
     name: Full workspace regression

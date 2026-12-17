@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="{{lang}}" data-live="{{live}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src {{connect}}; base-uri 'none'; form-action 'none'">
+<title>agent-spec</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%23123c31'/%3E%3Cpath d='M8 13 18 7l10 6-10 6z' fill='%23dbff96'/%3E%3Cpath d='m8 18 10 6 10-6M8 23l10 6 10-6' fill='none' stroke='%23dbff96' stroke-width='2.5'/%3E%3C/svg%3E">
+<style>{{style}}</style>
+</head>
+<body>
+<noscript>Enable JavaScript to view the dashboard. 请启用 JavaScript 查看任务进展。</noscript>
+<div id="app"></div>
+<dialog id="drawer" aria-labelledby="detail-title"></dialog>
+<script type="application/json" id="snapshot">{{data}}</script>
+<script>{{script}}</script>
+</body>
+</html>
