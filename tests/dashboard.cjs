@@ -174,3 +174,39 @@ test("evidence and architecture keep imported claims separate from verified resu
   click(".open-count");
   assert.equal(count(".task"),4);
 });
+
+test("roadmap keeps one card per task and tracks the open ID after a mapping edit", async t => {
+  const root = fs.mkdtempSync(path.join(tmpdir(), "roadmap-"));
+  t.after(() => fs.rmSync(root, { recursive:true, force:true }));
+  const plan = {
+    version:1, phases:[{id:"ui",title:"Viewer",order:0}],
+    tasks:["watch","control"].map(id => ({id,phase:"ui",title:id,status:"done",checks:["wifi"]})),
+    checks:[{id:"wifi",title:"Pair two devices",status:"done"}],
+  };
+  const render = (...args) => {
+    fs.writeFileSync(path.join(root,"plan.json"), JSON.stringify(plan));
+    return execFileSync(cli, ["status","--dashboard","--roadmap","plan.json","--lang","en",...args],
+      { cwd:root, encoding:"utf8" });
+  };
+  const {w,poll,click,text,find,count} = load(t,render("--output","-"),true);
+  assert.equal(count(".task"),2);
+  assert.match(text(".caption"), /Delivered 0\/2/);
+  click(".tab:nth-child(3)");
+  assert.equal(count(".proof"),1);
+  click(".tab:nth-child(2)");
+  const search = find("#query");
+  search.value = "watch";
+  search.dispatchEvent(new w.Event("input"));
+  assert.equal(count(".card"),1);
+  click(".card");
+  assert.match(text("#drawer"), /Pair two devices/);
+  plan.tasks[0].title = "Watch remotely";
+  plan.tasks.reverse();
+  plan.checks[0].status = "accepted";
+  w.fetch = async () => ({ok:true, json:async () => JSON.parse(render("--format","json"))});
+  await poll();
+  assert.match(text(".caption"), /Delivered 2\/2/);
+  assert.match(text("#drawer"), /Watch remotely/);
+  assert.equal(count(".card"),1);
+  assert.equal(find("#query").value,"watch");
+});

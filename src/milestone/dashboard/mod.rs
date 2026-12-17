@@ -21,6 +21,9 @@ pub struct Options {
     /// Also read a Markdown checklist or JSON task list relative to --code. Repeatable.
     #[arg(long, requires = "dashboard", value_name = "FILE")]
     tasks: Vec<PathBuf>,
+    /// Group tasks and existing evidence by delivery phase (project-relative JSON).
+    #[arg(long, requires = "dashboard", value_name = "FILE")]
+    roadmap: Option<PathBuf>,
     /// Rust entry for the primary project's architecture, relative to --code.
     #[arg(long, requires = "dashboard", value_name = "FILE")]
     entry: Option<PathBuf>,
@@ -43,7 +46,14 @@ pub fn run(
     format: SummaryFormat,
     lang: Option<Language>,
 ) -> Result<()> {
-    let workspace = Workspace::new(root, args.project, args.tasks, args.entry, lang)?;
+    let workspace = Workspace::new(
+        root,
+        args.project,
+        args.tasks,
+        args.entry,
+        args.roadmap,
+        lang,
+    )?;
     if matches!(format, SummaryFormat::Json) {
         if args.port.is_some() || args.output.is_some() {
             return Err("--format json cannot be combined with --port or --output".into());

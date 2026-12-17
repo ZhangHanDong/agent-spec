@@ -543,3 +543,291 @@ fn dashboard_deduplicates_spelling_aliases_but_keeps_distinct_files() {
     let groups = data["projects"][0]["groups"].as_array().unwrap();
     assert_eq!(groups.len(), if distinct { 2 } else { 1 });
 }
+
+const ONE: &str =
+    "# Screen\n## Goal\nShare\n## Acceptance\n- `frame` See a real frame\n## References\n- Docs";
+const PLAN: &str = r#"{
+  "version":1,
+  "phases":[{"id":"end","title":"Release","order":7},{"id":"ui","title":"Watch","order":1}],
+  "tasks":[
+    {"id":"view","title":"View","phase":"ui","status":"todo","requires":[{"project":".","milestone":"screen","key":"frame"}],"checks":["wifi"]},
+    {"id":"other","title":"Second","phase":"end","status":"done","checks":["wifi"]}
+  ],
+  "checks":[{"id":"wifi","title":"Test on Mac","status":"done"}]
+}"#;
+
+impl Project {
+    fn plan(&self, plan: &str) -> Value {
+        self.write("plan.json", plan);
+        self.read(&["--roadmap", "plan.json"])
+    }
+}
+
+// @spec: dashboard-roadmap/phases
+#[test]
+fn roadmap_counts_shared_checks_once_and_orders_phases() {
+    let p = Project::new();
+    p.write("milestones/screen.md", ONE);
+    let other = Project::new();
+    other.write("milestones/screen.md", ONE);
+    p.write(
+        "plan.json",
+        &PLAN.replace(
+            r#""key":"frame"}"#,
+            &format!(
+                r#""key":"frame"}},{{"project":"{}","milestone":"screen","key":"frame"}}"#,
+                other.0.file_name().unwrap().to_str().unwrap()
+            ),
+        ),
+    );
+    let data = p.read(&[
+        "--project",
+        other.0.to_str().unwrap(),
+        "--roadmap",
+        "plan.json",
+    ]);
+    let plan = &data["roadmap"];
+    assert_eq!(
+        plan["totals"],
+        serde_json::json!({"tasks":2,"delivered":0,"evidence":2,"passed":0,"checks":1,"confirmed":0})
+    );
+    assert_eq!(plan["phases"][0]["id"], "ui");
+    assert_eq!(plan["phases"][0]["items"][0]["status"], "todo");
+    assert_eq!(
+        plan["phases"][0]["items"][0]["requires"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert_eq!(plan["phases"][1]["items"][0]["status"], "review");
+}
+
+// @spec: dashboard-roadmap/delivery
+#[test]
+fn roadmap_revokes_delivery_on_stale_evidence_and_unconfirmed_checks() {
+    let p = Project::new();
+    p.write("milestones/screen.md", ONE);
+    p.write(
+        "Cargo.toml",
+        "[package]\nname='screen'\nversion='0.1.0'\nedition='2021'\n[workspace]",
+    );
+    p.write(
+        "src/lib.rs",
+        "// @spec: screen/frame\n#[test]\nfn frame(){}",
+    );
+    assert!(
+        p.cli()
+            .args(["verify", "screen"])
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    assert_eq!(
+        p.plan(PLAN)["roadmap"]["phases"][0]["items"][0]["status"],
+        "review"
+    );
+    let ready = PLAN.replace("todo", "review");
+    let data = p.plan(&ready);
+    assert_eq!(data["roadmap"]["totals"]["passed"], 1);
+    assert_eq!(data["roadmap"]["totals"]["delivered"], 0);
+    let confirmed = ready.replace("done", "accepted");
+    assert_eq!(p.plan(&confirmed)["roadmap"]["totals"]["delivered"], 2);
+    let revoked = confirmed.replace(
+        r#""Test on Mac","status":"accepted""#,
+        r#""Test on Mac","status":"todo""#,
+    );
+    assert_eq!(p.plan(&revoked)["roadmap"]["totals"]["delivered"], 0);
+    p.write("src/change.rs", "// new input");
+    let data = p.plan(&confirmed);
+    assert_eq!(data["roadmap"]["totals"]["delivered"], 1);
+    let row = &data["roadmap"]["phases"][0]["items"][0];
+    assert_eq!(row["status"], "attention");
+    assert_eq!(row["development"], "review");
+    assert_eq!(data["roadmap"]["evidence"][0]["verdict"], "stale");
+
+    p.write(
+        "src/lib.rs",
+        "// @spec: screen/frame\n#[test]\nfn frame(){panic!()}",
+    );
+    assert!(
+        !p.cli()
+            .args(["verify", "screen"])
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    let failed = p.plan(&confirmed);
+    assert_eq!(failed["roadmap"]["evidence"][0]["verdict"], "fail");
+    assert_eq!(
+        failed["roadmap"]["phases"][0]["items"][0]["status"],
+        "attention"
+    );
+    let optional = confirmed.replace("requires", "optional");
+    let data = p.plan(&optional);
+    assert_eq!(data["roadmap"]["totals"]["delivered"], 2);
+    assert_eq!(data["roadmap"]["totals"]["passed"], 0);
+    assert_eq!(data["roadmap"]["phases"][0]["items"][0]["optional"][0], 0);
+}
+
+// @spec: dashboard-roadmap/move
+#[test]
+fn roadmap_keeps_markdown_identity_across_packages() {
+    let p = Project::new();
+    let other = Project::new();
+    p.write("tasks/dev.md", "# Dev\n- [-] screen/frame Watch");
+    p.write("tasks/qa.md", "# QA\n- [ ] wifi Real device @screen/frame");
+    p.write("milestones/screen.md", ONE);
+    p.write("milestones/unrelated.md", ONE);
+    p.write("plan.json",r#"{"version":1,"phases":[{"id":"X","title":"UX","order":0,"source":"tasks/dev.md"}],"check_lists":["tasks/qa.md"]}"#);
+    let args = [
+        "--roadmap",
+        "plan.json",
+        "--project",
+        other.0.to_str().unwrap(),
+    ];
+    let first = p.read(&args);
+    fs::remove_file(p.0.join("milestones/screen.md")).unwrap();
+    other.write("milestones/screen.md", ONE);
+    let second = p.read(&args);
+    for data in [first, second] {
+        let plan = &data["roadmap"];
+        assert_eq!(plan["totals"]["tasks"], 1);
+        assert_eq!(plan["totals"]["evidence"], 1);
+        assert_eq!(plan["unlinked"].as_array().unwrap().len(), 1);
+        let row = &plan["phases"][0]["items"][0];
+        assert_eq!(row["id"], "screen/frame");
+        assert_eq!(row["status"], "in_progress");
+        assert_eq!(row["line"], 2);
+        assert_eq!(row["checks"][0], "wifi");
+    }
+}
+
+// @spec: dashboard-roadmap/invalid
+#[test]
+fn roadmap_rejects_bad_ids_paths_and_forged_results() {
+    let p = Project::new();
+    p.write("milestones/screen.md", ONE);
+    let other = Project::new();
+    other.write("milestones/screen.md", ONE);
+    for (plan, expected) in [
+        (PLAN.replace("\"other\"", "\"view\""), "duplicate"),
+        (
+            PLAN.replace("\"phase\":\"ui\"", "\"phase\":\"ghost\""),
+            "unknown phase",
+        ),
+        (
+            PLAN.replace("\"title\":\"View\"", "\"verdict\":\"pass\""),
+            "unknown field",
+        ),
+        (PLAN.replace("\"version\":1", "\"version\":3"), "version"),
+    ] {
+        let data = p.plan(&plan);
+        assert!(
+            data["projects"][0]["issues"][0]["message"]
+                .as_str()
+                .unwrap()
+                .contains(expected),
+            "{data}"
+        );
+        assert_eq!(data["roadmap"]["totals"]["tasks"], 0);
+    }
+    for (plan, expected) in [
+        (
+            PLAN.replace("\"project\":\".\"", "\"project\":\"../private\""),
+            "missing evidence",
+        ),
+        (PLAN.replace("[\"wifi\"]", "[\"unknown\"]"), "unknown check"),
+        (PLAN.replace("\"project\":\".\",", ""), "ambiguous"),
+    ] {
+        p.write("plan.json", &plan);
+        let data = p.read(&[
+            "--roadmap",
+            "plan.json",
+            "--project",
+            other.0.to_str().unwrap(),
+        ]);
+        let row = &data["roadmap"]["phases"][0]["items"][0];
+        assert_eq!(row["status"], "attention");
+        let problem = row["problems"][0].as_str().unwrap();
+        assert!(
+            problem.contains("plan.json:5") && problem.contains(expected),
+            "{problem}"
+        );
+    }
+    for invalid in ["../plan.json", "/tmp/other.json", "plan.md"] {
+        assert!(
+            !p.dashboard()
+                .args(["--roadmap", invalid, "--format", "json"])
+                .output()
+                .unwrap()
+                .status
+                .success()
+        );
+    }
+    #[cfg(unix)]
+    {
+        other.write("private.json", &PLAN.replace("View", "Secret test"));
+        std::os::unix::fs::symlink(other.0.join("private.json"), p.0.join("linked.json")).unwrap();
+        let data = p.read(&["--roadmap", "linked.json"]);
+        assert!(!data.to_string().contains("Secret test"));
+        assert!(!data["projects"][0]["issues"].as_array().unwrap().is_empty());
+    }
+}
+
+// @spec: dashboard-roadmap/snapshot
+#[test]
+fn roadmap_snapshot_matches_live_data_and_tracks_mapping_edits() {
+    let p = Project::new();
+    p.write("milestones/screen.md", ONE);
+    assert!(p.read(&[]).get("roadmap").is_none());
+    let json = p.plan(&PLAN.replace("Second", "</script><b>"));
+    let output = p
+        .dashboard()
+        .args(["--roadmap", "plan.json", "--output", "-"])
+        .output()
+        .unwrap();
+    let html = String::from_utf8(output.stdout).unwrap();
+    assert!(!html.contains("</script><b>"));
+    let embedded: Value = serde_json::from_str(
+        html.split_once("id=\"snapshot\">")
+            .unwrap()
+            .1
+            .split_once("</script>")
+            .unwrap()
+            .0,
+    )
+    .unwrap();
+    assert_eq!(embedded["roadmap"], json["roadmap"]);
+
+    let mut server = Server(
+        p.dashboard()
+            .args(["--roadmap", "plan.json"])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    );
+    let url = BufReader::new(server.0.stdout.take().unwrap())
+        .lines()
+        .next()
+        .unwrap()
+        .unwrap();
+    let addr = url.trim_start_matches("http://").trim_end_matches('/');
+    let read = || {
+        let mut stream = TcpStream::connect(addr).unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+        write!(stream, "GET /data.json HTTP/1.1\r\nHost: {addr}\r\n\r\n").unwrap();
+        let mut response = String::new();
+        stream.read_to_string(&mut response).unwrap();
+        serde_json::from_str::<Value>(response.split_once("\r\n\r\n").unwrap().1).unwrap()
+    };
+    assert_eq!(read()["roadmap"], json["roadmap"]);
+    p.write("plan.json", &PLAN.replace("done", "accepted"));
+    assert_eq!(read()["roadmap"]["totals"]["delivered"], 1);
+    assert!(!p.0.join(".agent-spec").exists());
+}

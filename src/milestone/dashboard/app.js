@@ -14,17 +14,18 @@
   const kinds = ["todo", "active", "attention", "complete"];
   const stage = status => {
     if (status === "todo") return "planned";
-    if (["in_progress","blocked","fail"].includes(status)) return "developing";
-    if (["pass","reviewed","accepted"].includes(status)) return "approved";
+    if (["in_progress","blocked","fail","attention"].includes(status)) return "developing";
+    if (["pass","reviewed","accepted","delivered"].includes(status)) return "approved";
     return "awaiting";
   };
   const category = status => {
-    if (["done", "pass", "reviewed", "accepted"].includes(status)) return "complete";
+    if (["done", "pass", "reviewed", "accepted", "delivered"].includes(status)) return "complete";
     if (["todo", "pending", "review"].includes(status)) return "todo";
     if (status === "in_progress") return "active";
     return "attention";
   };
   const labels = () => ({
+    delivered:t("Delivered","已交付"), phase:t("Phase","交付阶段"),
     planned: t("To develop","待开发"), developing:t("In development","开发中"),
     awaiting:t("Awaiting acceptance","待验收"), approved:t("Accepted","已通过"),
     review:t("Ready for review","待验收"), accepted:t("Accepted externally","外部确认"),
@@ -39,7 +40,7 @@
     manual: t("Needs review", "待人工确认"), milestone: t("Milestone", "里程碑"),
     markdown: t("Markdown checklist", "Markdown 清单"), json: t("JSON task list", "JSON 清单")
   });
-  const statusLabel = row => labels()[row.status === "pending" && !row.item.key ? "manual" : row.status];
+  const statusLabel = row => data.roadmap && row.status === "todo" ? labels().planned : labels()[row.status === "pending" && !row.item.key ? "manual" : row.status];
   const icons = {
     all: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
     folder: "M3 19V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z",
@@ -97,7 +98,17 @@
     b.setAttribute("aria-pressed", String(active));
     return b;
   }
+  function roadmapGroups() {
+    return data.roadmap.phases.map(phase => {
+      const group = {...phase, title: phase.id + " · " + phase.title, path: phase.id, kind:"phase"};
+      const rows = phase.items.map(item => ({
+        group, index:0, item, id:"task:" + item.id, status:item.status, category:category(item.status)
+      }));
+      return {group, key:phase.id, index:0, rows};
+    });
+  }
   function indexed() {
+    if (data.roadmap) return roadmapGroups();
     return data.projects.flatMap((p, index) => p.groups.map(group => {
       const key = JSON.stringify([index, group.path]);
       const rows = group.items.map((item, n) => {
@@ -112,7 +123,7 @@
   const flat = list => list.flatMap(g => g.rows);
   const scope = () => groups.filter(g => (project == null || g.index === project) && (!path || path === g.group.path));
   function counts(rows) {
-    const result = {all:rows.length, todo:0, active:0, attention:0, complete:0, pass:0, reviewed:0, done:0, accepted:0};
+    const result = {all:rows.length, todo:0, active:0, attention:0, complete:0, pass:0, reviewed:0, done:0, accepted:0, delivered:0};
     for (const row of rows) {
       result[row.category]++;
       if (row.category === "complete") result[row.status]++;
@@ -135,11 +146,17 @@
     brand.firstChild.src = document.querySelector("link[rel=icon]").href;
     brand.firstChild.alt = "";
     brand.append(button("icon-btn mobile-close", t("Close menu","关闭菜单"), sidebarToggle, icon("close")));
-    const all = t("All projects", "全部项目");
-    const nav = el("nav", "nav", toggle("nav-item", project == null, all, () => choose(),
+    const all = data.roadmap ? t("All phases","全部阶段") : t("All projects", "全部项目");
+    const nav = el("nav", "nav", toggle("nav-item", project == null && !path, all, () => choose(),
       icon("all"), span("clip", all), span("nav-count", flat(groups).length)),
-      el("h2", "overline", t("Projects", "项目")));
-    data.projects.forEach((p, index) => {
+      el("h2", "overline", data.roadmap ? t("Delivery phases","交付阶段") : t("Projects", "项目")));
+    if (data.roadmap) {
+      for (const {group,rows} of groups) {
+        const c = counts(rows);
+        nav.append(toggle("nav-item", path === group.id, group.title, () => choose(null,group.id),
+          icon("milestone"), span("clip",group.title),span("nav-count",c.complete + "/" + c.all)));
+      }
+    } else data.projects.forEach((p, index) => {
       const local = groups.filter(g => g.index === index);
       nav.append(toggle("nav-item project", project === index && !path, p.name, () => choose(index),
         icon("folder"), span("clip", p.name), span("nav-count", flat(local).length)));
@@ -178,7 +195,7 @@
     return badge;
   }
   function header() {
-    const location = project == null ? t("All projects","全部项目") : data.projects[project].name;
+    const location = data.roadmap ? data.projects[0].name : project == null ? t("All projects","全部项目") : data.projects[project].name;
     const bar = el("header", "top", button("icon-btn", t("Toggle sidebar","切换侧栏"), sidebarToggle, icon("panel")),
       span("divider"), span("crumb", t("Workspace","工作区")), icon("right"), span("clip", location),
       span("flex"), stamp());
@@ -201,7 +218,7 @@
     if (live || imported) {
       const save = t("Export snapshot","导出快照");
       const saveButton = button("export", save, download, icon("download"), span("",save));
-      saveButton.title = t("All tasks in this selection, including filtered rows", "导出所选项目或清单的全部任务，包含筛选隐藏的行");
+      saveButton.title = data.roadmap ? t("Export the full roadmap and all source evidence","导出完整路线图和全部源证据") : t("All tasks in this selection, including filtered rows", "导出所选项目或清单的全部任务，包含筛选隐藏的行");
       bar.append(saveButton);
     }
     return bar;
@@ -258,7 +275,7 @@
     for (const [name,title] of Object.entries(views)) {
       tabs.append(toggle("tab", view === name, title, () => {
         view = name;
-        if (view === "architecture") { query = input.value = ""; filter = "all"; }
+        if (view === "architecture" && !data.roadmap) { query = input.value = ""; filter = "all"; }
         for (const tab of tabs.children) tab.setAttribute("aria-pressed", String(tab.title === title));
         results();
       }, icon(name), span("", title)));
@@ -287,7 +304,7 @@
     const key = item.key || item.id || item.section;
     const title = span("task-title", item.text);
     if (card) {
-      b.append(span("card-source", icon(group.kind), span("clip", (data.projects.length > 1 ? data.projects[index].name + " / " : "") + group.title)),
+      b.append(span("card-source", icon(data.roadmap ? "milestone" : group.kind), span("clip", (data.projects.length > 1 ? data.projects[index].name + " / " : "") + group.title)),
         title, span("card-foot", badge(row), span("code clip", key || "")));
     } else {
       b.append(span("state " + row.category, icon(row.category)), title, span("key clip", key || ""),
@@ -309,8 +326,8 @@
     const header = button("group-title", group.title, () => {
       if (collapsed.has(key)) collapsed.delete(key); else collapsed.add(key);
       results();
-    }, icon(collapsed.has(key) ? "right" : "down"), icon(group.kind), span("group-name", group.title),
-    span("file clip", (data.projects.length > 1 ? data.projects[index].name + " / " : "") + group.path),
+    }, icon(collapsed.has(key) ? "right" : "down"), icon(data.roadmap ? "milestone" : group.kind), span("group-name", group.title),
+      data.roadmap ? span("file clip", proofCounts(group.totals)) : span("file clip", (data.projects.length > 1 ? data.projects[index].name + " / " : "") + group.path),
     span("flex"), state ? span("badge " + state[1],state[0]) : null, progress, span("group-count", c.complete + " / " + c.all));
     header.setAttribute("aria-expanded", String(!collapsed.has(key)));
     header.title = group.path;
@@ -395,7 +412,7 @@
       }
       if (p.architecture) charts.push(diagram(index,p.name + " · Rust",p.architecture));
       for (const group of p.groups) {
-        if (!group.modules?.length || (path && path !== group.path)) continue;
+        if (!group.modules?.length || (!data.roadmap && path && path !== group.path)) continue;
         const ids = new Map(group.modules.map(({name},i) => [name,i]));
         const nodes = group.modules.map(({name}) => ({label:name}));
         const edges = group.modules.flatMap((m,i) => m.depends_on.map(name => [i,ids.get(name),"depends"]));
@@ -411,7 +428,7 @@
       el("code","",'{"title":"App","tasks":[],"modules":[{"name":"Web","depends_on":["API"]},{"name":"API"}]}')));
   }
   function results() {
-    const scoped = scope().map(g => view === "evidence" && g.group.kind !== "milestone"
+    const scoped = scope().map(g => !data.roadmap && view === "evidence" && g.group.kind !== "milestone"
       ? {...g, rows:g.rows.filter(row => row.item.test || row.item.source || row.item.detail || row.status === "accepted")} : g);
     const totals = counts(flat(scoped));
     const select = $("filter");
@@ -444,6 +461,10 @@
       box.append(el("div", "matches", span("", t(rows.length + " matching tasks", "匹配 " + rows.length + " 项任务")),
         button("link", reset, () => { filter = "all"; query = $("query").value = ""; results(); }, reset, icon("close"))));
     }
+    if (data.roadmap && view === "evidence") {
+      roadmapEvidence(box, rows);
+      return;
+    }
     if (view === "evidence" && !totals.all) {
       box.append(el("div","empty",icon("evidence"),el("h2","",t("No acceptance evidence yet","尚无验收依据")),
         el("p","",t("Use a milestone or include a test, source or detail in a JSON task list.",
@@ -472,11 +493,54 @@
       }
       box.append(list);
     } else {
-      box.append(el("div","board-note",t("Checked tasks await acceptance. Only test passes and explicit confirmations enter Accepted.",
+      box.append(el("div","board-note",data.roadmap ? t("Delivery requires current evidence and explicit confirmation of required checks.","交付需要有效的验收证据和必需的人工确认。标记为需关注的任务可点开查看原因。") : t("Checked tasks await acceptance. Only test passes and explicit confirmations enter Accepted.",
         "清单勾选只计入完成率。测试通过、人工确认和外部明确验收的任务进入「已通过」。")),board(rows));
     }
   }
 
+  function proofCounts(c) {
+    return t("Tests ","测试 ") + c.passed + "/" + c.evidence + " · " +
+      t("Checks ","人工确认 ") + c.confirmed + "/" + c.checks;
+  }
+  function proofCard(proof, optional = false) {
+    const machine = !!proof.milestone;
+    const state = proof.verdict || proof.status;
+    const label = machine ? (proof.project === "." ? data.projects[0].name : proof.project) + " · " + proof.milestone + "/" +
+      (proof.key || t("Manual","人工项")) : proof.id;
+    const name = machine ? (labels()[state] || state) :
+      (state === "accepted" ? t("Confirmed","已确认") : labels()[state]);
+    const card = el("section", "proof roadmap-proof",
+      span("proof-head",span("code",label + (optional ? t(" (optional)","（可选）") : "")),
+        span("badge " + category(state),name)),
+      el("p","task-title",machine ? proof.text : proof.title));
+    if (machine) {
+      card.append(el("code","",[proof.path, proof.source, proof.test].filter(Boolean).join(" → ")));
+      if (proof.detail && state !== "pass") card.append(el("p","reason " + category(state),proof.detail));
+    } else card.append(el("code","",proof.source + ":" + proof.line));
+    return card;
+  }
+  function roadmapEvidence(box, rows) {
+    const plan = data.roadmap;
+    const linked = (ids, table, title) => {
+      if (!ids.size) return;
+      const list = el("div","proofs");
+      for (const id of ids) list.append(proofCard(table[id]));
+      box.append(el("h3","proof-label",title + " · " + ids.size),list);
+    };
+    const proofs = new Set(), checks = new Set();
+    for (const {item} of rows) {
+      for (const key of [...item.requires,...item.optional]) proofs.add(key);
+      for (const key of [...item.checks,...item.optional_checks]) checks.add(key);
+      for (const issue of item.problems) box.append(el("p","warning",issue));
+    }
+    linked(proofs,plan.evidence,t("Acceptance evidence","验收依据"));
+    linked(checks,plan.checks,t("Manual checks","人工检查"));
+    if (!path && !query && filter==="all") {
+      linked(new Set(plan.unlinked),plan.evidence,t("Unlinked evidence","未关联的验收依据"));
+      linked(new Set(plan.unlinked_checks),plan.checks,t("Unlinked checks","未关联的人工检查"));
+    }
+    if (!box.querySelector(".proof,.warning")) box.append(el("p","empty",t("No linked evidence","暂无关联证据")));
+  }
   function field(name, value, copy = false) {
     const block = el("section", "field", el("h3", "", name));
     if (copy) {
@@ -497,11 +561,22 @@
   }
   function details(row) {
     const {group, item, index, status} = row;
-    const location = group.path + (item.line ? ":" + item.line : "");
+    const location = (data.roadmap ? item.source : group.path) + (item.line ? ":" + item.line : "");
     drawer.append(badge(row), heading(item.text), el("p", "context",
       [data.projects[index].name, group.title, item.section].filter(Boolean).join(" / ")),
       field(t("Source","任务来源"), location, true));
     if (item.id) drawer.append(field(t("Task ID","任务编号"), item.id));
+    if (data.roadmap) {
+      drawer.append(field(t("Development status","开发状态"),statusLabel({status:item.development,item})));
+      for (const reason of item.problems) drawer.append(el("p","warning",reason));
+      for (const [ids,optional] of [[item.requires,false],[item.optional,true]]) {
+        for (const i of ids) drawer.append(proofCard(data.roadmap.evidence[i],optional));
+      }
+      for (const [ids,optional] of [[item.checks,false],[item.optional_checks,true]]) {
+        for (const id of ids) drawer.append(proofCard(data.roadmap.checks[id],optional));
+      }
+      return;
+    }
     if (group.kind !== "milestone") {
       drawer.append(field(labels()[group.kind], t("This is the status from the task list. Test evidence is tracked separately.",
         "这里展示源清单记录的进展。清单完成不会计入测试通过。")));
@@ -538,7 +613,7 @@
       ? "agent-spec" : t("Task details","任务详情")), close));
     if (id === "guide") {
       drawer.append(heading(t("Reading this dashboard","如何阅读看板")),
-        field(t("Progress","进度计算"), t("Each task or acceptance item counts once. Completed includes passed tests, human reviews and finished checklist tasks. Use the filter to inspect each kind.",
+        field(t("Progress","进度计算"), data.roadmap ? t("Each task ID counts once. Tests and manual checks are counted separately. The export includes all phases and raw sources.","每个任务 ID 只计一次。测试和人工检查单独统计。快照包含所有阶段和原始来源。") : t("Each task or acceptance item counts once. Completed includes passed tests, human reviews and finished checklist tasks. Use the filter to inspect each kind.",
           "每条任务或验收项计一次。已完成包括测试通过、人工确认和清单完成，可用筛选菜单分别查看。")),
         field(t("Needs attention","需关注"), t("Blocked tasks, failures, skipped tests, inconclusive results and stale evidence remain open. A source error hides the overall percentage.",
           "受阻、测试失败、未执行、无法判定和证据过期都算未完成。读取出错时隐藏整体百分比。")),
@@ -566,7 +641,7 @@
     const cursor = typing && [$("query").selectionStart, $("query").selectionEnd];
     if (path && !scope().length) path = null;
     document.documentElement.lang = zh ? "zh-CN" : "en";
-    const title = path ? scope()[0].group.title : t("Project overview","项目总览");
+    const title = path ? scope()[0].group.title : data.roadmap ? t("Delivery overview","交付总览") : t("Project overview","项目总览");
     document.title = title + " · agent-spec";
     const scoped = scope();
     const c = counts(flat(scoped));
@@ -581,7 +656,9 @@
       lists ? t(lists + (lists === 1 ? " list" : " lists"), lists + " 份清单") : null,
     ].filter(Boolean).join(" · ");
     const open = t(c.open + " open", c.open + " 项未完成");
-    const heading = el("div", "heading", el("h1", "", title), span("caption", path || total),
+    const planTotals = data.roadmap && (path ? scoped[0].group.totals : data.roadmap.totals);
+    const caption = planTotals ? t("Delivered ","已交付 ") + planTotals.delivered + "/" + planTotals.tasks + " · " + proofCounts(planTotals) : path || total;
+    const heading = el("div", "heading", el("h1", "", title), span("caption", caption),
       button("open-count",open,() => { view = "list"; query = ""; filter = "open"; render(); },open,icon("right")));
     const main = el("main", "main", heading);
     const warnings = el("div", "warnings");
@@ -590,7 +667,7 @@
     data.projects.forEach((p, index) => {
       if (project != null && project !== index) return;
       for (const issue of p.issues) {
-        if (path && path !== issue.path) continue;
+        if (!data.roadmap && path && path !== issue.path) continue;
         partial = true;
         warnings.append(el("p", "warning", icon("attention"), span("",
           t("Source error","来源读取失败") + " · " + p.name + " / " + issue.path + " · " + issue.message)));
@@ -671,7 +748,8 @@
       const next = await response.json();
       if (next.schema !== 1 || !Array.isArray(next.projects)) throw new Error();
       disconnected = false;
-      const changed = JSON.stringify(next.projects) !== JSON.stringify(data.projects);
+      const changed = JSON.stringify(next.projects) !== JSON.stringify(data.projects) ||
+        JSON.stringify(next.roadmap) !== JSON.stringify(data.roadmap);
       data = next;
       if (changed) { groups = indexed(); render(); }
     } catch {
