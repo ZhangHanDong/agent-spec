@@ -22,12 +22,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Single deploy job since we're just deploying
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
+    outputs:
+      artifact_name: ${{ steps.package.outputs.artifact_name }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -46,15 +44,30 @@ jobs:
           echo "$PWD" >> "$GITHUB_PATH"
       - uses: dtolnay/rust-toolchain@stable
       - name: Build the handbook, sample dashboard and documentation package
+        id: package
         run: |
           bash scripts/build-site.sh
           unzip -q target/agent-spec-site.zip -d target/pages
+          echo "artifact_name=github-pages-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
+          name: ${{ steps.package.outputs.artifact_name }}
           path: 'target/pages'
+
+  # A deployment retry uses the completed build's artifact. A full rerun
+  # creates a new name so previous attempts cannot make the lookup ambiguous.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact_name }}
