@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "phases": [
+    {"id": "P0", "order": 0, "title": "连接池上线"}
+  ],
+  "tasks": [
+    {
+      "id": "pool.admit",
+      "phase": "P0",
+      "title": "限制并发连接数",
+      "status": "in_progress",
+      "requires": [
+        {"project": ".", "milestone": "capacity", "key": "eighth"},
+        {"project": ".", "milestone": "capacity", "key": "ninth"}
+      ],
+      "checks": ["load"]
+    }
+  ],
+  "checks": [
+    {"id": "load", "title": "核对高峰期的监控记录", "status": "todo"}
+  ]
+}

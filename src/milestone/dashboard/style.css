@@ -345,3 +345,7 @@ code {font:12.5px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace; white-spac
   .group-title .badge {margin:0}
   .group-title .group-name {min-width:0}
 }
+.proof-label {font-size:14px; margin:24px 0 10px}
+.roadmap-proof {display:grid; gap:8px; overflow-wrap:anywhere; min-width:0}
+.roadmap-proof .proof-head {justify-content:space-between; flex-wrap:wrap}
+dialog .roadmap-proof {border:1px solid var(--line); margin-top:14px; border-radius:10px; padding:14px}

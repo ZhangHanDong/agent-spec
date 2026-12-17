@@ -7,7 +7,10 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::time::SystemTime;
 
+mod roadmap;
+
 pub(super) struct Workspace {
+    roadmap: Option<PathBuf>,
     pub(super) roots: Vec<PathBuf>,
     entry: Option<PathBuf>,
     extra: Vec<PathBuf>,
@@ -17,6 +20,8 @@ pub(super) struct Workspace {
 #[derive(Serialize)]
 pub(super) struct Snapshot {
     schema: u8,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    roadmap: Option<roadmap::Roadmap>,
     updated_at: u64,
     projects: Vec<Project>,
     #[serde(skip)]
@@ -103,7 +108,7 @@ struct Task {
     section: Option<String>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum Status {
     Todo,
@@ -120,6 +125,7 @@ impl Workspace {
         projects: Vec<PathBuf>,
         tasks: Vec<PathBuf>,
         entry: Option<PathBuf>,
+        roadmap: Option<PathBuf>,
         language: Option<Language>,
     ) -> Result<Self> {
         let mut roots = vec![root];
@@ -163,7 +169,17 @@ impl Workspace {
         {
             return Err("--entry expects a project-relative Rust file".into());
         }
+        if let Some(path) = &roadmap
+            && (!path
+                .components()
+                .all(|c| matches!(c, Component::Normal(_) | Component::CurDir))
+                || !path.extension().is_some_and(|s| s == "json")
+                || path.to_str().is_none())
+        {
+            return Err("--roadmap expects a project-relative .json file without '..'".into());
+        }
         Ok(Self {
+            roadmap,
             roots,
             entry,
             extra,
@@ -244,8 +260,19 @@ impl Workspace {
             }
             projects.push(project);
         }
+        let roadmap = self.roadmap.as_ref().map(|file| {
+            match roadmap::read(&self.roots, &projects, file) {
+                Ok(plan) => plan,
+                Err(error) => {
+                    projects[0].issue(&self.roots[0], file, error);
+                    // A broken plan must never switch the UI to raw, double-counted rows.
+                    roadmap::Roadmap::default()
+                }
+            }
+        });
         Snapshot {
             schema: 1,
+            roadmap,
             updated_at: SystemTime::now()
                 .duration_since(SystemTime::UNIX_EPOCH)
                 .unwrap_or_default()

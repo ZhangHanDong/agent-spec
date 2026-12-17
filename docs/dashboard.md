@@ -97,6 +97,62 @@ target/debug/agent-spec status --dashboard --lang zh \
 `--format json` 的读取错误保存在每个项目的 `issues` 中，架构解析错误单独放在 `architecture_error`。
 查看进度的退出码不代表验收结论。
 
+## 按交付阶段查看任务
+
+本分支的源码构建提供 `--roadmap`。已发布的 `2.0.0-rc.2` 还没有这个选项。省略它时保留原有的项目视图。
+在仓库根目录构建并试用[连接池路线图](../examples/pool/roadmap.json)。
+
+```bash
+cargo build --locked
+target/debug/agent-spec status --dashboard --lang zh --code examples/pool --roadmap roadmap.json
+```
+
+列表里只有一条任务 `pool.admit`。点开可以看到第八和第九个连接的验收条件，以及一项高峰期检查。
+两个测试都通过后，任务进入待验收。将检查的 `status` 改为 `accepted` 表示负责人已确认。
+必需测试失败、跳过、无法判定或过期时，任务回到「需关注」，原开发状态仍可在详情中查看。
+
+### 配置关联
+
+路线图是主项目内的 JSON 文件，路径限制与 `--tasks` 相同。使用 `version: 1` 和 `phases` 数组。
+每个阶段提供唯一的 `id`、`title` 和整数 `order`，按数字从小到大显示。其余数组可省略。
+
+- `tasks` 中每个任务有稳定的 `id`、阶段 `phase`、标题 `title`、开发状态 `status`。各类 ID 在同类中唯一，不能含空白。
+- `requires` 中的每项指定 `milestone` 和 `key`。可用 `project` 限定主项目 `.`、子项目相对路径或外部项目的目录名。用 `--project` 加入其他项目。省略 `project` 时只匹配唯一的验收键。
+- 顶层 `checks` 为每项人工检查声明 `id`、`title` 和 `status`。任务的 `checks` 按 ID 引用它们。状态取值见上表。
+- `optional` 和 `optional_checks` 分别引用可选测试与人工检查，其结果不影响交付。错误或歧义引用会在任务上提示，修复关联后再判断交付。
+- 没有必需证据的任务需要显式标为 `accepted`。带有必需证据的任务要等所有必需测试通过和人工检查确认。受阻的任务不能交付。
+
+### 沿用 Markdown 清单
+
+每个任务对应一个唯一的验收键时，可以用阶段的 `source` 和顶层 `check_lists` 直接引用主项目已加载的清单。
+未自动发现的清单需要用 `--tasks` 加入。下面的配置可替换示例中的路线图。
+
+```json
+{
+  "version": 1,
+  "phases": [{"id": "P0", "order": 0, "title": "容量", "source": "tasks/dev.md"}],
+  "check_lists": ["tasks/qa.md"]
+}
+```
+
+在 `tasks/dev.md` 中用 `里程碑/键` 作为任务 ID。移动里程碑到已选的其他包时保留这个 ID。
+
+```markdown
+- [-] capacity/eighth 允许第八个连接
+- [ ] capacity/ninth 拒绝第九个连接
+```
+
+在 `tasks/qa.md` 中用检查 ID 开头，末尾列出关联任务。普通 `[x]` 只记录完成，明确确认时才写 `[x] [ACCEPTED]`。
+
+```markdown
+- [ ] load 核对高峰期的监控记录 @capacity/eighth @capacity/ninth
+```
+
+两个任务共享这项检查，汇总只计一次。未关联的证据在全部阶段的「验收证据」中单列。
+加上 `--format json` 可以读取 `roadmap.totals` 及各阶段的 `totals`，分别统计任务交付、测试通过和人工确认。
+每个任务的 `requires` 和 `optional` 是本次快照内的 `roadmap.evidence` 数组下标，人工检查按 ID 查询 `roadmap.checks`。
+原始项目数据保留在 `projects`。跨快照追踪任务请使用任务 ID。
+
 ## 接入其他语言或 SDD 工具
 
 让已有工具导出一个 JSON 文件即可。以下示例有一个待验收的任务和两个模块。
@@ -139,6 +195,6 @@ Rust 默认从 `src/lib.rs` 和 `src/main.rs` 读取直接声明的模块。
 
 ## 分享前检查范围
 
-实时页面的「导出快照」保留左栏所选项目或清单及项目架构。搜索和状态筛选只影响显示。
+实时页面的「导出快照」保留左栏所选项目或清单及项目架构。启用路线图时，即使选中单个阶段也会导出全部阶段和全部项目的原始数据。搜索和状态筛选只影响显示。
 HTML 内嵌任务正文、引用、测试位置和已有的失败摘要，可能包含业务信息。
 分享前请核对内容。本机服务只绑定回环地址，无身份认证，适合在个人开发机上使用。

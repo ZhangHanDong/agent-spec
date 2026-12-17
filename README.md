@@ -95,6 +95,11 @@ Checkmarks count toward progress. Acceptance needs a current test pass
 or an explicit confirmation. The [dashboard guide](docs/dashboard.md)
 covers the file formats, evidence and export scope.
 
+With a build from this branch, add `--code examples/pool --roadmap roadmap.json`
+to the dashboard command to group work by delivery phase. The
+[example roadmap](examples/pool/roadmap.json) links two acceptance criteria
+and one manual check to a single task. This option is unavailable in `2.0.0-rc.2`.
+
 ## Give your agent one entry point
 
 Choose one installer command from this checkout. Both install the 2.0 CLI
