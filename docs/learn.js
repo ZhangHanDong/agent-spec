@@ -323,9 +323,9 @@
         "只需 Python 即可起草和检查 Markdown。先确定读者，再核对示例、本地链接与渲染效果。","Use Python to draft and check Markdown. Identify the reader, then check examples, links and the rendered page.",
         "agent-docs check README.md", "ch12-docs","documentation"],
       ["跟进多个项目","Track projects","只读","Read only","status --dashboard","打开进度看板","Open the dashboard",
-        "在「需关注」里点开受阻任务，查看原因。清单勾选会计入完成率，验收仍需测试通过或明确确认。",
-        "Open a blocked task under Needs attention to see why it stopped. Checked tasks count toward progress. Acceptance needs a passing test or explicit confirmation.",
-        "target/debug/agent-spec status --dashboard --lang "+t("zh","en")+" --entry src/milestone/main.rs --project examples/pool",
+        "在「示例」中选择 pool，点开「需关注」查看受阻原因。示例独立计数。要把其他项目计入工作区，请用 --project DIR。",
+        "Choose pool under Examples and open Needs attention to inspect the blocker. Examples have their own totals. Use --project DIR to count another project in the workspace.",
+        "target/debug/agent-spec status --dashboard --lang "+t("zh","en")+" --entry src/milestone/main.rs --example examples/pool",
         "ch06-evidence","dashboard"]
     ];
     const r = routes[state.task], index = zh ? 0 : 1;
@@ -343,8 +343,8 @@
       t("在本仓库使用 JDK、TLC、Python 3 和 Cargo，配置 TLA2TOOLS。","Use JDK, TLC, Python 3 and Cargo here. Set TLA2TOOLS."),
       t("在本仓库使用 Lean、Python 3 和 Cargo。","Use Lean, Python 3 and Cargo in this repository."),
       t("在仓库根目录用 --docs-only 单独安装文档工具。确保 ~/.local/bin 已加入 PATH。","Install with --docs-only and add ~/.local/bin to PATH. Run from the repository root."),
-      t("在 RC2 仓库根目录运行 cargo build --locked。执行下方命令后，打开终端显示的本机地址。",
-        "Run cargo build --locked at the root of the RC2 checkout. Run the command below and open the printed local URL.")
+      t("在 RC3 仓库根目录运行 cargo build --locked。执行下方命令后，打开终端显示的本机地址。",
+        "Run cargo build --locked at the root of the RC3 checkout. Run the command below and open the printed local URL.")
     ];
     const command = r[9];
     const lang = zh ? "zh" : "en";
@@ -436,7 +436,7 @@
   function render() {
     pages[stage]();
     const detail = steps[stage];
-    document.title=`${detail[zh?1:2]} · ${t("交互教程","Interactive guide")} · agent-spec 2.0 RC2`;
+    document.title=`${detail[zh?1:2]} · ${t("交互教程","Interactive guide")} · agent-spec 2.0 RC3`;
   }
   function layout() {
     const language = zh?"zh":"en";

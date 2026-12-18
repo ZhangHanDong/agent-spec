@@ -3,11 +3,16 @@
   const $ = id => document.getElementById(id);
   const live = document.documentElement.dataset.live === "true";
   const drawer = $("drawer");
-  let data = JSON.parse($("snapshot").textContent);
+  let workspace = JSON.parse($("snapshot").textContent);
+  let data = workspace, example = null, returnTo = null;
   const language = new URL(location.href).searchParams.get("lang");
   let zh = language ? language === "zh" : document.documentElement.lang.startsWith("zh");
   let imported = false;
   let project = null, path = null, filter = "all", query = "", view = "list";
+  const hasAel = p => p.ael_reports?.length || p.ael_issues?.length;
+  if (new URL(location.href).searchParams.get("view") === "ael" ||
+      document.documentElement.dataset.view === "ael" ||
+      (!data.roadmap && !data.projects.some(p => p.groups.length) && data.projects.some(hasAel))) view = "ael";
   let detail = null, disconnected = false, busy = false, queued = false;
   const collapsed = new Set();
   const t = (en, cn) => zh ? cn : en;
@@ -51,7 +56,6 @@
     right: "m9 6 6 6-6 6", down: "m6 9 6 6 6-6",
     close: "M6 6l12 12M18 6 6 18",
     help: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M9 9a3 3 0 1 1 4 3l-1 1v1 M12 17h.01",
-    language: "M2 5h12M8 2v3M4 8q3 6 8 8M12 5Q11 13 3 17M13 21l4-11 4 11m-7-3h6",
     upload: "M12 15V3m-5 5 5-5 5 5 M4 16v4h16v-4",
     download: "M12 3v12m-5-5 5 5 5-5 M4 16v4h16v-4",
     refresh: "M20 5v5h-5 M4 19v-5h5 M20 10A8.5 8.5 0 0 0 5 7 M4 14a8.5 8.5 0 0 0 15 3",
@@ -59,6 +63,7 @@
     list: "M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1",
     evidence: "M8 4H4v17h16V4h-4 M8 2h8v5H8z M8 14l3 3 5-6",
     architecture: "M9 2h6v5H9z M3 16h6v6H3z M15 16h6v6h-6z M12 7v5H6v4 M12 12h6v4",
+    ael: "M12 2 3 6v6c0 5 6 9 9 10 3-1 9-5 9-10V6z M8 12l3 3 5-6",
     board: "M3 4h5v16H3z M10 4h5v11h-5z M17 4h4v14h-4z",
     todo: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
     active: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M12 7a5 5 0 0 1 0 10Z",
@@ -98,8 +103,8 @@
     b.setAttribute("aria-pressed", String(active));
     return b;
   }
-  function roadmapGroups() {
-    return data.roadmap.phases.map(phase => {
+  function roadmapGroups(plan) {
+    return plan.phases.map(phase => {
       const group = {...phase, title: phase.id + " · " + phase.title, path: phase.id, kind:"phase"};
       const rows = phase.items.map(item => ({
         group, index:0, item, id:"task:" + item.id, status:item.status, category:category(item.status)
@@ -107,10 +112,11 @@
       return {group, key:phase.id, index:0, rows};
     });
   }
-  function indexed() {
-    if (data.roadmap) return roadmapGroups();
-    return data.projects.flatMap((p, index) => p.groups.map(group => {
-      const key = JSON.stringify([index, group.path]);
+  function indexed(snapshot = data) {
+    if (snapshot.roadmap) return roadmapGroups(snapshot.roadmap);
+    const projects = snapshot.projects;
+    return projects.flatMap((p, index) => p.groups.map(group => {
+      const key = JSON.stringify([example, index, group.path]);
       const rows = group.items.map((item, n) => {
         const status = item.verdict || item.status;
         const id = JSON.stringify([key, item.key || item.id || item.text, item.key || item.id ? null : n]);
@@ -132,9 +138,42 @@
     return result;
   }
 
-  function choose(index = null, file = null) {
+  // A sample is its own scope. All five views and the export use the same
+  // selection, while refresh still reads the live workspace behind it.
+  function selectData(name) {
+    const sample = workspace.examples?.find(p => p.name === name);
+    example = sample?.name ?? null;
+    data = sample ? {schema:workspace.schema, updated_at:workspace.updated_at, projects:[sample]} : workspace;
+    groups = indexed();
+  }
+  function switchExample(name) {
+    if (example == null) returnTo = {project,path,filter,query,view};
+    selectData(name);
+    if (example == null) {
+      ({project,path,filter,query,view} = returnTo);
+      returnTo = null;
+    } else {
+      const p = data.projects[0];
+      view = !p.groups.length && hasAel(p) ? "ael" : "list";
+      project = 0;
+      path = null;
+      filter = "all";
+      query = "";
+    }
+    document.body.classList.remove("menu-open");
+    render();
+    window.scrollTo(0, 0);
+  }
+  function choose(index = null, file = null, assurance = false) {
+    if (example != null) {
+      selectData(null);
+      returnTo = null;
+      view = "list";
+    }
     project = index;
     path = file;
+    if (assurance) view = "ael";
+    if (!assurance && (file || data.roadmap) && view === "ael") view = "list";
     filter = "all";
     query = "";
     document.body.classList.remove("menu-open");
@@ -146,33 +185,82 @@
     brand.firstChild.src = document.querySelector("link[rel=icon]").href;
     brand.firstChild.alt = "";
     brand.append(button("icon-btn mobile-close", t("Close menu","关闭菜单"), sidebarToggle, icon("close")));
-    const all = data.roadmap ? t("All phases","全部阶段") : t("All projects", "全部项目");
-    const nav = el("nav", "nav", toggle("nav-item", project == null && !path, all, () => choose(),
-      icon("all"), span("clip", all), span("nav-count", flat(groups).length)),
-      el("h2", "overline", data.roadmap ? t("Delivery phases","交付阶段") : t("Projects", "项目")));
-    if (data.roadmap) {
-      for (const {group,rows} of groups) {
+    const plan = workspace.roadmap;
+    const all = plan ? t("All phases","全部阶段") : t("All projects","全部项目");
+    const real = example == null;
+    const primary = real ? groups : indexed(workspace);
+    const nav = el("nav", "nav", toggle("nav-item", real && project == null && !path && (!plan || view !== "ael"),
+      all, () => choose(), icon("all"), span("clip", all), span("nav-count", flat(primary).length)),
+      el("h2", "overline", plan ? t("Delivery phases","交付阶段") : t("Projects", "项目")));
+    if (plan) {
+      for (const {group,rows} of primary) {
         const c = counts(rows);
-        nav.append(toggle("nav-item", path === group.id, group.title, () => choose(null,group.id),
+        nav.append(toggle("nav-item", real && path === group.id, group.title, () => choose(null,group.id),
           icon("milestone"), span("clip",group.title),span("nav-count",c.complete + "/" + c.all)));
       }
-    } else data.projects.forEach((p, index) => {
-      const local = groups.filter(g => g.index === index);
-      nav.append(toggle("nav-item project", project === index && !path, p.name, () => choose(index),
+      if (workspace.projects.some(hasAel)) {
+        const title = t("AEL assurance","AEL 保障");
+        const n = workspace.projects.reduce((sum,p) => sum + (p.ael_reports?.length || 0),0);
+        nav.append(toggle("nav-item",real && view === "ael",title,() => choose(null,null,true),
+          icon("ael"),span("clip",title),span("nav-count",workspace.projects.some(p => p.ael_issues?.length) ? "!" : n)));
+      }
+    } else workspace.projects.forEach((p, index) => {
+      const local = primary.filter(g => g.index === index);
+      const selected = real && project === index;
+      nav.append(toggle("nav-item project", selected && !path && view !== "ael", p.name, () => choose(index),
         icon("folder"), span("clip", p.name), span("nav-count", flat(local).length)));
       for (const {group,rows} of local) {
         const {complete, all} = counts(rows);
-        const entry = toggle("nav-item nested", project === index && path === group.path, group.title,
+        const entry = toggle("nav-item nested", selected && path === group.path, group.title,
           () => choose(index, group.path), icon(group.kind), span("clip", group.title), span("nav-count", complete + "/" + all));
         entry.title = group.path;
         nav.append(entry);
       }
+      if (hasAel(p)) {
+        const title = t("AEL assurance","AEL 保障");
+        nav.append(toggle("nav-item nested", selected && view === "ael", p.name + " · " + title,
+          () => choose(index,null,true), icon("ael"), span("clip",title),
+          span("nav-count",p.ael_issues?.length ? "!" : p.ael_reports.length)));
+      }
     });
+    if (workspace.examples?.length) {
+      nav.append(el("h2","overline",t("Examples","示例")));
+      for (const p of workspace.examples) {
+        const tasks = p.groups.reduce((n,g) => n + g.items.length,0);
+        const n = p.ael_reports.length;
+        const count = tasks ? t(tasks + (tasks === 1 ? " task" : " tasks"),tasks + " 项任务")
+          : t(n + (n === 1 ? " report" : " reports"),n + " 份报告");
+        nav.append(toggle("nav-item example",example === p.name,p.name,() => switchExample(p.name),
+          icon(tasks ? "list" : "ael"),span("clip",p.name),span("nav-count",count)));
+      }
+    }
     const help = t("Dashboard guide","看板说明");
-    const lang = zh ? "English" : "简体中文";
     return el("aside", "sidebar", brand, nav, el("div", "foot",
-      button("foot-btn", help, () => show("guide"), icon("help"), help),
-      button("foot-btn", lang, () => {zh = !zh; render();}, icon("language"), lang)));
+      button("foot-btn", help, () => show("guide"), icon("help"), help)));
+  }
+  function setLanguage(lang) {
+    if (zh === (lang === "zh")) return;
+    // Both languages match the same claims in the same order. Keep the reader's
+    // place, including collapsed items that would otherwise reopen on render.
+    const disclosures = () => document.querySelectorAll(".ael-report details");
+    const open = Array.from(disclosures(), section => section.open);
+    zh = lang === "zh";
+    if (imported) data.projects[0].name = t("Local files","本地文件");
+    render();
+    disclosures().forEach((section,i) => { section.open = open[i]; });
+    document.querySelector('.top [data-lang="'+lang+'"]').focus({preventScroll:true});
+  }
+  function languageSwitch() {
+    const group = el("div","language");
+    group.setAttribute("role","group");
+    group.setAttribute("aria-label",t("Language","语言"));
+    for (const [lang, label, title] of [["zh","中文","简体中文"],["en","EN","English"]]) {
+      const b = toggle("",zh === (lang === "zh"),title,() => setLanguage(lang),label);
+      b.dataset.lang = lang;
+      b.lang = lang === "zh" ? "zh-CN" : "en";
+      group.append(b);
+    }
+    return group;
   }
   function sidebarToggle() {
     document.body.classList.toggle(matchMedia("(max-width: 820px)").matches ? "menu-open" : "menu-closed");
@@ -197,14 +285,14 @@
   function header() {
     const location = data.roadmap ? data.projects[0].name : project == null ? t("All projects","全部项目") : data.projects[project].name;
     const bar = el("header", "top", button("icon-btn", t("Toggle sidebar","切换侧栏"), sidebarToggle, icon("panel")),
-      span("divider"), span("crumb", t("Workspace","工作区")), icon("right"), span("clip", location),
-      span("flex"), stamp());
+      span("divider"), span("crumb", example == null ? t("Workspace","工作区") : t("Example","示例")), icon("right"), span("clip", location),
+      span("flex"), stamp(), languageSwitch());
     if (live) {
       const b = button("icon-btn", t("Refresh","立即刷新"), refresh, icon("refresh"));
       b.id = "refresh";
       bar.append(b);
     } else {
-      const open = t("Open lists","打开清单");
+      const open = t("Open files","打开文件");
       const input = el("input", "");
       input.type = "file";
       input.accept = ".md,.json";
@@ -212,13 +300,16 @@
       input.hidden = true;
       input.onchange = () => openFiles([...input.files]);
       const chooseFiles = button(imported ? "import" : "export", open, () => input.click(), icon("upload"), span("",open));
-      chooseFiles.title = t("Read local Markdown or JSON files in this tab", "在当前页面读取本地 Markdown 或 JSON 文件");
+      chooseFiles.title = t("Open lists or AEL reports in this tab", "在当前页面打开清单或 AEL 报告");
       bar.append(chooseFiles, input);
     }
     if (live || imported) {
       const save = t("Export snapshot","导出快照");
       const saveButton = button("export", save, download, icon("download"), span("",save));
-      saveButton.title = data.roadmap ? t("Export the full roadmap and all source evidence","导出完整路线图和全部源证据") : t("All tasks in this selection, including filtered rows", "导出所选项目或清单的全部任务，包含筛选隐藏的行");
+      saveButton.title = data.roadmap
+        ? t("Export all phases, source projects and reports","导出所有阶段、来源项目和报告")
+        : t("Export the selection with all reports and hidden rows. A single list excludes reports.",
+        "导出所选项目的全部报告和任务，包含筛选隐藏的行。单独导出清单时排除报告。");
       bar.append(saveButton);
     }
     return bar;
@@ -265,15 +356,24 @@
     const input = el("input", "search-box");
     input.type = "search";
     input.id = "query";
-    input.placeholder = t("Search tasks or files","搜索任务或文件");
+    input.placeholder = view === "ael" ? t("Search rules or IDs","搜索规则或标识") : t("Search tasks or files","搜索任务或文件");
     input.setAttribute("aria-label", input.placeholder);
     input.value = query;
     input.oninput = () => { query = input.value; results(); };
     const search = el("label", "search", icon("search"), input, el("kbd", "", "/"));
     const tabs = el("div", "tabs");
-    const views = {list:t("List","列表"),board:t("Board","看板"),evidence:t("Evidence","验收证据"),architecture:t("Architecture","架构")};
+    const views = {list:t("List","列表"),board:t("Board","看板"),evidence:t("Evidence","验收证据"),
+      architecture:t("Architecture","架构"),ael:t("AEL assurance","AEL 保障")};
     for (const [name,title] of Object.entries(views)) {
       tabs.append(toggle("tab", view === name, title, () => {
+        if (name === "ael" || view === "ael") {
+          view = name;
+          path = null;
+          filter = "all";
+          query = "";
+          render();
+          return;
+        }
         view = name;
         if (view === "architecture" && !data.roadmap) { query = input.value = ""; filter = "all"; }
         for (const tab of tabs.children) tab.setAttribute("aria-pressed", String(tab.title === title));
@@ -282,7 +382,7 @@
     }
     const opts = el("select", "select");
     opts.id = "filter";
-    opts.setAttribute("aria-label",t("Filter tasks","筛选任务"));
+    opts.setAttribute("aria-label",view === "ael" ? t("Filter claims","筛选主张") : t("Filter tasks","筛选任务"));
     const bar = el("div", "toolbar", tabs, span("flex"), search, opts);
     opts.onchange = () => { filter = opts.value; results(); };
     return bar;
@@ -352,6 +452,7 @@
   // Show one module and its immediate neighbors. A cycle is just another link.
   const focusByGraph = new Map();
   function diagram(key, title, {nodes,edges}) {
+    key = JSON.stringify([example,key]);
     const panel = el("section","diagram");
     const head = el("div","diagram-head",icon("architecture"),span("clip",title),span("flex"));
     const picker = el("select","select");
@@ -428,6 +529,11 @@
       el("code","",'{"title":"App","tasks":[],"modules":[{"name":"Web","depends_on":["API"]},{"name":"API"}]}')));
   }
   function results() {
+    if (view === "ael") {
+      const projects = data.projects.filter((_, i) => project == null || i === project);
+      renderAssurance({box:$("results"), select:$("filter"), projects, filter, query, t, el, span, icon});
+      return;
+    }
     const scoped = scope().map(g => !data.roadmap && view === "evidence" && g.group.kind !== "milestone"
       ? {...g, rows:g.rows.filter(row => row.item.test || row.item.source || row.item.detail || row.status === "accepted")} : g);
     const totals = counts(flat(scoped));
@@ -591,7 +697,8 @@
       if (item.test) drawer.append(field(t("Test","测试"), item.test, true));
       if (item.source) drawer.append(field(t("Test file","测试文件"), item.source, true));
       if (status !== "pass") {
-        drawer.append(field(status === "fail" ? t("Failure reason","失败原因") : t("Evidence","验收依据"), item.detail),
+        if (item.detail) drawer.append(field(status === "fail" ? t("Failure reason","失败原因") : t("Evidence","验收依据"), item.detail));
+        drawer.append(
           field(t("Verify in this project","在该项目目录中重新验证"), "agent-spec verify " + group.id, true));
       }
     } else {
@@ -619,6 +726,8 @@
           "受阻、测试失败、未执行、无法判定和证据过期都算未完成。读取出错时隐藏整体百分比。")),
         field(t("Task sources","任务来源"), t("Reads milestones, Markdown checklists and selected JSON lists. Use --project DIR for more projects or --tasks FILE for an extra list under --code.",
           "读取里程碑、Markdown 清单和指定的 JSON 清单。用 --project DIR 添加项目，用 --tasks FILE 添加 --code 目录内的清单。")),
+        field(t("AEL assurance","AEL 保障"),t("An obligation states a rule the claim must satisfy. Use the language switch above, search for the rule or its ID, then expand the original report text to check its scope. AEL results do not change task progress.",
+          "验证义务是主张必须满足的规则。用顶栏切换中英文，可按规则或标识搜索，展开「查看报告原文」核对适用范围。AEL 判定不改变任务进度。")),
         field(t("Read only","只读"), live
           ? t("Watches files and checks again every 10 seconds while visible. Edit the original files to update tasks. Exported HTML includes task text and evidence.",
             "监听文件变化，页面可见时每 10 秒再核对一次。请在源文件里更新任务。导出的 HTML 会包含任务原文与验收依据。")
@@ -641,7 +750,17 @@
     const cursor = typing && [$("query").selectionStart, $("query").selectionEnd];
     if (path && !scope().length) path = null;
     document.documentElement.lang = zh ? "zh-CN" : "en";
-    const title = path ? scope()[0].group.title : data.roadmap ? t("Delivery overview","交付总览") : t("Project overview","项目总览");
+    const ael = view === "ael";
+    // A link carries presentation choices only. Offline snapshots use the
+    // language and view saved on their root element.
+    if (location.protocol === "http:" || location.protocol === "https:") {
+      const url = new URL(location.href);
+      url.searchParams.set("lang",zh ? "zh" : "en");
+      if ((returnTo?.view ?? view) === "ael") url.searchParams.set("view","ael");
+      else url.searchParams.delete("view");
+      if (url.href !== location.href) history.replaceState(history.state,"",url);
+    }
+    const title = ael ? t("AEL assurance","AEL 保障") : path ? scope()[0].group.title : data.roadmap ? t("Delivery overview","交付总览") : t("Project overview","项目总览");
     document.title = title + " · agent-spec";
     const scoped = scope();
     const c = counts(flat(scoped));
@@ -657,16 +776,28 @@
     ].filter(Boolean).join(" · ");
     const open = t(c.open + " open", c.open + " 项未完成");
     const planTotals = data.roadmap && (path ? scoped[0].group.totals : data.roadmap.totals);
-    const caption = planTotals ? t("Delivered ","已交付 ") + planTotals.delivered + "/" + planTotals.tasks + " · " + proofCounts(planTotals) : path || total;
-    const heading = el("div", "heading", el("h1", "", title), span("caption", caption),
-      button("open-count",open,() => { view = "list"; query = ""; filter = "open"; render(); },open,icon("right")));
-    const main = el("main", "main", heading);
+    const reportCount = data.projects.reduce((n,p,i) =>
+      n + ((project == null || project === i) ? p.ael_reports?.length || 0 : 0),0);
+    const caption = ael ? t(reportCount + (reportCount === 1 ? " report" : " reports") + " · Separate from task progress",
+      reportCount + " 份报告 · 独立于任务进度") :
+      planTotals ? t("Delivered ","已交付 ") + planTotals.delivered + "/" + planTotals.tasks + " · " + proofCounts(planTotals) :
+      path || total;
+    const heading = el("div", "heading", el("h1", "", title), span("caption",caption),
+      ael ? null : button("open-count",open,() => { view = "list"; query = ""; filter = "open"; render(); },open,icon("right")));
+    const main = el("main", "main");
+    if (example != null) {
+      const back = t("Back to workspace","返回工作区");
+      main.append(el("div","example-note",icon("list"),span("",t("Example","示例")+" · "+example,
+        " · ",t("Excluded from workspace totals","不计入工作区进度")),span("flex"),
+        button("back-workspace",back,() => switchExample(null),back,icon("right"))));
+    }
+    main.append(heading);
     const warnings = el("div", "warnings");
     warnings.id = "warnings";
     let partial = false;
     data.projects.forEach((p, index) => {
       if (project != null && project !== index) return;
-      for (const issue of p.issues) {
+      for (const issue of ael ? p.ael_issues || [] : p.issues) {
         if (!data.roadmap && path && path !== issue.path) continue;
         partial = true;
         warnings.append(el("p", "warning", icon("attention"), span("",
@@ -680,7 +811,9 @@
     warnings.prepend(offline);
     const content = el("div", "results");
     content.id = "results";
-    main.append(warnings, summary(c, partial), toolbar(), content);
+    main.append(warnings);
+    if (!ael) main.append(summary(c, partial));
+    main.append(toolbar(), content);
     $("app").replaceChildren(menu(), button("shade", t("Close menu","关闭菜单"), sidebarToggle),
       el("div", "page", header(), main));
     results();
@@ -693,37 +826,45 @@
   }
   async function openFiles(files) {
     if (!files.length) return;
-    const local = {name:t("Local files","本地文件"), groups:[], issues:[]};
+    const local = {name:t("Local files","本地文件"), groups:[], issues:[], ael_reports:[], ael_issues:[]};
     const names = new Set();
     for (const file of files) {
+      let report = false;
       try {
-        const group = readChecklist(file.name, await file.text(), zh);
+        const source = await file.text();
+        const json = /\.json$/i.test(file.name) ? JSON.parse(source) : null;
+        report = json && (json.assurance || json.report || json.status === "readonly_spec_blocked" || json.status === "evaluated");
+        const group = report ? readAssurance(file.name, json, zh) : readChecklist(file.name, source, zh);
         let i = 1;
         while (names.has(group.path)) group.path = file.name + " (" + (++i) + ")";
         names.add(group.path);
-        local.groups.push(group);
+        (report ? local.ael_reports : local.groups).push(group);
       } catch (err) {
-        local.issues.push({path:file.name, message:err.message});
+        (report ? local.ael_issues : local.issues).push({path:file.name, message:err.message});
       }
     }
-    data = {schema:1, updated_at:Math.floor(Date.now()/1000), projects:[local]};
-    groups = indexed();
+    workspace = {schema:1, updated_at:Math.floor(Date.now()/1000), projects:[local]};
+    selectData(null);
     imported = true;
     collapsed.clear();
     focusByGraph.clear();
     // A plain list may have neither architecture nor evidence to display.
-    view = "list";
+    view = hasAel(local) ? "ael" : "list";
     choose();
   }
   function download() {
     // Export the same application with fresh data and network access disabled.
     const root = document.documentElement.cloneNode(true);
     root.dataset.live = "false";
-    delete root.dataset.demo;
-    const selected = project == null ? data : {...data, projects:[{
+    root.dataset.view = view;
+    if (example != null) root.dataset.demo = "true";
+    else delete root.dataset.demo;
+    const selected = {schema:data.schema, updated_at:data.updated_at, projects:project == null ? data.projects : [{
       ...data.projects[project], groups:scope().map(g => g.group),
+      ...(path ? {ael_reports:[], ael_issues:[]} : {}),
       issues:data.projects[project].issues.filter(issue => !path || issue.path === path)
     }]};
+    if (data.roadmap) selected.roadmap = data.roadmap;
     root.querySelector("body").className = "";
     root.querySelector("meta[http-equiv]").content =
       root.querySelector("meta[http-equiv]").content.replace("connect-src 'self'", "connect-src 'none'");
@@ -748,10 +889,13 @@
       const next = await response.json();
       if (next.schema !== 1 || !Array.isArray(next.projects)) throw new Error();
       disconnected = false;
-      const changed = JSON.stringify(next.projects) !== JSON.stringify(data.projects) ||
-        JSON.stringify(next.roadmap) !== JSON.stringify(data.roadmap);
-      data = next;
-      if (changed) { groups = indexed(); render(); }
+      const changed = JSON.stringify(next.projects) !== JSON.stringify(workspace.projects) ||
+        JSON.stringify(next.roadmap) !== JSON.stringify(workspace.roadmap) ||
+        JSON.stringify(next.examples) !== JSON.stringify(workspace.examples);
+      workspace = next;
+      if (example != null && !next.examples?.some(p => p.name === example)) switchExample(null);
+      else if (changed) { selectData(example); render(); }
+      else data.updated_at = next.updated_at;
     } catch {
       disconnected = true;
     } finally {

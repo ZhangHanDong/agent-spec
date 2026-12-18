@@ -39,5 +39,6 @@ interpretation and maintained prose.
 the local requirement, Task Contract, implementation, and tests listed above.
 
 The methodology applies to the optional full Wiki. A milestone project can
-draw the direct module view in `graph` or `status --dashboard` independently
-of this documentation flow.
+draw direct module dependencies in `graph` or `status --dashboard` without
+initializing a Wiki. A roadmap adds delivery phases to the task view and
+leaves the module graph unchanged.

@@ -87,5 +87,5 @@ bash scripts/check-ael.sh "$AEL_BIN" "$AEL_DIR/scripts/assurance/delivery.mjs"
 所以普通失败保留为“证据不足”。只有能直接推翻规则的证据才能称为反例。
 读入快照时还要核对版本，文件本身不能证明当前代码已经通过发布审批。
 
-**版本说明** agent-spec 2.0.0-rc.2。`src/milestone/ael.rs` 的 `select`、`rust_bundle` 和 `verify`
+**版本说明** agent-spec 2.0.0-rc.3。`src/milestone/ael.rs` 的 `select`、`rust_bundle` 和 `verify`
 对接本地 AEL 分支。本章以 AEL 0.3.0 分支 `6994c29` 的交付脚本和读取器为准。

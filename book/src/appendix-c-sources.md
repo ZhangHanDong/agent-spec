@@ -1,6 +1,6 @@
 # 附录 C 本书如何验证示例
 
-想复核一句结论，可以从下面的文件和符号开始。本书以 agent-spec 2.0.0-rc.2 为准。
+想复核一句结论，可以从下面的文件和符号开始。本书以 agent-spec 2.0.0-rc.3 为准。
 核对示例时先运行 `target/debug/agent-spec --version`。下列函数名可以帮你定位实现。
 
 ## 案例和实现
@@ -35,4 +35,4 @@ bash scripts/build-book.sh
 旧版书稿由 `REQ-AGENT-SPEC-BOOK` 和 `specs/task-agent-spec-book.spec.md` 对应的七项测试检查。
 新项目可以从[第 2 章的一份 Markdown](ch02-milestone.md)开始。
 
-**版本说明** agent-spec 2.0.0-rc.2。AEL、TLC 和 Lean 的实际前置条件见[第 9 章](ch09-ael.md)和[第 10 章](ch10-formal.md)。本书没有假定每个用户都安装了这些程序。
+**版本说明** agent-spec 2.0.0-rc.3。AEL、TLC 和 Lean 的实际前置条件见[第 9 章](ch09-ael.md)和[第 10 章](ch10-formal.md)。本书没有假定每个用户都安装了这些程序。

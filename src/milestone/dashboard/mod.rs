@@ -1,4 +1,5 @@
 //! A read-only status view. Only CLI arguments select files or projects.
+mod assurance;
 mod server;
 mod sources;
 mod watch;
@@ -18,9 +19,23 @@ pub struct Options {
     /// Include another project root in the dashboard. Repeat to add more.
     #[arg(long, requires = "dashboard", value_name = "DIR")]
     project: Vec<PathBuf>,
+    /// Show an example separately from workspace totals. Reads dashboard.json and ael.*.json too.
+    #[arg(
+        long,
+        requires = "dashboard",
+        value_name = "DIR",
+        conflicts_with = "output"
+    )]
+    example: Vec<PathBuf>,
     /// Also read a Markdown checklist or JSON task list relative to --code. Repeatable.
     #[arg(long, requires = "dashboard", value_name = "FILE")]
     tasks: Vec<PathBuf>,
+    /// Read a final AEL report or delivery JSON relative to --code. Repeatable.
+    #[arg(long, requires = "dashboard", value_name = "FILE")]
+    ael_report: Vec<PathBuf>,
+    /// Build a shareable snapshot. Omit logs and implicit AEL inputs, fail on read errors.
+    #[arg(long, requires = "output")]
+    publish: bool,
     /// Group tasks and existing evidence by delivery phase (project-relative JSON).
     #[arg(long, requires = "dashboard", value_name = "FILE")]
     roadmap: Option<PathBuf>,
@@ -46,21 +61,17 @@ pub fn run(
     format: SummaryFormat,
     lang: Option<Language>,
 ) -> Result<()> {
-    let workspace = Workspace::new(
-        root,
-        args.project,
-        args.tasks,
-        args.entry,
-        args.roadmap,
-        lang,
-    )?;
+    let workspace = Workspace::new(root, &args, lang)?;
     if matches!(format, SummaryFormat::Json) {
         if args.port.is_some() || args.output.is_some() {
             return Err("--format json cannot be combined with --port or --output".into());
         }
         println!("{}", serde_json::to_string_pretty(&workspace.read())?);
     } else if let Some(path) = args.output {
-        let snapshot = workspace.read();
+        let mut snapshot = workspace.read();
+        if args.publish {
+            snapshot.prepare_publication()?;
+        }
         let page = html(&snapshot, false)?;
         if path.as_os_str() == "-" {
             io::stdout().lock().write_all(page.as_bytes())?;
@@ -87,10 +98,27 @@ fn html(snapshot: &Snapshot, live: bool) -> Result<String> {
         .replace("{{lang}}", snapshot.language.text("en", "zh-CN"))
         .replace("{{live}}", if live { "true" } else { "false" })
         .replace("{{connect}}", if live { "'self'" } else { "'none'" })
-        .replace("{{style}}", include_str!("style.css"))
+        .replace(
+            "{{ael-text}}",
+            &include_str!("assurance-text.json").replace('<', "\\u003c"),
+        )
+        .replace(
+            "{{style}}",
+            concat!(
+                include_str!("style.css"),
+                "\n",
+                include_str!("assurance.css")
+            ),
+        )
         .replace(
             "{{script}}",
-            concat!(include_str!("import.js"), "\n", include_str!("app.js")),
+            concat!(
+                include_str!("import.js"),
+                "\n",
+                include_str!("assurance.js"),
+                "\n",
+                include_str!("app.js")
+            ),
         )
         .replace("{{data}}", &data))
 }

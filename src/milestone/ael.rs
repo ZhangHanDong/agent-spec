@@ -10,6 +10,8 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 
+pub(crate) const LATEST_REPORT: &str = ".agent-spec/ael/latest.report.json";
+
 #[derive(Deserialize)]
 struct Claim {
     claim: String,
@@ -38,6 +40,12 @@ struct Report {
 }
 
 impl Report {
+    fn save(&self, root: &Path) -> Result<()> {
+        spec::directory(&root.join(".agent-spec"), true)?;
+        spec::directory(&root.join(".agent-spec/ael"), true)?;
+        crate::evidence::save(&root.join(LATEST_REPORT), &self.json)
+    }
+
     fn show(self, format: SummaryFormat, lang: Language) -> ExitCode {
         let assessment = &self.json["assurance"];
         match format {
@@ -313,6 +321,18 @@ pub fn verify(
 ) -> Result<ExitCode> {
     let binary = executable(binary)?;
     let producer = producer.map(executable).transpose()?;
+    // A blocked or interrupted run must not leave a previous green report in
+    // the dashboard. Preserve immutable evidence bundles and user exports.
+    let latest = root.join(LATEST_REPORT);
+    if spec::directory(&root.join(".agent-spec"), false)?
+        && spec::directory(&root.join(".agent-spec/ael"), false)?
+    {
+        match latest.symlink_metadata() {
+            Ok(meta) if meta.is_file() => fs::remove_file(&latest)?,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            _ => return Err("expected a regular AEL dashboard report".into()),
+        }
+    }
     let inputs = runner::inputs(root, None)?;
     let context = inputs.fingerprint();
     let initial = assess(root, &binary, &context, &[])?;
@@ -331,6 +351,7 @@ pub fn verify(
              Use 'ael assurance collect' with a reviewed runner plan or supply a trusted producer.",
             "没有可定位的原生 Rust 测试。请用已评审的 AEL 执行计划收集证据，或指定可信的验证程序。"
         ));
+        initial.save(root)?;
         return Ok(initial.show(format, lang));
     }
     let ensure_fresh = || -> Result<()> {
@@ -370,5 +391,7 @@ pub fn verify(
     if !final_plan.is_null() && final_plan["revision"] != *revision {
         return Err("AEL revision changed during verification. Run verify again".into());
     }
+    ensure_fresh()?;
+    result.save(root)?;
     Ok(result.show(format, lang))
 }

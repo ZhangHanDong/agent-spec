@@ -1,0 +1,90 @@
+{
+  "status": "evaluated",
+  "diagnostics": [],
+  "assurance": {
+    "revision": "sample-pool-v1",
+    "context": "sample-only",
+    "require_complete": true,
+    "passed": false,
+    "coverage": {
+      "claims": 2, "undeclared_claims": 0, "obligations": 2, "scopes": 3,
+      "evaluated_scopes": 2, "supported_scopes": 2, "refuted_scopes": 0,
+      "conflicting_scopes": 0, "critical_gaps": 1, "stale_records": 1
+    },
+    "claims": [
+      {
+        "claim": "invariant.bounded",
+        "statement": "At most eight connections can be active at once.",
+        "critical": true,
+        "status": "verified_within_scope",
+        "obligations": [{
+          "id": "at_limit", "property": "Reject the ninth connection.",
+          "critical": true, "status": "verified_within_scope",
+          "scopes": [{
+            "scope": "native", "status": "verified_within_scope",
+            "checks": [{
+              "method": "unit_test", "verifier": "symbol:src/lib.rs#tests::refuses_ninth",
+              "argument": "Try to acquire a slot while all eight connections are active.",
+              "status": "verified_within_scope", "gaps": [], "observations": [0]
+            }]
+          }]
+        }]
+      },
+      {
+        "claim": "requirement.retry",
+        "statement": "A released slot is available to the next caller.",
+        "critical": true,
+        "status": "partially_verified",
+        "obligations": [{
+          "id": "release", "property": "Allow a retry after one connection closes.",
+          "critical": true, "status": "partially_verified",
+          "scopes": [
+            {
+              "scope": "native", "status": "verified_within_scope",
+              "checks": [{
+                "method": "integration_test", "verifier": "symbol:tests/retry.rs#accepts_retry",
+                "status": "verified_within_scope", "gaps": [], "observations": [1]
+              }]
+            },
+            {
+              "scope": "concurrent", "status": "unverified",
+              "checks": [{
+                "method": "tlc", "verifier": "file:models/Retry.tla",
+                "argument": "Explore the order of release and retry for two waiting clients.",
+                "mutations": ["forget_release"], "status": "unverified",
+                "gaps": ["missing_evidence"], "observations": [2]
+              }]
+            }
+          ]
+        }]
+      }
+    ],
+    "observations": [
+      {
+        "revision": "sample-pool-v1", "validity": "current",
+        "record": {
+          "claim": "invariant.bounded", "obligation": "at_limit", "scope": "native",
+          "method": "unit_test", "verifier": "symbol:src/lib.rs#tests::refuses_ninth",
+          "result": "supports", "producer": "sample-rust", "artifact": "example/limit.json"
+        }
+      },
+      {
+        "revision": "sample-pool-v1", "validity": "current",
+        "record": {
+          "claim": "requirement.retry", "obligation": "release", "scope": "native",
+          "method": "integration_test", "verifier": "symbol:tests/retry.rs#accepts_retry",
+          "result": "supports", "producer": "sample-rust", "artifact": "example/retry.json"
+        }
+      },
+      {
+        "revision": "sample-pool-v0", "validity": "stale",
+        "record": {
+          "claim": "requirement.retry", "obligation": "release", "scope": "concurrent",
+          "method": "tlc", "verifier": "file:models/Retry.tla",
+          "result": "supports", "producer": "sample-model", "artifact": "example/retry.log",
+          "mutations": {"forget_release": "killed"}
+        }
+      }
+    ]
+  }
+}

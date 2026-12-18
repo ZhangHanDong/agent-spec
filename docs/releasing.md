@@ -39,6 +39,8 @@ cargo build --locked --features full
 cargo build --locked -p rust-atlas --features cli
 target/debug/agent-spec verify milestone-core
 target/debug/agent-spec verify dashboard
+target/debug/agent-spec verify dashboard-roadmap
+python3 tests/dashboard_publish.py
 target/debug/agent-spec verify capacity --code examples/pool
 site_tests="$(mktemp -d)"
 npm install --prefix "$site_tests" --ignore-scripts --no-save jsdom@29.1.1
@@ -62,10 +64,10 @@ and tagged checkout must be clean.
 Use `release/<version>` for a candidate. A push runs the full workspace,
 contract, documentation, registry dry-run and offline site checks. Check
 the exact commit before publication. The production Pages job stays on
-`main`. For RC2 the maintainer approved merging the tested candidate into
-`main` to deploy the site. The crate and GitHub release remain prereleases.
+`main`. Fast-forward `main` to the tested release commit to deploy the
+site. The crate and GitHub release remain prereleases.
 
-Publish only `agent-spec 2.0.0-rc.2` for this candidate. The published
+Publish only `agent-spec 2.0.0-rc.3` for this candidate. The published
 `rust-atlas 0.4.0-rc.1` and graph provider `0.1.0` are unchanged. Verify
 the source archives and run both dry runs with registry access.
 
@@ -77,7 +79,8 @@ cargo publish --dry-run --locked -p agent-spec
 After the gates pass, publish the updated crate. Sign the tag for the
 same commit, then mark the GitHub release as a pre-release. Include
 `target/agent-spec-site.zip`, `docs/agent-docs.zip`, the sample
-`docs/dashboard.html` as `agent-spec-dashboard.html` and `SHA256SUMS`.
+`docs/dashboard.html` as `agent-spec-dashboard.html`, both
+`target/agent-spec-dashboard-{github,gitcode}.zip` kits and `SHA256SUMS`.
 Verify the deployed site and dashboard after merging into `main`.
 
 ## Publish Order

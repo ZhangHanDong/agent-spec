@@ -40,7 +40,7 @@ Reports put the original goal and open work ahead of the expandable test
 evidence. The goal heading selects the display language. Changing `--lang`
 leaves authored text, manual decisions and JSON evidence intact.
 
-Install the dashboard CLI with `cargo install --locked --version 2.0.0-rc.2 agent-spec`.
+Install the dashboard CLI with `cargo install --locked --version 2.0.0-rc.3 agent-spec`.
 `status --dashboard` aggregates milestones, Markdown checklists and task JSON
 for one or more projects. It listens on loopback unless the caller requests
 `--output` or `--format json`. The architecture view reads direct Rust module
@@ -52,6 +52,16 @@ When `status --help` lists `--roadmap`, a plan groups tasks by delivery phase.
 The resolver uses selected projects and loaded checklists. It reports ambiguous
 project names and unreadable milestone sources before counting a delivery.
 Manual checks shared across tasks leave unfinished manual-only tasks open.
+
+In RC3, `--example DIR` adds an isolated entry to the same
+dashboard. The JSON response separates `examples` from `projects`. Switching
+views and exporting a selection never combines the two.
+
+For a local AEL review, use `--ael-report FILE` to select a specific report.
+The language selector in the header changes how rules and checks are displayed.
+`src/milestone/dashboard/assurance-text.json` pairs reviewed wording with the
+original properties. `tests/dashboard.cjs` checks the rendered page and
+`tests/dashboard.rs` checks the CLI's offline payload and language settings.
 
 Milestone checks resolve test paths in each Cargo target. Conditional declarations
 with the same path are ambiguous even if only one alternative has a binding.

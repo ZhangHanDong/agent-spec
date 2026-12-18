@@ -26,7 +26,9 @@
 
   function showExample() {
     document.body.classList.toggle("broken", broken);
-    each("[data-dashboard]", el => { el.href = "dashboard.html?lang=" + (zh ? "zh" : "en"); });
+    each("[data-dashboard]", el => {
+      el.href = "dashboard.html?lang=" + (zh ? "zh" : "en") + (el.dataset.dashboard === "ael" ? "&view=ael" : "");
+    });
     each("[data-lesson]", el => { el.href = lessonHref(el.dataset.lesson); });
     each("[data-rule]", el => el.setAttribute("aria-pressed", (el.dataset.rule === "inclusive") === broken));
     one("#request").textContent = broken ? localize("Admitted", "放行") : localize("Rejected", "拒绝");
@@ -211,11 +213,11 @@
       one("#withDocs").checked && "--docs"
     ].filter(Boolean);
     const commands = cli ? [
-      "cargo install --locked --version 2.0.0-rc.2 agent-spec",
+      "cargo install --locked --version 2.0.0-rc.3 agent-spec",
       "agent-spec --version",
       "agent-spec status --dashboard" + (zh ? " --lang zh" : "")
     ] : [
-      "git clone --branch v2.0.0-rc.2 https://github.com/ZhangHanDong/agent-spec.git",
+      "git clone --branch v2.0.0-rc.3 https://github.com/ZhangHanDong/agent-spec.git",
       "cd agent-spec",
       ["bash install-skills.sh", ...flags].join(" "),
       ...(one("#withDocs").checked ? ['export PATH="$HOME/.local/bin:$PATH"', "agent-docs check README.md"] : []),
@@ -232,7 +234,7 @@
 
   function translate() {
     document.documentElement.lang = zh ? "zh-Hans" : "en";
-    document.title = localize(initialTitle, "agent-spec 2.0 RC2 · 一个里程碑，一份规格");
+    document.title = localize(initialTitle, "agent-spec 2.0 RC3 · 一个里程碑，一份规格");
     description.content = localize(initialDescription, "用 Markdown 写下里程碑，绑定关键 Rust 测试，让 Agent 按需选择检查并展示验收证据。");
     translations.forEach((en, el) => { el.textContent = localize(en, el.dataset.zh); });
     each("[data-label-zh]", el => {

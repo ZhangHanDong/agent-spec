@@ -22,14 +22,14 @@ bash install-skills.sh
 
 默认复制一个 `agent-spec` 技能。Codex 读 `$CODEX_HOME/skills`，未设置时使用 `~/.codex/skills`。
 Claude Code 使用 `~/.claude/skills`。可用 `AGENT_SPEC_SKILLS_DIR` 指定其他目标。
-重新打开会话后，先用 `agent-spec --version` 确认命令行解析到了 2.0.0-rc.2。
+重新打开会话后，先用 `agent-spec --version` 确认命令行解析到了 2.0.0-rc.3。
 
 ## 怎样向 Agent 提问
 
 | 给 Agent 的任务 | 期待看到的动作 |
 | --- | --- |
 | 「用 $agent-spec 看 examples/pool 的进度。只读，不要跑测试。」 | 看 `status` 或 `report`。没有记录就说明尚未验证。 |
-| 「用 $agent-spec 打开当前仓库和 examples/pool 的实时看板。」 | 检查 `status --help` 是否支持 `--dashboard`。支持时用 `--project examples/pool` 追加项目，打开本机地址。 |
+| 「用 $agent-spec 打开当前仓库和 examples/pool 的实时看板。」 | 用 `--example examples/pool` 把示例单列在同一看板。要把另一个真实项目计入进度时用 `--project DIR`。 |
 | 「有人能建立第 9 个连接。复现并修好，别改变上限。」 | 先找 `ninth`，复现失败，修复后再验证。沿用原里程碑。 |
 | 「新增一个可配置的上限，列出要验收的结果。」 | 先确认默认值、合法范围和超限行为。目标明确后再写新规格。 |
 
@@ -54,4 +54,4 @@ TLC、Lean 和 AEL 程序仍由项目准备。同时使用文档工程可加 `--
 Skill 是 Agent 读取的操作指引。具体执行仍由 Agent 按任务和授权选择，CLI 不会因为目录里多了一个技能就启动它。
 想知道选择是否合适，可以让 Agent 在交付时说明测试覆盖的承诺、没检查的部分及仍须人判断的事项。
 
-**版本说明** agent-spec 2.0.0-rc.2。入口在 `skills/agent-spec/SKILL.md`，按需读取的文件在同目录的 `references/`。安装范围由 `install-skills.sh` 决定。
+**版本说明** agent-spec 2.0.0-rc.3。入口在 `skills/agent-spec/SKILL.md`，按需读取的文件在同目录的 `references/`。安装范围由 `install-skills.sh` 决定。

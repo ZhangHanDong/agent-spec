@@ -37,6 +37,19 @@ fn reply(out: &mut TcpStream, status: &str, mime: &str, body: &str) -> io::Resul
     out.write_all(body.as_bytes())
 }
 
+// Only presentation preferences travel in a link. In particular the URL can
+// never add a report or widen the workspace chosen on the command line.
+fn dashboard_page(request: &str) -> bool {
+    request == "GET / HTTP/1.1"
+        || request
+            .strip_prefix("GET /?")
+            .and_then(|s| s.strip_suffix(" HTTP/1.1"))
+            .is_some_and(|s| {
+                s.split('&')
+                    .all(|p| matches!(p, "lang=zh" | "lang=en" | "view=ael"))
+            })
+}
+
 fn respond(stream: &mut TcpStream, host: &str, workspace: &Workspace, watch: &Watch) -> Result<()> {
     stream.set_read_timeout(Some(Duration::from_secs(3)))?;
     stream.set_write_timeout(Some(Duration::from_secs(5)))?;
@@ -63,7 +76,7 @@ fn respond(stream: &mut TcpStream, host: &str, workspace: &Workspace, watch: &Wa
     }
     let (mime, body) = match request.as_str() {
         "GET /events HTTP/1.1" => return watch.subscribe(stream),
-        "GET / HTTP/1.1" => ("text/html", html(&workspace.read(), true)?),
+        page if dashboard_page(page) => ("text/html", html(&workspace.read(), true)?),
         "GET /data.json HTTP/1.1" => (
             "application/json",
             serde_json::to_string(&workspace.read())?,

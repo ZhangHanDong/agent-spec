@@ -6,8 +6,8 @@
 ## 先试一份清单
 
 在官网点「看板」打开示例。想在断网时使用，可以在「如何跟进多个项目？」下点「下载离线看板」。
-下载的 HTML 文件可直接在浏览器打开。左下角可以切换中英文。
-点「打开清单」，选择一份或多份 UTF-8 的 `.md`、`.json` 文件。
+下载的 HTML 文件可直接在浏览器打开。新版看板的顶栏有「中文 / EN」切换按钮，手机和离线页面也能使用。
+点「打开文件」，选择一份或多份 UTF-8 的 `.md`、`.json` 文件。新版看板也可以打开 AEL 保障报告。
 浏览器只在当前页面读取选择的内容，刷新页面会回到原来的示例或快照。
 
 把下面几行保存为 `tasks.md`，观察四个阶段的区别。
@@ -28,26 +28,30 @@
 
 ## 让页面跟着项目更新
 
-看板从 RC2 开始提供。安装时请指定版本，再到有里程碑或任务清单的项目根目录启动看板。
+RC3 包含路线图、独立示例、AEL 保障视图和发布功能。安装后，在有里程碑或任务清单的项目根目录启动看板。
 
 ```bash
-cargo install --locked --version 2.0.0-rc.2 agent-spec
+cargo install --locked --version 2.0.0-rc.3 agent-spec
 agent-spec status --dashboard --lang zh
 ```
 
-如果要同时查看本仓库和连接池示例，请在 RC2 源码根目录构建一次。以下示例使用本地二进制。
+要在一个入口查看本仓库和示例，请先按 `Ctrl+C` 停止上面的服务，再从 RC3 仓库根目录启动。
 
 ```bash
-cargo build --locked
-target/debug/agent-spec status --dashboard --lang zh \
-  --entry src/milestone/main.rs --project examples/pool
+agent-spec status --dashboard --lang zh --port 8765 \
+  --entry src/milestone/main.rs --example examples/pool
 ```
 
-打开终端打印的本机地址。左栏可以分别查看 agent-spec 和 pool。选择「架构」后，
-在下拉框中选 `runner`，可以沿导入关系定位 `bindings` 和 `spec`。
-用 `Ctrl+C` 退出。想保留固定书签，可指定 `--port 8765`，下次启动仍使用同一端口。
+打开 `http://127.0.0.1:8765/`。默认显示真实工作区。左栏「示例」下的 `pool` 可以单独查看任务、架构和 AEL 保障。
+点「返回工作区」回到原来的视图和筛选。示例里的受阻任务和证据缺口只影响示例本身。
+用 `Ctrl+C` 退出。保留一个书签即可，换视图时无需再启动服务。
 
-看板监听项目文件和 `.agent-spec/milestones/` 下的验收记录。
+`--project DIR` 会把另一个项目计入工作区。`--example DIR` 把演示材料单列在左栏，两者都可以重复指定。
+示例目录沿用常规清单和里程碑规则，另读取目录顶层的 `dashboard.json` 和 `ael.*.json`，忽略缓存的 AEL 报告。
+例如，把几份最终报告分别命名为 `ael.complete.json` 和 `ael.partial.json`，放在同一个示例目录里，就能对照查看。
+工作区和示例各自导出快照。命令行使用 `--output` 或 `--publish` 时要省略 `--example`。
+
+看板监听项目文件、`.agent-spec/milestones/` 下的验收记录和 `.agent-spec/ael/` 下的报告。
 收到通知后重新读取，页面可见时每 10 秒再核对一次。也可以点刷新按钮。
 连接中断会显示上次读取时间和断开提示。只有在另一个终端主动运行 `verify` 才会更新测试证据。
 如果改过 Rust 源码，先看证据是否过期，再决定是否复验。
@@ -56,9 +60,12 @@ target/debug/agent-spec status --dashboard --lang zh \
 | --- | --- |
 | 指定主项目 | `--code DIR`，默认为当前目录 |
 | 加入其他项目 | 重复 `--project DIR`，每个目录独立发现清单 |
+| 单独查看示例 | 重复 `--example DIR`，JSON 输出中单列为 `examples`，不计入 `projects` |
 | 补充任务文件 | 重复 `--tasks FILE`，相对于主项目根目录 |
 | 指定主项目的 Rust 入口 | `--entry FILE`，相对于主项目根目录 |
 | 保存单文件网页 | `--output FILE`，写到当前目录的指定路径，拒绝覆盖，`-` 表示标准输出 |
+| 读取 AEL 报告 | `--ael-report FILE`，相对于主项目，可重复指定 |
+| 准备发布 | `--publish --output FILE`，只带入指定的 AEL 报告，省略运行细节，来源错误时停止 |
 | 给工具读取 | `--format json`，一次性输出 `schema`、`updated_at` 和 `projects` |
 
 `--output`、`--format json` 和 `--port` 三选一。省略时在 `127.0.0.1` 的可用端口启动服务。
@@ -97,14 +104,48 @@ target/debug/agent-spec status --dashboard --lang zh \
 `--format json` 的读取错误保存在每个项目的 `issues` 中，架构解析错误单独放在 `architecture_error`。
 查看进度的退出码不代表验收结论。
 
-## 按交付阶段查看任务
+## AEL 保障视图
 
-本分支的源码构建提供 `--roadmap`。已发布的 `2.0.0-rc.2` 还没有这个选项。省略它时保留原有的项目视图。
-在仓库根目录构建并试用[连接池路线图](../examples/pool/roadmap.json)。
+在上面的看板中选「示例」下的 `pool`，再选「AEL 保障」。两条主张和三种场景是演示数据。
+先看每份报告顶部的 AEL 判定、已支持场景和关键缺口。在工作区中，`?view=ael&lang=zh` 可直接打开真实项目的保障视图。
+展开一条主张，可以看到它要求满足的规则。AEL 把每条规则称为「验证义务」。
+连接池示例中的「连接释放后允许重试」标识为 `release`。旧的 TLC 记录支持重试行为，但当前版本仍缺少并发场景的证据。
+搜索「允许重试」、`release` 或 `Retry.tla` 都能定位这条规则。
+
+在顶栏切换语言时，搜索词、筛选和已展开的检查会保留。点「查看报告原文」核对原始表述。
+看板内置连接池和本仓库自举报告的双语说明。其他项目的规则直接显示报告中的 `property`。
+相同标识可以有不同含义，改过的规则也会显示作者原文。切换语言不会改写证据或判定。
+
+在 [agent-spec 的自举规格](../scripts/formal/system.k)中，`fresh` 要求下次查看状态时识别过期证据，
+`skip` 要求跳过的测试不得计入通过数。看到 `skip` 旁边的「范围内已验证」，表示已验证这条计数规则。
+另见[第 10 章的两个反例](../book/src/ch10-formal.md)。
+
+在自己的项目中，按[验证指南](ael-evaluation.md)运行可信的 AEL。以下两条命令可以在不同终端运行。
 
 ```bash
-cargo build --locked
-target/debug/agent-spec status --dashboard --lang zh --code examples/pool --roadmap roadmap.json
+agent-spec verify --ael "$AEL_BIN"
+agent-spec status --dashboard --lang zh
+```
+
+- 默认逐项目查看 `.agent-spec/ael/latest.report.json` 和 `.agent-spec/ael/report.json`。
+  第一份是 CLI 缓存，下一次验证开始时撤下前一次结果，完成评估后原子写入。首次结构检查就被阻止时没有新的评估缓存。
+  第二份可放自行导出的报告。不会遍历历史目录或根据 `*.evidence.json`、`*.results.json` 推测结论。
+- 可重复使用 `--ael-report FILE` 替换主项目的默认选择。接受项目内的最终 AEL JSON 和 `ael-delivery/1`。
+  交付包中选中的主张标为「交付项」，覆盖数字和判定仍属于整份报告。路径规则与 `--tasks` 相同。
+  离线页面用「打开文件」读取本地报告，也可以同时选择任务清单。
+- 最新缓存会核对 Rust 输入指纹。输入变化后只展示历史结果。外部报告标为未核对本地输入。
+  所有视图均保留 AEL 当时记录的证据时效。看板不会重新验证 AEL 规格、执行验证器或打开证据中引用的文件。
+- 每份报告独立计数。AEL 判定采用报告的 `assurance.passed`，覆盖范围和里程碑进度分别展示。
+  错误的索引、错配的交付版本和无效输入会出现在 `ael_issues`，可读的报告在 `ael_reports`。
+  重新导出整个项目时包含这些报告，单独导出任务清单时移除报告。
+
+## 按交付阶段查看任务
+
+使用 `--roadmap` 按交付阶段分组。省略此选项时保留项目视图。
+先停止上面的服务，再从仓库根目录试用[连接池路线图](../examples/pool/roadmap.json)。
+
+```bash
+agent-spec status --dashboard --lang zh --port 8765 --code examples/pool --roadmap roadmap.json
 ```
 
 列表里只有一条任务 `pool.admit`。点开可以看到第八和第九个连接的验收条件，以及一项高峰期检查。
@@ -160,6 +201,8 @@ target/debug/agent-spec status --dashboard --lang zh --code examples/pool --road
 加上 `--format json` 可以读取 `roadmap.totals` 及各阶段的 `totals`，分别统计任务交付、测试通过和人工确认。
 每个任务的 `requires` 和 `optional` 是本次快照内的 `roadmap.evidence` 数组下标，人工检查按 ID 查询 `roadmap.checks`。
 原始项目数据保留在 `projects`。跨快照追踪任务请使用任务 ID。
+只有主项目及 `--project` 选中的项目能为路线图提供证据。`--example` 中即使有同名的验收键也不会参与匹配。
+选中一个阶段再导出，快照仍包含全部阶段和真实项目的源数据及报告。用 `--publish` 生成公开页面时，项目和路线图都会移除测试日志。
 
 ## 接入其他语言或 SDD 工具
 
@@ -206,3 +249,6 @@ Rust 默认从 `src/lib.rs` 和 `src/main.rs` 读取直接声明的模块。
 实时页面的「导出快照」保留左栏所选项目或清单及项目架构。启用路线图时，即使选中单个阶段也会导出全部阶段和全部项目的原始数据。搜索和状态筛选只影响显示。
 HTML 内嵌任务正文、引用、测试位置和已有的失败摘要，可能包含业务信息。
 分享前请核对内容。本机服务只绑定回环地址，无身份认证，适合在个人开发机上使用。
+
+要自动发布到 GitHub Pages 或 GitCode，请按[发布指南](dashboard-publishing.md)配置。
+普通离线快照包含更多调试信息。流水线用 `--publish`，排除运行日志和未选择的 AEL 报告。

@@ -97,7 +97,9 @@ flowchart LR
 
 本地结果和证据包按内容摘要存在 `.agent-spec/ael/`，建议加入目标项目的 Git 忽略列表。
 标准错误输出证据包路径，`--format json` 的标准输出保留 AEL 报告。CI 应保留原始结果并验证来源。
-`status`、`graph` 和 `report` 仍读取 Markdown 工作流。AEL 项目的架构和实体关系可以用
+新版 CLI 还会把最后一次完成评估的结果缓存到 `.agent-spec/ael/latest.report.json`。
+打开 [AEL 保障视图](dashboard.md) 查看，或用 `status --dashboard --ael-report FILE` 指定项目内的最终报告。
+普通里程碑的 `status`、`graph` 和 `report` 仍读取 Markdown 工作流。AEL 项目的架构和实体关系可以用
 `ael inspect --mermaid` 查看。
 
 ## 把交付结果交给人读

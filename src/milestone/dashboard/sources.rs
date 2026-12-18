@@ -1,6 +1,6 @@
-use super::{Language, Result};
+use super::{Language, Options, Result, assurance};
 use crate::runner::{Outcome, Verdict};
-use crate::{evidence, graph, spec};
+use crate::{ael, evidence, graph, spec};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::fs;
@@ -12,8 +12,11 @@ mod roadmap;
 pub(super) struct Workspace {
     roadmap: Option<PathBuf>,
     pub(super) roots: Vec<PathBuf>,
+    project_count: usize,
     entry: Option<PathBuf>,
     extra: Vec<PathBuf>,
+    reports: Vec<PathBuf>,
+    publish: bool,
     language: Option<Language>,
 }
 
@@ -24,6 +27,8 @@ pub(super) struct Snapshot {
     roadmap: Option<roadmap::Roadmap>,
     updated_at: u64,
     projects: Vec<Project>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    examples: Vec<Project>,
     #[serde(skip)]
     pub(super) language: Language,
 }
@@ -33,6 +38,8 @@ struct Project {
     name: String,
     groups: Vec<Group>,
     issues: Vec<Issue>,
+    ael_reports: Vec<assurance::Report>,
+    ael_issues: Vec<Issue>,
     #[serde(skip_serializing_if = "Option::is_none")]
     architecture: Option<graph::Graph>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -43,6 +50,68 @@ struct Project {
 struct Issue {
     path: PathBuf,
     message: String,
+}
+
+impl Issue {
+    fn new(root: &Path, path: &Path, error: Box<dyn std::error::Error>) -> Self {
+        Self {
+            path: path.into(),
+            message: error
+                .to_string()
+                .replace(root.to_string_lossy().as_ref(), "."),
+        }
+    }
+}
+
+impl Snapshot {
+    pub(super) fn prepare_publication(&mut self) -> Result<()> {
+        let mut has_data = false;
+        for project in &mut self.projects {
+            if let Some(issue) = project.issues.iter().chain(&project.ael_issues).next() {
+                return Err(format!(
+                    "{}: {}: {}",
+                    project.name,
+                    issue.path.display(),
+                    issue.message
+                )
+                .into());
+            }
+            if let Some(message) = &project.architecture_error {
+                return Err(format!("{}: {message}", project.name).into());
+            }
+            has_data |= !project.groups.is_empty()
+                || !project.ael_reports.is_empty()
+                || project.architecture.is_some();
+            for report in &mut project.ael_reports {
+                report.redact();
+            }
+            for group in &mut project.groups {
+                match group {
+                    Group::Milestone {
+                        items, references, ..
+                    } => {
+                        references.clear();
+                        for item in items {
+                            item.detail.clear();
+                        }
+                    }
+                    Group::Markdown { items, .. } | Group::Json { items, .. } => {
+                        for item in items {
+                            item.detail = None;
+                        }
+                    }
+                }
+            }
+        }
+        if let Some(plan) = &mut self.roadmap {
+            plan.redact();
+            has_data |= plan.has_tasks();
+        }
+        if !has_data {
+            return Err("no dashboard sources to publish".into());
+        }
+        Ok(())
+    }
 }
 
 #[derive(Serialize)]
@@ -120,19 +189,24 @@ enum Status {
 }
 
 impl Workspace {
-    pub fn new(
-        root: PathBuf,
-        projects: Vec<PathBuf>,
-        tasks: Vec<PathBuf>,
-        entry: Option<PathBuf>,
-        roadmap: Option<PathBuf>,
-        language: Option<Language>,
-    ) -> Result<Self> {
+    pub fn new(root: PathBuf, args: &Options, language: Option<Language>) -> Result<Self> {
         let mut roots = vec![root];
-        for dir in projects {
+        for dir in &args.project {
             let dir = dir
                 .canonicalize()
                 .map_err(|e| format!("{}: {e}", dir.display()))?;
+            if !roots.contains(&dir) {
+                roots.push(dir);
+            }
+        }
+        let project_count = roots.len();
+        for dir in &args.example {
+            let dir = dir
+                .canonicalize()
+                .map_err(|e| format!("{}: {e}", dir.display()))?;
+            if roots[..project_count].contains(&dir) {
+                return Err("an example cannot also be a workspace project".into());
+            }
             if !roots.contains(&dir) {
                 roots.push(dir);
             }
@@ -143,7 +217,7 @@ impl Workspace {
             }
         }
         let mut extra = Vec::new();
-        for file in tasks {
+        for file in &args.tasks {
             let path: PathBuf = file
                 .components()
                 .filter(|c| *c != Component::CurDir)
@@ -161,7 +235,25 @@ impl Workspace {
             }
             extra.push(path);
         }
-        if let Some(path) = &entry
+        let mut reports = Vec::new();
+        for file in &args.ael_report {
+            let path: PathBuf = file
+                .components()
+                .filter(|c| *c != Component::CurDir)
+                .collect();
+            if path
+                .components()
+                .any(|c| !matches!(c, Component::Normal(_)))
+                || path.extension().is_none_or(|e| e != "json")
+                || path.to_str().is_none()
+            {
+                return Err(
+                    "--ael-report expects a project-relative .json file without '..'".into(),
+                );
+            }
+            reports.push(path);
+        }
+        if let Some(path) = &args.entry
             && (path
                 .components()
                 .any(|c| !matches!(c, Component::Normal(_) | Component::CurDir))
@@ -169,7 +261,7 @@ impl Workspace {
         {
             return Err("--entry expects a project-relative Rust file".into());
         }
-        if let Some(path) = &roadmap
+        if let Some(path) = &args.roadmap
             && (!path
                 .components()
                 .all(|c| matches!(c, Component::Normal(_) | Component::CurDir))
@@ -179,10 +271,13 @@ impl Workspace {
             return Err("--roadmap expects a project-relative .json file without '..'".into());
         }
         Ok(Self {
-            roadmap,
+            roadmap: args.roadmap.clone(),
             roots,
-            entry,
+            project_count,
+            entry: args.entry.clone(),
             extra,
+            reports,
+            publish: args.publish,
             language,
         })
     }
@@ -191,6 +286,7 @@ impl Workspace {
         let mut language = self.language;
         let mut projects = Vec::new();
         for (i, root) in self.roots.iter().enumerate() {
+            let example = i >= self.project_count;
             let mut project = Project {
                 name: root
                     .file_name()
@@ -199,6 +295,8 @@ impl Workspace {
                     .into_owned(),
                 groups: vec![],
                 issues: vec![],
+                ael_reports: vec![],
+                ael_issues: vec![],
                 architecture: None,
                 architecture_error: None,
             };
@@ -217,6 +315,18 @@ impl Workspace {
                 projects.push(project);
                 continue;
             }
+            let mut files = BTreeSet::new();
+            if example {
+                // Only an explicitly chosen example directory opts into sample files.
+                // Never mix an example with the project's cached AEL verdict.
+                if let Err(e) = project.load_example_files(root, &mut files) {
+                    project.issue(root, Path::new("."), e);
+                }
+            } else if i == 0 && !self.reports.is_empty() {
+                project.load_reports(root, &self.reports);
+            } else if !self.publish {
+                project.discover_reports(root);
+            }
             let entry = if i == 0 { self.entry.as_deref() } else { None };
             match graph::dependencies(root, entry) {
                 Ok(graph) => project.architecture = graph,
@@ -225,7 +335,6 @@ impl Workspace {
                         Some(e.to_string().replace(root.to_string_lossy().as_ref(), "."))
                 }
             }
-            let mut files = BTreeSet::new();
             if i == 0 {
                 files.extend(self.extra.iter().cloned());
             }
@@ -241,6 +350,7 @@ impl Workspace {
                     project.issue(root, Path::new(folder), e);
                 }
             }
+            let mut project_language = language;
             let mut seen = BTreeSet::new();
             for file in files {
                 let path = match source_path(root, &file) {
@@ -253,15 +363,19 @@ impl Workspace {
                 if !seen.insert(path.clone()) {
                     continue;
                 }
-                match project.load(root, &path, &mut language) {
+                match project.load(root, &path, &mut project_language) {
                     Ok(group) => project.groups.push(group),
                     Err(e) => project.issue(root, &path, e),
                 }
             }
+            if !example {
+                language = project_language;
+            }
             projects.push(project);
         }
+        let examples = projects.split_off(self.project_count);
         let roadmap = self.roadmap.as_ref().map(|file| {
-            match roadmap::read(&self.roots, &projects, file) {
+            match roadmap::read(&self.roots[..self.project_count], &projects, file) {
                 Ok(plan) => plan,
                 Err(error) => {
                     projects[0].issue(&self.roots[0], file, error);
@@ -278,6 +392,7 @@ impl Workspace {
                 .unwrap_or_default()
                 .as_secs(),
             projects,
+            examples,
             language: language.unwrap_or(Language::En),
         }
     }
@@ -301,7 +416,7 @@ fn source_path(root: &Path, path: &Path) -> Result<PathBuf> {
     if !directory(root, path.parent().unwrap_or(Path::new("")))?
         || !file.symlink_metadata()?.is_file()
     {
-        return Err("expected a regular task file inside the project".into());
+        return Err("expected a regular file inside the project".into());
     }
     Ok(file.canonicalize()?.strip_prefix(root)?.to_path_buf())
 }
@@ -343,13 +458,58 @@ fn discover(root: &Path, folder: &str, files: &mut BTreeSet<PathBuf>) -> Result<
 }
 
 impl Project {
+    fn load_example_files(&mut self, root: &Path, files: &mut BTreeSet<PathBuf>) -> Result<()> {
+        let mut reports = Vec::new();
+        for entry in fs::read_dir(root)? {
+            let name = entry?.file_name();
+            let Some(name) = name.to_str() else { continue };
+            if name == "dashboard.json" {
+                files.insert(name.into());
+            } else if name.starts_with("ael.") && name.ends_with(".json") {
+                reports.push(name.into());
+            }
+        }
+        reports.sort();
+        self.load_reports(root, &reports);
+        Ok(())
+    }
+
+    fn discover_reports(&mut self, root: &Path) {
+        let dir = Path::new(".agent-spec/ael");
+        let paths = [PathBuf::from(ael::LATEST_REPORT), dir.join("report.json")];
+        match directory(root, dir) {
+            Ok(true) => {
+                let available: Vec<_> = paths.into_iter().filter(|file| {
+                    !matches!(root.join(file).symlink_metadata(), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
+                }).collect();
+                self.load_reports(root, &available);
+            }
+            Ok(false) => {}
+            Err(e) => self.ael_issues.push(Issue::new(root, dir, e)),
+        }
+    }
+
+    fn load_reports(&mut self, root: &Path, files: &[PathBuf]) {
+        let mut seen = BTreeSet::new();
+        for file in files {
+            let path = match source_path(root, file) {
+                Ok(path) if !seen.contains(&path) => path,
+                Ok(_) => continue,
+                Err(e) => {
+                    self.ael_issues.push(Issue::new(root, file, e));
+                    continue;
+                }
+            };
+            seen.insert(path.clone());
+            match assurance::Report::read(root, path) {
+                Ok(report) => self.ael_reports.push(report),
+                Err(e) => self.ael_issues.push(Issue::new(root, file, e)),
+            }
+        }
+    }
+
     fn issue(&mut self, root: &Path, path: &Path, error: Box<dyn std::error::Error>) {
-        self.issues.push(Issue {
-            path: path.into(),
-            message: error
-                .to_string()
-                .replace(root.to_string_lossy().as_ref(), "."),
-        });
+        self.issues.push(Issue::new(root, path, error));
     }
 
     fn load(&mut self, root: &Path, path: &Path, language: &mut Option<Language>) -> Result<Group> {

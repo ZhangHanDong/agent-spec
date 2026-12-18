@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>agent-spec 2.0 RC2 · One milestone, one spec</title>
+  <title>agent-spec 2.0 RC3 · One milestone, one spec</title>
   <meta name="description" content="Write a Markdown milestone, bind its acceptance checks to Rust tests and review the evidence with one agent skill.">
   <meta name="theme-color" content="#f8f9f3">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
@@ -22,7 +22,7 @@
 <a class="skip" href="#main" data-zh="跳到正文">Skip to content</a>
 <header>
   <div class="wrap bar">
-    <a class="brand" href="#top"><img src="mark.svg" alt="" width="33" height="33">agent-spec<span class="version">v2.0.0-rc.2</span></a>
+    <a class="brand" href="#top"><img src="mark.svg" alt="" width="33" height="33">agent-spec<span class="version">v2.0.0-rc.3</span></a>
     <nav aria-label="Main" data-label-zh="主导航">
       <a href="learn.html?lang=en" data-lesson="spec" data-zh="交互教程">Tour</a>
       <a href="dashboard.html?lang=en" data-dashboard data-zh="看板">Dashboard</a>
@@ -186,7 +186,7 @@ Limit the pool to eight connections.
           <code>capacity/eighth · src/lib.rs → tests::admits_eighth<br>capacity/ninth · src/lib.rs → tests::refuses_ninth</code>
         </details>
         <div class="source-foot">
-          <a class="inline" href="https://github.com/ZhangHanDong/agent-spec/tree/v2.0.0-rc.2/examples/pool"><span data-zh="完整示例">Full example</span><svg class="icon"><use href="#out"/></svg></a>
+          <a class="inline" href="https://github.com/ZhangHanDong/agent-spec/tree/v2.0.0-rc.3/examples/pool"><span data-zh="完整示例">Full example</span><svg class="icon"><use href="#out"/></svg></a>
           <button type="button" id="alternate" data-zh="试试错误条件">Try the broken rule</button>
         </div>
       </div>
@@ -201,7 +201,7 @@ Limit the pool to eight connections.
       <blockquote data-zh="“用 $agent-spec 看看 examples/pool 里 capacity 的进度，先别重新跑测试。”">“Use $agent-spec to review capacity in examples/pool without rerunning tests.”</blockquote>
       <div class="skill-links">
         <a class="inline text-link" href="learn.html?lang=en#skill" data-lesson="skill"><span data-zh="切换任务，看 Agent 怎么选">See how the agent chooses</span><svg class="icon"><use href="#arrow"/></svg></a>
-        <a class="inline text-link" href="https://github.com/ZhangHanDong/agent-spec/blob/v2.0.0-rc.2/skills/agent-spec/SKILL.md"><span data-zh="查看入口技能">Read the skill</span><svg class="icon"><use href="#out"/></svg></a>
+        <a class="inline text-link" href="https://github.com/ZhangHanDong/agent-spec/blob/v2.0.0-rc.3/skills/agent-spec/SKILL.md"><span data-zh="查看入口技能">Read the skill</span><svg class="icon"><use href="#out"/></svg></a>
         </div>
     </div>
     <div class="routes">
@@ -212,11 +212,21 @@ Limit the pool to eight connections.
       </details>
       <details name="routes" id="dashboard">
         <summary data-zh="如何跟进多个项目？">How can I track several projects?</summary>
-        <p data-zh="在浏览器中查看四个开发阶段、验收依据和模块依赖。可以直接打开自己的 Markdown 或 JSON 清单，内容留在本机。RC2 的 CLI 还会监听文件变化。">Explore four stages of work, acceptance evidence and module dependencies. Open Markdown or JSON lists locally in your browser. The RC2 CLI also watches files for changes.</p>
+        <p data-zh="查看任务阶段、验收依据和模块依赖。打开 AEL 保障示例，搜索「允许重试」，用顶栏的「中文 / EN」对照规则和证据。你打开的清单和报告留在本机。">Explore tasks, acceptance evidence and module dependencies. In the AEL example, search for “retry” and switch between 中文 and EN to read the rule and its evidence. Files you open stay in your browser.</p>
         <code>agent-spec status --dashboard</code>
         <div class="skill-links">
           <a class="inline" href="dashboard.html?lang=en" data-dashboard><span data-zh="打开看板示例">Try the dashboard</span><svg class="icon"><use href="#arrow"/></svg></a>
+          <a class="inline" href="dashboard.html?lang=en&amp;view=ael" data-dashboard="ael"><span data-zh="查看 AEL 保障示例">Explore AEL assurance</span><svg class="icon"><use href="#arrow"/></svg></a>
           <a class="inline" href="dashboard.html" download="agent-spec-dashboard.html"><span data-zh="下载离线看板">Download offline dashboard</span><svg class="icon"><use href="#arrow"/></svg></a>
+        </div>
+      </details>
+      <details name="routes" id="publish-dashboard">
+        <summary data-zh="如何自动发布自己项目的看板？">How can I publish my project dashboard?</summary>
+        <p data-zh="选一个接入包，解压到项目根目录并检查新增的工作流。GitHub 需要将 Pages 来源设为 GitHub Actions。GitCode 默认生成可下载制品，配置站点后也能发布网页。已有官网时请先阅读指南，避免覆盖站点。">Unpack one kit in your project root and review the workflow. Choose GitHub Actions as your Pages source. GitCode produces a downloadable artifact and can update a separate site. Read the guide first if you already host a website.</p>
+        <div class="skill-links">
+          <a class="inline" href="agent-spec-dashboard-github.zip" download="agent-spec-dashboard-github.zip"><span data-zh="GitHub Pages 接入包">GitHub Pages kit</span><svg class="icon"><use href="#arrow"/></svg></a>
+          <a class="inline" href="agent-spec-dashboard-gitcode.zip" download="agent-spec-dashboard-gitcode.zip"><span data-zh="GitCode 接入包">GitCode kit</span><svg class="icon"><use href="#arrow"/></svg></a>
+          <a class="inline" href="https://github.com/ZhangHanDong/agent-spec/blob/v2.0.0-rc.3/docs/dashboard-publishing.md"><span data-zh="查看发布指南">Publishing guide</span><svg class="icon"><use href="#arrow"/></svg></a>
         </div>
       </details>
       <details name="routes" id="architecture">
@@ -248,7 +258,7 @@ Limit the pool to eight connections.
             <p id="delivery-note"></p>
           </div>
         </div>
-        <a class="inline" href="https://github.com/ZhangHanDong/agent-spec/blob/v2.0.0-rc.2/docs/ael-evaluation.md"><span data-zh="查看支持的 AEL 版本和方法">AEL setup and scope</span><svg class="icon"><use href="#out"/></svg></a>
+        <a class="inline" href="https://github.com/ZhangHanDong/agent-spec/blob/v2.0.0-rc.3/docs/ael-evaluation.md"><span data-zh="查看支持的 AEL 版本和方法">AEL setup and scope</span><svg class="icon"><use href="#out"/></svg></a>
       </details>
       <details name="routes" id="formal">
         <summary data-zh="如果两个请求争抢最后一个名额呢？">What if two requests race for the last slot?</summary>
@@ -279,7 +289,7 @@ Limit the pool to eight connections.
         </div>
         <div class="terminal">
           <button class="copy" type="button" data-copy="commands"><svg class="icon"><use href="#copy"/></svg><span data-zh="复制">Copy</span></button>
-          <pre id="commands" tabindex="0">git clone --branch v2.0.0-rc.2 https://github.com/ZhangHanDong/agent-spec.git
+          <pre id="commands" tabindex="0">git clone --branch v2.0.0-rc.3 https://github.com/ZhangHanDong/agent-spec.git
 cd agent-spec
 bash install-skills.sh --codex
 agent-spec verify capacity --code examples/pool</pre>
@@ -335,8 +345,8 @@ agent-spec verify capacity --code examples/pool</pre>
 <footer>
   <div class="wrap bar">
     <a class="brand" href="#top"><img src="mark.svg" alt="" width="28" height="28">agent-spec</a>
-    <span>v2.0.0-rc.2 · MIT</span>
-    <a href="https://github.com/ZhangHanDong/agent-spec/blob/v2.0.0-rc.2/CHANGELOG.md" data-zh="更新日志">Changelog</a>
+    <span>v2.0.0-rc.3 · MIT</span>
+    <a href="https://github.com/ZhangHanDong/agent-spec/blob/v2.0.0-rc.3/CHANGELOG.md" data-zh="更新日志">Changelog</a>
     <a href="learn.html?lang=en#challenge" data-lesson="challenge" data-zh="变异实验">Mutation lab</a>
     <a href="book/index.html" data-zh="2.0 中文手册">2.0 guide (中文)</a>
     <a href="https://github.com/ZhangHanDong/agent-spec">GitHub</a>

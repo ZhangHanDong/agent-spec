@@ -3,9 +3,9 @@
   "root": ".",
   "packages": [
     {
-      "id": "path+.#2.0.0-rc.2",
+      "id": "path+.#2.0.0-rc.3",
       "name": "agent-spec",
-      "version": "2.0.0-rc.2",
+      "version": "2.0.0-rc.3",
       "path": ".",
       "language": "rust",
       "kind": "workspace-member"
@@ -19,9 +19,9 @@
       "kind": "workspace-member"
     },
     {
-      "id": "path+crates/contract-tools#2.0.0-rc.2",
+      "id": "path+crates/contract-tools#2.0.0-rc.3",
       "name": "agent-spec-contract-tools",
-      "version": "2.0.0-rc.2",
+      "version": "2.0.0-rc.3",
       "path": "crates/contract-tools",
       "language": "rust",
       "kind": "workspace-member"

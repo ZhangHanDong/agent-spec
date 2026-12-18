@@ -8,7 +8,7 @@ The [milestone](pool/milestones/capacity.md) binds two acceptance items to
 the ninth connection fail verification. See the [quick start](../README.md).
 
 The [release rehearsal](pool/dashboard.json) is a separate illustrative JSON
-feed. With RC2 installed, run `agent-spec status --dashboard --code examples/pool --tasks dashboard.json`
+feed. With RC3 installed, run `agent-spec status --dashboard --code examples/pool --tasks dashboard.json`
 to see these external tasks alongside the actual milestone. Only the milestone
 reads local test receipts.
 

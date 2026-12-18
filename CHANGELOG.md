@@ -6,6 +6,34 @@ All notable changes to `agent-spec` are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.0.0-rc.3] - 2026-12-18
+
+Install with `cargo install --locked --version 2.0.0-rc.3 agent-spec`.
+The optional `rust-atlas 0.4.0-rc.1` and graph provider `0.1.0` are unchanged.
+Upgrading from RC1 or RC2 requires no Atlas rebuild. For 1.x upgrades,
+see the breaking changes under RC1.
+
+### Added
+
+- [Delivery roadmaps](docs/dashboard.md#按交付阶段查看任务) link tasks to
+  milestone tests and manual checks across projects. Use `--roadmap FILE`
+  to count each task once and review the evidence for each phase.
+- One [dashboard](docs/dashboard.md) can show separate examples with
+  `--example DIR`. Switch between English and Chinese and return to the
+  previous workspace selection. Examples stay out of real project totals.
+- The AEL tab reads the latest local evaluation or a selected report with
+  `--ael-report FILE`. Inspect obligations, missing checks and stale inputs
+  independently of task progress. Offline snapshots support the same view.
+- [GitHub Pages and GitCode workflows](docs/dashboard-publishing.md) can
+  publish a standalone page. Use `--publish --output index.html` to omit
+  run logs, include only selected AEL reports and stop on source errors.
+
+### Fixed
+
+- Changing Markdown status markers preserves task IDs. Ambiguous project
+  names and unreadable milestone sources keep affected deliveries open.
+  A shared signoff cannot finish planned work that has only manual checks.
+
 ## [2.0.0-rc.2] - 2026-12-17
 
 Install the candidate with `cargo install --locked --version 2.0.0-rc.2 agent-spec`.
@@ -713,7 +741,9 @@ See git history. 0.2.x established the core contract pipeline: `parse`, `lint`,
 `verify`, `lifecycle`, `guard`, `explain`, `stamp`, `contract`, `plan`, `graph`,
 the four verifier layers, run logging, and VCS-aware checkpoints.
 
-[Unreleased]: https://github.com/ZhangHanDong/agent-spec/compare/v2.0.0-rc.1...HEAD
+[Unreleased]: https://github.com/ZhangHanDong/agent-spec/compare/v2.0.0-rc.3...HEAD
+[2.0.0-rc.3]: https://github.com/ZhangHanDong/agent-spec/compare/v2.0.0-rc.2...v2.0.0-rc.3
+[2.0.0-rc.2]: https://github.com/ZhangHanDong/agent-spec/compare/v2.0.0-rc.1...v2.0.0-rc.2
 [2.0.0-rc.1]: https://github.com/ZhangHanDong/agent-spec/compare/v1.4.0...v2.0.0-rc.1
 [1.4.0]: https://github.com/ZhangHanDong/agent-spec/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/ZhangHanDong/agent-spec/compare/v1.2.0...v1.3.0

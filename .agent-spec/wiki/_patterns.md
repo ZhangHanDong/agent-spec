@@ -37,8 +37,12 @@ keep the task open until its evidence can be resolved unambiguously.
 
 Count checklist completion separately from acceptance. The dashboard labels
 external confirmations, reads current receipts for native checks and keeps
-items visible when evidence expires. The RC2 file watcher refreshes this
+items visible when evidence expires. The file watcher refreshes this
 view without invoking `verify`.
+
+An obligation ID is local to its claim. The dashboard matches the original
+property as well as the claim and ID before showing a bilingual explanation.
+Unrecognized properties keep their original text. AEL owns the verdict.
 
 The optional AEL producer reads the assurance revision before executing tests.
 Only declared native checks receive observations. Store results and bundles by

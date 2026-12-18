@@ -280,6 +280,7 @@ fn dashboard_live_view_rereads_only_the_configured_sources() {
     let page = get("/", addr);
     assert!(page.starts_with("HTTP/1.1 200") && page.contains("data-live=\"true\""));
     assert!(!page.contains("Secret"));
+    assert!(get("/?view=ael&lang=zh", addr).starts_with("HTTP/1.1 200"));
     let mut events = TcpStream::connect(addr).unwrap();
     events
         .set_read_timeout(Some(Duration::from_secs(8)))
@@ -313,6 +314,7 @@ fn dashboard_live_view_rereads_only_the_configured_sources() {
     );
     for path in [
         "/private.md",
+        "/?view=ael&ael-report=private.json",
         "/data.json?tasks=private.md",
         "/../private.md",
     ] {
@@ -328,6 +330,18 @@ fn dashboard_live_view_rereads_only_the_configured_sources() {
         .starts_with("HTTP/1.1 403")
     );
     assert!(!p.0.join(".agent-spec").exists());
+    p.write(".agent-spec/ael/report.json", SAMPLE);
+    assert_eq!(
+        read()["projects"][0]["ael_reports"][0]["assurance"]["coverage"]["scopes"],
+        1
+    );
+    p.write(".agent-spec/ael/report.json", "incomplete");
+    let next = read();
+    assert_eq!(
+        next["projects"][0]["ael_issues"].as_array().unwrap().len(),
+        1
+    );
+    assert_eq!(next["projects"][0]["ael_reports"], serde_json::json!([]));
 }
 
 #[test]
@@ -335,6 +349,11 @@ fn dashboard_rejects_incompatible_flags_and_untrusted_verdicts() {
     let p = Project::new();
     for args in [
         &["status", "--tasks", "plan.md"][..],
+        &["status", "--ael-report", "report.json"][..],
+        &["status", "--dashboard", "--ael-report", "../other.json"][..],
+        &["status", "--dashboard", "--ael-report", "/tmp/other.json"][..],
+        &["status", "--dashboard", "--ael-report", "report.md"][..],
+        &["status", "--dashboard", "--publish"][..],
         &["status", "demo", "--dashboard"][..],
         &[
             "status",
@@ -400,7 +419,31 @@ fn dashboard_does_not_follow_linked_files_or_folders() {
     outside.write("tasks.md", "- [ ] External task");
     std::os::unix::fs::symlink(&outside.0, inside.0.join("docs")).unwrap();
     std::os::unix::fs::symlink(outside.0.join("tasks.md"), inside.0.join("tasks.md")).unwrap();
-    let result = inside.read(&["--tasks", "docs/tasks.md"]);
+    outside.write("report.json", SAMPLE);
+    std::os::unix::fs::symlink(outside.0.join("report.json"), inside.0.join("report.json"))
+        .unwrap();
+    let result = inside.read(&[
+        "--tasks",
+        "docs/tasks.md",
+        "--ael-report",
+        "docs/report.json",
+        "--ael-report",
+        "report.json",
+    ]);
+    assert_eq!(
+        result["projects"][0]["ael_issues"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert!(
+        result["projects"][0]["ael_reports"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    assert!(!result.to_string().contains("sample-pool-v1"));
     assert!(
         result["projects"][0]["groups"]
             .as_array()
@@ -542,6 +585,365 @@ fn dashboard_deduplicates_spelling_aliases_but_keeps_distinct_files() {
     let data = p.read(&["--tasks", "tasks.md", "--tasks", "./TASKS.md"]);
     let groups = data["projects"][0]["groups"].as_array().unwrap();
     assert_eq!(groups.len(), if distinct { 2 } else { 1 });
+}
+
+// The published crate can run this test without the nested pool workspace.
+const SAMPLE: &str = r#"{
+    "status":"evaluated",
+    "assurance":{
+        "revision":"sample-pool-v1", "context":"different", "passed":false, "require_complete":true,
+        "coverage":{"claims":1, "obligations":1, "scopes":1, "evaluated_scopes":0,
+            "supported_scopes":0, "refuted_scopes":0, "conflicting_scopes":0, "critical_gaps":1, "stale_records":1},
+        "claims":[{"claim":"requirement.retry", "statement":"Retry", "critical":true, "status":"unverified",
+            "obligations":[{"id":"release", "property":"Release", "critical":true, "status":"unverified",
+                "scopes":[{"scope":"native", "status":"unverified", "checks":[{"method":"tlc",
+                    "verifier":"file:Retry.tla", "status":"unverified", "gaps":["missing_evidence"], "observations":[0]}]}]}]}],
+        "observations":[{"validity":"stale", "revision":"old", "record":{
+            "claim":"requirement.retry", "obligation":"release", "scope":"native", "method":"tlc",
+            "verifier":"file:Retry.tla", "result":"supports", "producer":"fixture", "artifact":"example/retry.log"}}]
+    }
+}"#;
+
+fn embedded_json(page: &str, id: &str) -> Value {
+    let start = format!(r#"<script type="application/json" id="{id}">"#);
+    let body = page
+        .split_once(&start)
+        .unwrap()
+        .1
+        .split_once("</script>")
+        .unwrap()
+        .0;
+    serde_json::from_str(body).unwrap()
+}
+
+// @spec: dashboard/examples
+#[test]
+fn dashboard_keeps_example_tasks_and_reports_out_of_workspace_totals_and_exports() {
+    let p = Project::new();
+    p.write("tasks.md", "- [x] Release");
+    p.write("real.json", SAMPLE);
+    p.write(
+        "pool/dashboard.json",
+        r#"{"title":"Pool","tasks":[{"text":"Retry","status":"blocked"}]}"#,
+    );
+    p.write("pool/ael.sample.json", SAMPLE);
+    p.write("controls/ael.2.json", SAMPLE);
+    p.write("controls/ael.1.json", SAMPLE);
+    p.write("controls/other.json", "not a report");
+    p.write(
+        "controls/.agent-spec/ael/report.json",
+        "do not use a local cache",
+    );
+    let only_real = p.read(&["--ael-report", "real.json"]);
+    assert!(only_real.get("examples").is_none());
+    let args = [
+        "--ael-report",
+        "real.json",
+        "--example",
+        "pool",
+        "--example",
+        "controls",
+        "--example",
+        "./pool",
+    ];
+    let combined = p.read(&args);
+    assert_eq!(combined["projects"], only_real["projects"]);
+    let examples = combined["examples"].as_array().unwrap();
+    assert_eq!(examples.len(), 2);
+    assert_eq!(examples[0]["groups"][0]["items"][0]["status"], "blocked");
+    assert_eq!(examples[0]["ael_reports"][0]["path"], "ael.sample.json");
+    assert_eq!(examples[1]["groups"], serde_json::json!([]));
+    assert_eq!(examples[1]["ael_issues"], serde_json::json!([]));
+    let reports = examples[1]["ael_reports"].as_array().unwrap();
+    assert_eq!(reports.len(), 2);
+    assert_eq!(reports[0]["path"], "ael.1.json");
+    assert_eq!(reports[1]["path"], "ael.2.json");
+    assert!(
+        !p.dashboard()
+            .args(["--project", "pool", "--example", "pool"])
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    let export = p
+        .dashboard()
+        .args(args)
+        .args(["--publish", "--output", "index.html"])
+        .output()
+        .unwrap();
+    assert!(!export.status.success());
+    assert!(!p.0.join("index.html").exists());
+    p.write("pool/ael.sample.json", "broken");
+    let broken = p.read(&args);
+    assert_eq!(broken["projects"], only_real["projects"]);
+    assert_eq!(
+        broken["examples"][0]["ael_issues"][0]["path"],
+        "ael.sample.json"
+    );
+
+    // Even a matching milestone in an example is outside the delivery plan.
+    p.write("pool/milestones/screen.md", ONE);
+    p.write("plan.json", &PLAN.replace(r#""project":".","#, ""));
+    let args = ["--roadmap", "plan.json", "--example", "pool"];
+    let missing = p.read(&args);
+    assert_eq!(missing["roadmap"]["evidence"], serde_json::json!([]));
+    assert_eq!(
+        missing["roadmap"]["phases"][0]["items"][0]["status"],
+        "attention"
+    );
+    p.write("milestones/screen.md", ONE);
+    let found = p.read(&args);
+    assert_eq!(found["roadmap"], p.read(&args[..2])["roadmap"]);
+    assert_eq!(found["roadmap"]["totals"]["evidence"], 1);
+    assert_eq!(found["roadmap"]["phases"][0]["items"][0]["status"], "todo");
+}
+
+// @spec: dashboard/obligations
+#[test]
+fn dashboard_bundles_scoped_obligation_titles_and_preserves_foreign_rules() {
+    let p = Project::new();
+    let unrelated = SAMPLE
+        .replace("\"release\"", "\"fresh\"")
+        .replace("\"Release\"", "\"Serve fresh data\"");
+    p.write("report.json", &unrelated);
+    let output = p
+        .dashboard()
+        .args(["--ael-report", "report.json", "--publish", "--output", "-"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let html = String::from_utf8(output.stdout).unwrap();
+    let data = embedded_json(&html, "snapshot");
+    let foreign = &data["projects"][0]["ael_reports"][0]["assurance"]["claims"][0];
+    assert_eq!(foreign["obligations"][0]["property"], "Serve fresh data");
+    let copy = embedded_json(&html, "ael-text");
+    let rules = copy["rules"].as_array().unwrap();
+    for (id, title) in [
+        ("fresh", "证据过期后不得通过验收"),
+        ("skip", "跳过的测试不得计入通过数"),
+    ] {
+        let rule = rules
+            .iter()
+            .find(|r| r["claim"] == "invariant.trustworthy_status" && r["id"] == id)
+            .unwrap();
+        assert_eq!(rule["zh"], title);
+        assert_ne!(rule["property"], foreign["obligations"][0]["property"]);
+        assert_ne!(rule["claim"], foreign["claim"]);
+        for field in ["en", "property", "detail_en", "detail_zh"] {
+            assert!(!rule[field].as_str().unwrap().trim().is_empty());
+        }
+    }
+}
+
+// @spec: dashboard/language
+#[test]
+fn dashboard_language_choices_keep_the_same_evidence_offline() {
+    let p = Project::new();
+    p.write("report.json", SAMPLE);
+    p.write("tasks.md", "- [x] 提交 review");
+    let args = ["--ael-report", "report.json"];
+    let expected = p.read(&args);
+    for (lang, tag) in [("zh", "zh-CN"), ("en", "en")] {
+        let output = p
+            .dashboard()
+            .args(args)
+            .args(["--lang", lang, "--output", "-"])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let html = String::from_utf8(output.stdout).unwrap();
+        assert!(html.contains(&format!(r#"<html lang="{tag}" data-live="false">"#)));
+        assert!(html.contains("connect-src 'none'"));
+        let snapshot = embedded_json(&html, "snapshot");
+        assert_eq!(snapshot["projects"], expected["projects"]);
+        assert_eq!(
+            snapshot["projects"][0]["ael_reports"][0]["assurance"]["passed"],
+            false
+        );
+        assert!(
+            embedded_json(&html, "ael-text")["rules"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|rule| ["zh", "en"]
+                    .iter()
+                    .all(|k| rule[k].as_str().is_some_and(|s| !s.is_empty())))
+        );
+    }
+}
+
+// @spec: dashboard/assurance
+#[test]
+fn dashboard_keeps_ael_reports_separate_from_tasks_and_each_other() {
+    let p = Project::new();
+    p.write("tasks.md", "- [ ] Open task");
+    p.write(".agent-spec/ael/record.evidence.json", SAMPLE);
+    p.write(".agent-spec/ael/record.results.json", SAMPLE);
+    assert_eq!(
+        p.read(&[])["projects"][0]["ael_reports"],
+        serde_json::json!([])
+    );
+    p.write(".agent-spec/ael/latest.report.json", SAMPLE);
+    let other = Project::new();
+    other.write(".agent-spec/ael/report.json", SAMPLE);
+    let data = p.read(&["--project", other.0.to_str().unwrap()]);
+    let projects = &data["projects"];
+    let reports = &projects[0]["ael_reports"];
+    assert_eq!(reports.as_array().unwrap().len(), 1);
+    assert_eq!(reports[0]["context_match"], false);
+    assert!(projects[1]["ael_reports"][0]["context_match"].is_null());
+    assert_eq!(projects[0]["groups"][0]["items"][0]["status"], "todo");
+    assert_eq!(projects[0]["groups"].as_array().unwrap().len(), 1);
+    assert_eq!(projects[1]["groups"], serde_json::json!([]));
+    let a = &reports[0]["assurance"];
+    assert_eq!(a["passed"], false);
+    assert_eq!(a["coverage"]["critical_gaps"], 1);
+    assert_eq!(a["coverage"]["supported_scopes"], 0);
+    assert_eq!(a["observations"][0]["validity"], "stale");
+    let check = &a["claims"][0]["obligations"][0]["scopes"][0]["checks"][0];
+    assert_eq!(check["method"], "tlc");
+    assert_eq!(check["gaps"][0], "missing_evidence");
+    assert_eq!(check["observations"][0], 0);
+    let mut envelope = serde_json::json!({
+        "format":"ael-delivery/1", "task":{"revision":"sample-pool-v1", "claims":["requirement.retry"], "request":"private note"},
+        "report":serde_json::from_str::<Value>(SAMPLE).unwrap()
+    });
+    p.write("delivery.json", &envelope.to_string());
+    p.write(
+        "blocked.json",
+        r#"{"status":"readonly_spec_blocked","diagnostics":[{"message":"review pins"}]}"#,
+    );
+    let data = p.read(&[
+        "--ael-report",
+        "delivery.json",
+        "--ael-report",
+        "./delivery.json",
+        "--ael-report",
+        "blocked.json",
+    ]);
+    let reports = &data["projects"][0]["ael_reports"];
+    assert_eq!(reports.as_array().unwrap().len(), 2);
+    assert_eq!(reports[0]["selected_claims"][0], "requirement.retry");
+    assert_eq!(reports[1]["diagnostics"][0]["message"], "review pins");
+    assert!(reports[1]["assurance"].is_null());
+    assert!(!data.to_string().contains("private note"));
+    envelope["task"]["revision"] = "bad".into();
+    p.write("delivery.json", &envelope.to_string());
+    p.write("partial.json", r#"{"version":1, "records":[]}"#);
+    p.write("invalid.json", &SAMPLE.replace("[0]", "[100]"));
+    let data = p.read(&[
+        "--ael-report",
+        "delivery.json",
+        "--ael-report",
+        "partial.json",
+        "--ael-report",
+        "invalid.json",
+    ]);
+    assert_eq!(
+        data["projects"][0]["ael_issues"].as_array().unwrap().len(),
+        3
+    );
+    assert_eq!(data["projects"][0]["ael_reports"], serde_json::json!([]));
+    assert!(data["projects"][0]["issues"].as_array().unwrap().is_empty());
+}
+
+// @spec: dashboard/publish
+#[test]
+fn dashboard_publication_selects_reports_and_fails_closed() {
+    let p = Project::new();
+    let publish = |args: &[&str]| {
+        p.dashboard()
+            .args(["--publish", "--output", "-"])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    p.write(".agent-spec/ael/latest.report.json", SAMPLE);
+    assert!(!publish(&[]).status.success());
+    p.write("tasks.md", "- [x] Ready");
+    let html = String::from_utf8(publish(&[]).stdout).unwrap();
+    assert!(!html.contains("sample-pool-v1"));
+    p.write("extra.json",r#"{"title":"Build","tasks":[{"text":"Site","status":"blocked","detail":"PRIVATE output"}]}"#);
+    let mut report: Value = serde_json::from_str(SAMPLE).unwrap();
+    report["diagnostics"] = serde_json::json!([{"message":"PRIVATE diagnostic"}]);
+    report["assurance"]["observations"][0]["record"]["reviewer"] = "PRIVATE reviewer".into();
+    report["assurance"]["claims"][0]["statement"] = "</script><script>window.injected=1".into();
+    report["extras"] = "PRIVATE extras".into();
+    p.write("public.json", &report.to_string());
+    let output = publish(&["--tasks", "extra.json", "--ael-report", "public.json"]);
+    assert!(output.status.success());
+    let html = String::from_utf8(output.stdout).unwrap();
+    assert!(html.contains("sample-pool-v1") && html.contains("Ready"));
+    assert!(html.contains(r#"\u003c/script>\u003cscript>window.injected"#));
+    assert!(!html.contains("PRIVATE") && !html.contains("example/retry.log"));
+    assert!(!html.contains(".agent-spec/ael/latest.report.json"));
+    for args in [
+        ["--tasks", "missing.md"],
+        ["--ael-report", "missing.json"],
+        ["--ael-report", "extra.json"],
+        ["--entry", "missing.rs"],
+    ] {
+        let failed = publish(&args);
+        assert!(!failed.status.success());
+        assert!(failed.stdout.is_empty());
+    }
+    p.write("milestones/broken.md", "not a milestone");
+    let output = p
+        .dashboard()
+        .args(["--publish", "--output", "index.html"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(!p.0.join("index.html").exists());
+
+    let delivery = Project::new();
+    delivery.write("plan.json", r#"{"version":1,"phases":[{"id":"end","title":"Release","order":0}],"tasks":[{"id":"ready","phase":"end","title":"Ready","status":"todo"}]}"#);
+    let args = ["--roadmap", "plan.json", "--publish", "--output", "-"];
+    assert!(
+        delivery
+            .dashboard()
+            .args(args)
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    verify_screen(&delivery);
+    delivery.write(
+        "src/lib.rs",
+        "// @spec: screen/frame\n#[test]\nfn frame(){panic!(\"PRIVATE_TEST_LOG\")}",
+    );
+    assert!(
+        !delivery
+            .cli()
+            .args(["verify", "screen"])
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    delivery.write("milestones/unlinked.md", ONE);
+    let private = delivery.plan(PLAN);
+    assert!(
+        private["roadmap"]["evidence"][0]["detail"]
+            .as_str()
+            .unwrap()
+            .contains("PRIVATE_TEST_LOG")
+    );
+    let public = delivery.dashboard().args(args).output().unwrap();
+    assert!(public.status.success(), "{public:?}");
+    let html = String::from_utf8(public.stdout).unwrap();
+    assert!(!html.contains("PRIVATE_TEST_LOG"));
+    let data = embedded_json(&html, "snapshot");
+    let proofs = data["roadmap"]["evidence"].as_array().unwrap();
+    assert_eq!(proofs.len(), 2);
+    assert_eq!(proofs[0]["verdict"], "fail");
+    assert!(proofs.iter().all(|p| p["detail"] == ""));
+    assert_eq!(
+        data["roadmap"]["phases"][0]["items"][0]["status"],
+        "attention"
+    );
 }
 
 const ONE: &str =

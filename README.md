@@ -1,6 +1,6 @@
-# agent-spec 2.0 RC2
+# agent-spec 2.0 RC3
 
-**Release candidate `2.0.0-rc.2`.** Try the new CLI from this checkout
+**Release candidate `2.0.0-rc.3`.** Try the new CLI from this checkout
 before upgrading a global installation. The five default commands work with
 Markdown milestones. Existing task contracts use the
 [repository verifier](docs/full-cli.md).
@@ -24,7 +24,7 @@ The walkthrough simulates the examples locally and never runs your code.
 With Rust and Cargo installed, run these commands from a fresh checkout.
 
 ```bash
-git clone --branch v2.0.0-rc.2 https://github.com/ZhangHanDong/agent-spec.git
+git clone --branch v2.0.0-rc.3 https://github.com/ZhangHanDong/agent-spec.git
 cd agent-spec
 cargo build --locked
 target/debug/agent-spec verify capacity --code examples/pool
@@ -71,19 +71,21 @@ Install the release candidate explicitly to get the dashboard. Run the
 second command from a project with milestones or a task list.
 
 ```bash
-cargo install --locked --version 2.0.0-rc.2 agent-spec
+cargo install --locked --version 2.0.0-rc.3 agent-spec
 agent-spec status --dashboard
 ```
 
-To explore this repository and the pool example together, run these commands
-from the root of the RC2 checkout.
+To keep demo tasks out of your progress, use `--example`. From the RC3
+checkout, start one dashboard with a separate **Examples** section.
 
 ```bash
-cargo build --locked
-target/debug/agent-spec status --dashboard --entry src/milestone/main.rs --project examples/pool
+agent-spec status --dashboard --port 8765 --entry src/milestone/main.rs --example examples/pool
 ```
 
-Open the printed loopback URL. Filter open work across milestones, switch to
+Open the printed loopback URL. Use **Examples → pool** to explore the sample
+and **Back to workspace** to restore your selection. Only real projects
+contribute to workspace totals and exports. Use `--project DIR` to include
+another real project. Filter open work across milestones, switch to
 the four-stage board, inspect a failing assertion or explore module imports.
 The page follows file and receipt changes without running tests.
 Press Ctrl+C to stop. Use `--output progress.html` for an offline snapshot.
@@ -95,16 +97,46 @@ Checkmarks count toward progress. Acceptance needs a current test pass
 or an explicit confirmation. The [dashboard guide](docs/dashboard.md)
 covers the file formats, evidence and export scope.
 
-With a build from this branch, add `--code examples/pool --roadmap roadmap.json`
-to the dashboard command to group work by delivery phase. The
-[example roadmap](examples/pool/roadmap.json) links two acceptance criteria
-and one manual check to a single task. This option is unavailable in `2.0.0-rc.2`.
+The [example roadmap](examples/pool/roadmap.json) groups work by delivery
+phase. It links two acceptance criteria and one manual check to a single
+task. To try it, stop the server with Ctrl+C and restart it on the same
+port with `pool` as the main project.
+
+```bash
+agent-spec status --dashboard --port 8765 --code examples/pool --roadmap roadmap.json --ael-report ael.sample.json
+```
+
+### AEL assurance and automatic publication
+
+In the workspace, select **Examples → pool → AEL assurance** to inspect
+a stale record and a missing check. In the roadmap above, select
+**AEL assurance** directly. Use `--ael-report FILE` at startup to read a specific
+final report for the main project.
+
+Use **中文 / EN** in the top bar to switch languages. Search for `release`
+or “允许重试” to find the retry rule. Expand **Original report text** to see
+the author's wording. The pool example and this project's own checks include
+bilingual explanations. Other rules show the property from the report.
+
+Each report keeps its own verdict, revision, claims, obligations, scopes and
+evidence. AEL results do not change task progress. Use `?view=ael&lang=en` for
+a direct link. The [dashboard guide](docs/dashboard.md) explains freshness and imports.
+
+To publish **your project's** dashboard, copy the [GitHub Pages workflow](examples/dashboard/github-pages.yml)
+or the [GitCode pipeline](examples/dashboard/gitcode.yml) into your repository.
+Both build a standalone `index.html`. Review the
+[setup, data included and verification options / 自动发布指南](docs/dashboard-publishing.md)
+before making it public. The [composite action](action.yml) can also generate a
+subdirectory of an existing site.
+To use the current checkout without fetching an upstream action, run
+`python3 scripts/package-dashboard.py`. Extract one of the two source kits
+from `target/agent-spec-dashboard-*.zip` into the consuming repository.
 
 ## Give your agent one entry point
 
 Choose one installer command from this checkout. Both install the 2.0 CLI
 and the [agent-spec skill](skills/agent-spec/SKILL.md). Make sure Cargo's
-bin directory is on your PATH. Check `agent-spec --version` for `2.0.0-rc.2`.
+bin directory is on your PATH. Check `agent-spec --version` for `2.0.0-rc.3`.
 
 ```bash
 # Codex

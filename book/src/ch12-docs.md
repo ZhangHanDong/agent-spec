@@ -70,5 +70,5 @@ cd "$work"
 也可以把文档工作单独交给 Agent，例如「用 $agent-docs 检查这份重试指南。
 指出读者无法独立完成的步骤，核对示例和链接」。
 
-**版本说明** 本章随 agent-spec 2.0.0-rc.2 提供。独立命令位于 `skills/agent-docs/scripts/agent-docs`，
+**版本说明** 本章随 agent-spec 2.0.0-rc.3 提供。独立命令位于 `skills/agent-docs/scripts/agent-docs`，
 隔离安装和草稿检查见 `tests/agent_docs.py`。

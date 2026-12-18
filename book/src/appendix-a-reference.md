@@ -40,4 +40,4 @@ JSON 结果保留原始字段与状态值。单独写文档请看[第 12 章](ch
 Markdown 路径下，`verify` 返回 0 表示验收完成，1 表示未完成或未通过，2 表示参数、输入或运行错误。
 `status` 返回 0 只代表成功读取。AEL 的结论查看 `assurance`，保留它自己的诊断。
 
-**版本说明** agent-spec 2.0.0-rc.2。参数来自 `src/milestone/main.rs` 的 `Action`，状态来自 `runner.rs` 的 `Verdict` 和 `evidence.rs` 的 `read`。
+**版本说明** agent-spec 2.0.0-rc.3。参数来自 `src/milestone/main.rs` 的 `Action`，状态来自 `runner.rs` 的 `Verdict` 和 `evidence.rs` 的 `read`。

@@ -51,17 +51,23 @@ Limit the pool to eight connections.
 发布演练中的重试任务受阻，点开卡片可以找到外部工具记录的测试名、位置和原因。
 从「架构」进入 `Pool`，选择 `Retry`，检查它依赖的模块。
 
-也可以下载离线看板，打开 HTML 文件，点「打开清单」选择本机的 Markdown 或 JSON 文件。
+也可以下载离线看板，打开 HTML 文件，点「打开文件」选择本机的 Markdown 或 JSON 文件。
 这一步只读取选中的文件。要查看正在变化的项目和测试记录，请使用本机服务。
 
-从 RC2 开始，可以用 `status --dashboard` 在本机跟进多个项目。
-先在包含看板源码的仓库中运行 `cargo build --locked`，确认 `target/debug/agent-spec status --help` 列出 `--dashboard`。
+在带有「AEL 保障」的新版看板中，搜索「允许重试」，展开连接释放后的并发检查。
+用顶栏的「中文 / EN」切换语言，再点「查看报告原文」核对 `release` 对应的规则。
+这里的关键缺口由 AEL 报告给出，勾选任务不会补齐证据。
+
+用 `status --dashboard` 可以在本机跟进多个项目。RC3 的 `--example` 可以将演示数据与工作区进度分开。
+先在当前仓库中运行 `cargo build --locked`，确认 `target/debug/agent-spec status --help` 列出 `--example`。
 
 ```bash
-target/debug/agent-spec status --dashboard --lang zh --entry src/milestone/main.rs --project examples/pool
+target/debug/agent-spec status --dashboard --lang zh --port 8765 \
+  --entry src/milestone/main.rs --example examples/pool
 ```
 
-打开终端给出的地址。左栏分别列出当前仓库与 `examples/pool`，点「未完成」查看还需处理的工作。
+打开终端给出的地址。点左栏「示例」下的 `pool`，找到受阻的重试任务，再点「返回工作区」。
+确认示例中的任务和报告没有进入本仓库的进度或快照。要把另一个真实项目计入总览，使用 `--project DIR`。
 如果要观察第 1 章的副本，把最后的 `examples/pool` 换成 `"$pool"`。
 只有副本中的验收记录会随那次练习更新。用 `Ctrl+C` 停止本机服务，关闭前可以导出离线快照。
 
@@ -111,4 +117,4 @@ CARGO_TARGET_DIR="$(mktemp -d)" target/debug/agent-spec verify capacity --code "
 输入指纹回答「记录对应哪些文件」，构建缓存还会影响「测试程序实际编译了什么」。
 [附录 A](appendix-a-reference.md)列出其他状态及应对方法。要把同一份结果交给 CI，见[第 11 章](ch11-ci.md#保留第一次验证的结论)。
 
-**版本说明** agent-spec 2.0.0-rc.2。文件收集见 `src/milestone/runner.rs` 的 `inputs`。记录校验和状态计算见 `src/milestone/evidence.rs` 的 `read` 与 `valid_items`，人读报告见 `src/milestone/present.rs`。
+**版本说明** agent-spec 2.0.0-rc.3。文件收集见 `src/milestone/runner.rs` 的 `inputs`。记录校验和状态计算见 `src/milestone/evidence.rs` 的 `read` 与 `valid_items`，人读报告见 `src/milestone/present.rs`。

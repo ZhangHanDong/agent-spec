@@ -5,7 +5,7 @@ description: Work with agent-spec milestones, acceptance evidence and project in
 
 # Agent Spec
 
-> **Version:** 2.0.0-rc.2 | **Last Updated:** 2026-12-17 | **Tracks:** agent-spec 2.0.0-rc.2
+> **Version:** 2.0.0-rc.3 | **Last Updated:** 2026-12-18 | **Tracks:** agent-spec 2.0.0-rc.3
 
 Start with the result a person should see and the promise that could break.
 Use the reader’s language. Check the
@@ -21,7 +21,9 @@ answers the current question. A tool's presence alone never makes it a gate.
   for `--dashboard`. Use `status --dashboard --format json` for a single read,
   `--output progress.html` for an offline page or `status --dashboard` for
   a local live view. Include additional projects with `--project DIR` and
-  project-relative Markdown or JSON lists with `--tasks FILE`. Check source
+  project-relative Markdown or JSON lists with `--tasks FILE`. Use `--example DIR`
+  to isolate demos, `--roadmap FILE` for existing delivery phases and
+  `--ael-report FILE` to inspect a specific assurance report. Check source
   errors and separate completed tasks from accepted outcomes. See the
   [dashboard notes](references/milestones.md#dashboard) for scope and evidence.
 - **Write or verify a milestone.** Follow the [milestone guide](references/milestones.md)

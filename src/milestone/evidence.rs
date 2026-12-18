@@ -42,7 +42,7 @@ fn results_digest(items: &[Outcome]) -> Result<String> {
         .to_string())
 }
 
-fn save(path: &Path, receipt: &Receipt) -> Result<()> {
+pub(crate) fn save(path: &Path, receipt: &impl Serialize) -> Result<()> {
     let tmp = path.with_extension(format!("json.{}.tmp", std::process::id()));
     let mut file = fs::File::create_new(&tmp)?;
     let result = (|| -> Result<()> {

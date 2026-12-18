@@ -65,6 +65,12 @@ This view reads existing milestones, root `tasks.md`,
 archive and `.kiro/specs/*/tasks.md`. It needs no initialization.
 Use `--entry path/to/main.rs` for a custom Rust root.
 
+Reuse the running dashboard. Use `--project DIR` for real projects and, if
+`status --help` lists it, `--example DIR` for demos or comparison reports.
+Examples stay separate from workspace totals and exports. Select them in
+the sidebar and use **Back to workspace** to return. A fixed `--port` keeps
+one local bookmark across restarts.
+
 If the project already maps tasks to phases and `status --help` lists
 `--roadmap`, pass the project-relative plan with `--roadmap FILE`. Use
 `--project DIR` for other evidence sources. Inspect unresolved links and
@@ -76,3 +82,17 @@ explicitly records acceptance. Identify which source supplied each decision.
 Review the `issues` and `architecture_error` fields in dashboard JSON.
 Do not infer a passing milestone from an aggregate percentage or a graph.
 Snapshots include task text and failure details. Check their scope before sharing.
+
+If `status --help` lists `--ael-report`, the independent AEL view reads final
+assurance or delivery JSON. A local `verify --ael` run can supply the latest
+report. For other inputs use `--ael-report FILE` relative to the primary root.
+Inspect `ael_reports` and `ael_issues`. Never treat a bundle, cached verdict or
+an external report as a new milestone pass. Explain each obligation in the
+reader's language using its property, then give its ID. The dashboard's
+**中文 / EN** switch keeps the evidence intact. Check **Original report text**
+for the exact scope. A passing `skip` obligation here means skipped tests
+cannot earn a pass. Other projects may reuse the same ID for a different rule.
+
+For GitHub Pages or GitCode, use
+`--publish --output index.html` and explicitly select any AEL reports to share.
+Review the exported text and the destination before publishing.

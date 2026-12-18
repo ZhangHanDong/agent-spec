@@ -1,0 +1,51 @@
+{
+  "zh": {
+    "A later status read must reject stale results and skipped tests.": "查看验收状态时，过期的证据和跳过的测试都不能算通过。",
+    "Read status on a modified project after a successful run.": "先让测试通过，再改动项目，检查状态是否能识别旧结果。",
+    "Enumerate all states in the small model including an edit between the final check and publication.": "遍历模型的所有状态，包括在最后一次检查与保存结果之间修改代码的情况。",
+    "Inspect the passed count after ignored, missing and conflicting Rust tests.": "检查 Rust 测试被忽略、缺失或绑定冲突时的通过数量。",
+    "Prove the aggregation rule for arbitrary finite lists and verify a counterexample for the mutant.": "证明计数规则适用于任意有限长度的结果列表，并用反例识别错误的计数规则。",
+    "At most eight connections can be active at once.": "同一时间最多允许八个活跃连接。",
+    "Try to acquire a slot while all eight connections are active.": "让八个连接同时占用名额，再尝试申请一个连接。",
+    "A released slot is available to the next caller.": "连接释放后，下一个请求可以使用空出的名额。",
+    "Explore the order of release and retry for two waiting clients.": "检查两个客户端等待连接时，释放与重试的不同先后顺序。"
+  },
+  "rules": [
+    {
+      "claim": "invariant.trustworthy_status",
+      "id": "fresh",
+      "property": "In one successful run with at most one fingerprint-changing edit, the next status read never accepts stale evidence.",
+      "zh": "证据过期后不得通过验收",
+      "en": "Stale evidence cannot pass acceptance",
+      "detail_zh": "模型只考虑一次成功验证和至多一次影响输入指纹的改动。下次查看状态时，旧结果必须标为过期。",
+      "detail_en": "The model covers one successful run and at most one edit that changes the input fingerprint. The next status check must flag outdated results."
+    },
+    {
+      "claim": "invariant.trustworthy_status",
+      "id": "skip",
+      "property": "No valid verdict list containing a skipped test can verify.",
+      "zh": "跳过的测试不得计入通过数",
+      "en": "Skipped tests do not count as passes",
+      "detail_zh": "只要有一项测试被跳过，整体验收就不能通过。例如，三项中两项通过、一项跳过，只能确认两项。",
+      "detail_en": "A single skipped test keeps acceptance open. For example, two passes and one skip confirm only two of three items."
+    },
+    {
+      "claim": "invariant.bounded",
+      "id": "at_limit",
+      "property": "Reject the ninth connection.",
+      "zh": "拒绝第九个连接",
+      "en": "Reject the ninth connection",
+      "detail_zh": "八个名额都被占用时，新请求必须被拒绝。",
+      "detail_en": "When all eight slots are in use, the pool must reject a new request."
+    },
+    {
+      "claim": "requirement.retry",
+      "id": "release",
+      "property": "Allow a retry after one connection closes.",
+      "zh": "连接释放后允许重试",
+      "en": "Allow a retry after a connection closes",
+      "detail_zh": "连接池曾经满员。一个连接关闭后，等待中的客户端应能重新申请空出的名额。",
+      "detail_en": "Once a connection in a full pool closes, a waiting client can request the free slot again."
+    }
+  ]
+}

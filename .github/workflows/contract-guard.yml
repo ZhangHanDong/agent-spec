@@ -36,6 +36,25 @@ jobs:
       - name: Check the reviewed inputs to the formal models
         run: sha256sum -c scripts/formal/sources.sha256
       - run: target/debug/agent-spec verify capacity --code examples/pool
+      - name: Exercise dashboard publication and GitCode branch updates offline
+        run: python3 tests/dashboard_publish.py
+      - name: Build a consumer site with the local action
+        id: dashboard
+        uses: ./
+        with:
+          root: examples/pool
+          tasks: dashboard.json
+          ael-report: ael.sample.json
+          verify: capacity
+      - name: Check the site and verification output
+        env:
+          SITE: ${{ steps.dashboard.outputs.path }}
+          VERIFICATION: ${{ steps.dashboard.outputs.verification }}
+        run: |
+          test "$VERIFICATION" = passed
+          test -s "$SITE/index.html"
+          grep -q '"revision":"sample-pool-v1"' "$SITE/index.html"
+          grep -q '"state":"verified"' "$SITE/index.html"
       - name: Review the same evidence
         if: always()
         run: |

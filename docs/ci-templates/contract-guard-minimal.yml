@@ -27,7 +27,7 @@ jobs:
 
       - name: Get the verifier source
         run: |
-          git clone --depth 1 --branch v2.0.0-rc.2 \
+          git clone --depth 1 --branch v2.0.0-rc.3 \
             https://github.com/ZhangHanDong/agent-spec.git "$RUNNER_TEMP/agent-spec"
 
       - name: Build the repository verifier

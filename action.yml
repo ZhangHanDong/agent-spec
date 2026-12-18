@@ -1,0 +1,55 @@
+name: Agent Spec dashboard
+description: Build a standalone project dashboard for Pages, artifacts or any static host
+author: ZhangHanDong
+branding:
+  icon: check-square
+  color: green
+inputs:
+  root:
+    description: Project directory relative to the checked-out workspace
+    default: '.'
+  lang:
+    description: Dashboard language (en or zh, defaults to the milestone language)
+    default: ''
+  tasks:
+    description: Additional Markdown or JSON lists, one project-relative path per line
+    default: ''
+  ael-report:
+    description: Final AEL reports or delivery files to publish, one project-relative path per line
+    default: ''
+  entry:
+    description: Optional Rust architecture entry relative to the project
+    default: ''
+  verify:
+    description: Optional trusted milestone IDs to verify first, one per line. Runs project tests.
+    default: ''
+  ael-bin:
+    description: Optional trusted AEL executable. Runs verification and includes its final report.
+    default: ''
+outputs:
+  path:
+    description: Fresh directory containing only index.html
+    value: ${{ steps.dashboard.outputs.path }}
+  verification:
+    description: Status of the requested checks (skipped, passed or failed)
+    value: ${{ steps.dashboard.outputs.verification }}
+runs:
+  using: composite
+  steps:
+    - id: dashboard
+      shell: bash
+      env:
+        DASHBOARD_ROOT: ${{ inputs.root }}
+        DASHBOARD_LANG: ${{ inputs.lang }}
+        DASHBOARD_TASKS: ${{ inputs.tasks }}
+        DASHBOARD_AEL_REPORTS: ${{ inputs.ael-report }}
+        DASHBOARD_ENTRY: ${{ inputs.entry }}
+        DASHBOARD_VERIFY: ${{ inputs.verify }}
+        DASHBOARD_AEL_BIN: ${{ inputs.ael-bin }}
+      run: |
+        set -euo pipefail
+        cd "$GITHUB_WORKSPACE"
+        work=$(mktemp -d "$RUNNER_TEMP/agent-spec-dashboard.XXXXXXXX")
+        bash "$GITHUB_ACTION_PATH/scripts/build-dashboard.sh" "$work/site" "$work/verification"
+        echo "path=$work/site" >> "$GITHUB_OUTPUT"
+        echo "verification=$(cat "$work/verification")" >> "$GITHUB_OUTPUT"

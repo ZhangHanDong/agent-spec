@@ -56,9 +56,14 @@ for (const lang of ["en", "zh"]) {
   test(lang + " · verify homepage against actual CLI, toggle and inspect evidence", (t) => {
     const { find, text, click, all, doc } = load(t, "index", lang);
     assert.ok(find("[data-dashboard]").href.endsWith("dashboard.html?lang=" + lang));
+    assert.ok(find('[data-dashboard="ael"]').href.endsWith("dashboard.html?lang=" + lang + "&view=ael"));
     const offline = find("#dashboard a[download]");
     assert.equal(offline.download, "agent-spec-dashboard.html");
     assert.equal(offline.getAttribute("href"), "dashboard.html");
+    for (const provider of ["github","gitcode"]) {
+      const name = "agent-spec-dashboard-" + provider + ".zip";
+      assert.equal(find(`#publish-dashboard a[download="${name}"]`).getAttribute("href"),name);
+    }
     assert.equal(text("#snippet"), read("examples/pool/milestones/capacity.md").trim());
     click('[data-view="test"]');
     assert.equal(text("#snippet"), read("examples/pool/src/lib.rs").trim());
@@ -170,13 +175,15 @@ for (const lang of ["en", "zh"]) {
     assert.ok(find(".caption a").href.endsWith("dashboard.html?lang=" + lang));
     const [binary, ...args] = text("#command").split(" ");
     assert.equal(binary, "target/debug/agent-spec");
-    assert.deepEqual(args, ["status","--dashboard","--lang",lang,"--entry","src/milestone/main.rs","--project","examples/pool"]);
+    assert.deepEqual(args, ["status","--dashboard","--lang",lang,"--entry","src/milestone/main.rs","--example","examples/pool"]);
     const result = spawnSync(cli, [...args, "--format", "json"], { encoding:"utf8" });
     assert.equal(result.status, 0, result.stderr);
-    const {projects} = JSON.parse(result.stdout);
-    assert.equal(projects.length, 2);
+    const {projects, examples} = JSON.parse(result.stdout);
+    assert.equal(projects.length, 1);
+    assert.equal(examples.length, 1);
     assert.ok(projects[0].groups.some(g => g.id === "dashboard"));
-    assert.ok(projects[1].groups.some(g => g.id === "capacity"));
+    assert.ok(examples[0].groups.some(g => g.id === "capacity"));
+    assert.equal(examples[0].ael_reports[0].path, "ael.sample.json");
   });
   test(lang + " · every chapter renders its initial scenario", (t) => {
     for (const stage of ["spec", "binding", "verify", "graph", "challenge", "assurance"]) {

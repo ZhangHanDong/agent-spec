@@ -1,0 +1,92 @@
+# Copy to .gitcode/workflows/agent-spec-dashboard.yml. The artifact always works.
+# For a site, also configure the repository variable and secrets in the guide.
+name: Project dashboard
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  repository: read
+defaults:
+  run:
+    shell: bash
+concurrency:
+  enable: true
+  max: 1
+  exceed-action: QUEUE
+env:
+  AGENT_SPEC_REPO: https://github.com/ZhangHanDong/agent-spec.git
+  AGENT_SPEC_REF: v2.0.0-rc.3
+jobs:
+  build:
+    runs-on: [ubuntu-latest, x64, small]
+    steps:
+      - uses: checkout
+      - name: Build the site with stable Rust
+        env:
+          DASHBOARD_LANG: zh
+          # DASHBOARD_ROOT: crates/app
+          # DASHBOARD_TASKS: dashboard.json
+          # DASHBOARD_VERIFY: capacity
+          # DASHBOARD_AEL_REPORTS: reports/assurance.json
+        run: |
+          set -euo pipefail
+          if [[ "$AGENT_SPEC_REPO" = bundled ]]; then
+            tool="$PWD/.gitcode/actions/agent-spec"
+          else
+            tool=$(mktemp -d)
+            trap 'rm -rf -- "$tool"' EXIT
+            git -C "$tool" init -q
+            git -C "$tool" fetch --quiet --depth 1 "$AGENT_SPEC_REPO" "$AGENT_SPEC_REF"
+            git -C "$tool" checkout -q --detach FETCH_HEAD
+          fi
+          mkdir dashboard-checks
+          bash "$tool/scripts/build-dashboard.sh" dashboard-site dashboard-checks/verification
+          git -C "$tool" rev-parse HEAD > dashboard-checks/revision
+      - uses: upload-artifact
+        with:
+          name: agent-spec-dashboard
+          path: dashboard-site/
+      - uses: upload-artifact
+        with:
+          name: agent-spec-checks
+          path: dashboard-checks/
+
+  publish:
+    needs: build
+    runs-on: [ubuntu-latest, x64, small]
+    steps:
+      - uses: checkout
+        if: ${{ vars.DASHBOARD_SITE_URL != '' && env.AGENT_SPEC_REPO == 'bundled' }}
+      - uses: download-artifact
+        with:
+          name: agent-spec-dashboard
+          path: dashboard-site/
+      - uses: download-artifact
+        with:
+          name: agent-spec-checks
+          path: dashboard-checks/
+      - name: Get the publisher
+        if: ${{ vars.DASHBOARD_SITE_URL != '' }}
+        run: |
+          set -euo pipefail
+          if [[ "$AGENT_SPEC_REPO" = bundled ]]; then
+            test "$(git rev-parse HEAD)" = "$(cat dashboard-checks/revision)"
+            cp .gitcode/actions/agent-spec/scripts/publish-gitcode-dashboard.sh publish.sh
+            exit 0
+          fi
+          git init -q publisher
+          git -C publisher fetch --quiet --depth 1 "$AGENT_SPEC_REPO" "$AGENT_SPEC_REF"
+          test "$(git -C publisher rev-parse FETCH_HEAD)" = "$(cat dashboard-checks/revision)"
+          git -C publisher show FETCH_HEAD:scripts/publish-gitcode-dashboard.sh > publish.sh
+      - name: Update the dedicated GitCode site
+        if: ${{ vars.DASHBOARD_SITE_URL != '' }}
+        env:
+          DASHBOARD_SITE_URL: ${{ vars.DASHBOARD_SITE_URL }}
+          DASHBOARD_SITE_BRANCH: ${{ vars.DASHBOARD_SITE_BRANCH }}
+          DASHBOARD_SITE_USER: ${{ secrets.DASHBOARD_SITE_USER }}
+          DASHBOARD_SITE_TOKEN: ${{ secrets.DASHBOARD_SITE_TOKEN }}
+        run: bash publish.sh dashboard-site/index.html
+      - name: Preserve a failed verification after publishing the report
+        run: grep -Eq '^(skipped|passed)$' dashboard-checks/verification

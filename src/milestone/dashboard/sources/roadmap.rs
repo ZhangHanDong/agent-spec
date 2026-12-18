@@ -254,6 +254,17 @@ impl Row {
 }
 
 impl Roadmap {
+    pub(super) fn has_tasks(&self) -> bool {
+        self.totals.tasks > 0
+    }
+
+    pub(super) fn redact(&mut self) {
+        // Proofs contain their own copies, including unlinked outcomes.
+        for proof in &mut self.evidence {
+            proof.result.detail.clear();
+        }
+    }
+
     fn link(&self, r: &Requirement, sources: &[Source<'_>]) -> std::result::Result<usize, String> {
         let name = format!(
             "{}:{}/{}",

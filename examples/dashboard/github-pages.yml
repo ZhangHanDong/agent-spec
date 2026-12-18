@@ -1,0 +1,58 @@
+# Copy to .github/workflows/agent-spec-dashboard.yml in the consuming project.
+# Select GitHub Actions under Settings > Pages > Build and deployment first.
+name: Project dashboard
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      verification: ${{ steps.dashboard.outputs.verification }}
+      artifact_name: ${{ steps.artifact.outputs.name }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: ZhangHanDong/agent-spec@v2.0.0-rc.3
+        id: dashboard
+        with:
+          lang: zh
+          # root: crates/app
+          # tasks: dashboard.json
+          # verify: capacity
+          # ael-report: reports/assurance.json
+      - id: artifact
+        run: echo "name=github-pages-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: ${{ steps.dashboard.outputs.path }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact_name }}
+      - name: Preserve a failed verification after publishing the report
+        env:
+          VERIFICATION: ${{ needs.build.outputs.verification }}
+        run: test "$VERIFICATION" = skipped || test "$VERIFICATION" = passed

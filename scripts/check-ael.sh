@@ -81,7 +81,11 @@ git add .ael .gitignore Cargo.toml Cargo.lock src tests
 git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm "Declare the pool limit"
 "$producer" verify --ael "$ael" --format json > before.json
 jq -e '.assurance.passed and .assurance.coverage.supported_scopes == 1' before.json
+"$producer" status --dashboard --format json |
+  jq -e '.projects[0].ael_reports | length == 1 and .[0].context_match and .[0].assurance.passed'
 echo 'pub fn admits(active: u32) -> bool { active <= 8 }' > src/lib.rs
+"$producer" status --dashboard --format json |
+  jq -e '.projects[0].ael_reports[0].context_match == false'
 code=0
 "$producer" verify --ael "$ael" --format json > after.json || code=$?
 [[ "$code" == 1 ]]
@@ -92,6 +96,8 @@ jq -e --slurp '.[0].assurance.revision != .[1].assurance.revision and
   (.[1].assurance.passed | not)' before.json after.json
 artifact=$(jq -er '.assurance.observations[0].record.artifact' after.json)
 jq -e '.items[0].verdict == "fail"' "$artifact"
+"$producer" status --dashboard --format json |
+  jq -e '.projects[0].ael_reports[0] | .context_match and (.assurance.passed | not)'
 git diff --exit-code -- .ael
 
 # AEL owns the delivery format. Exercise its actual packer only when requested.
@@ -107,5 +113,7 @@ if [[ -n "$delivery" ]]; then
       .[1].task.claims == ["invariant.bounded"] and
       .[1].task.revision == .[0].assurance.revision and
       .[1].report == .[0]' "$run/report.json" "$run/delivery.json"
+    "$producer" status --dashboard --ael-report "$run/delivery.json" --format json |
+      jq -e '.projects[0].ael_reports | length == 1 and .[0].selected_claims == ["invariant.bounded"]'
   done
 fi

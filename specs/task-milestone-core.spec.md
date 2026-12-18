@@ -13,6 +13,7 @@ diagrams derived from local inputs. Let readers review the outcome in their lang
 
 - Provide init, verify, status, graph and report in the default binary.
 - Use status --dashboard to follow several projects, distinguish acceptance from task completion and inspect direct dependencies without running tests.
+- Keep demonstration projects separate from real delivery evidence. Publish a standalone dashboard for GitHub Pages or GitCode with explicit AEL inputs and no test logs.
 - Release agent-spec 2.0.0 with one default agent-spec skill and a runnable example shared by the README and website.
 - Keep the bilingual guide usable offline. Compare its simulated pool verdicts with the CLI across 36 combinations in CI.
 - Keep the Chinese 2.0 handbook concise. Cover two worked examples, twelve chapters, three appendices and an independent documentation exercise.
@@ -38,6 +39,9 @@ diagrams derived from local inputs. Let readers review the outcome in their lang
 - tests/**
 - scripts/**
 - .github/workflows/**
+- action.yml
+- examples/dashboard/github-pages.yml
+- examples/dashboard/gitcode.yml
 - .agent-spec/wiki/**
 - README*
 - AGENTS.md
@@ -197,6 +201,18 @@ Scenario: Follow multiple projects in a dashboard
   Given projects with different task layouts and no Cargo manifest
   When the reader selects local projects and task lists
   Then the dashboard lists tasks once per source with their location and status
+
+Scenario: Keep examples outside the delivery plan
+  Test: dashboard_keeps_example_tasks_and_reports_out_of_workspace_totals_and_exports
+  Given a workspace and a demo with a matching milestone key
+  When the reader adds the demo as an example
+  Then its tasks and evidence stay separate from the workspace and its delivery counts
+
+Scenario: Publish only selected dashboard evidence
+  Test: dashboard_publication_selects_reports_and_fails_closed
+  Given local reports and a roadmap with a failing test
+  When a project publishes its dashboard
+  Then the page keeps the verdict, excludes logs and unselected reports, and rejects unreadable sources
 
 Scenario: Keep progress separate from acceptance
   Test: dashboard_reuses_the_status_verdict_and_never_runs_tests

@@ -5,7 +5,7 @@ description: Recheck agent-spec's receipt freshness and skipped-test accounting 
 
 # Verify milestone evidence
 
-> **Version:** 1.0.0 | **Last Updated:** 2026-12-17 | **Tracks:** agent-spec 2.0.0-rc.2
+> **Version:** 1.0.0 | **Last Updated:** 2026-12-18 | **Tracks:** agent-spec 2.0.0-rc.3
 
 Run from the agent-spec root. Choose just the affected check or omit its name
 to run both. Python 3 and Cargo are shared. The freshness check uses JDK 17

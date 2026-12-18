@@ -96,7 +96,10 @@ fn relevant(path: &Path) -> bool {
     {
         return false;
     }
-    if path.starts_with(".agent-spec") && !path.starts_with(".agent-spec/milestones") {
+    if path.starts_with(".agent-spec")
+        && !path.starts_with(".agent-spec/milestones")
+        && !path.starts_with(".agent-spec/ael")
+    {
         return false;
     }
     matches!(

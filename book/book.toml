@@ -1,5 +1,5 @@
 [book]
-title = "agent-spec 2.0 RC2 实用手册"
+title = "agent-spec 2.0 RC3 实用手册"
 description = "用一份 Markdown 写清里程碑，验证关键行为，让 Agent 按需选择工具。"
 authors = ["AlexZ", "Claude"]
 language = "zh-CN"
