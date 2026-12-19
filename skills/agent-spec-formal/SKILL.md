@@ -5,7 +5,7 @@ description: Create, run or update a focused formal check for a high-risk invari
 
 # Verify one critical invariant
 
-> **Version:** 1.0.0 | **Last Updated:** 2026-12-18 | **Tracks:** agent-spec 2.0.0-rc.3
+> **Version:** 1.0.0 | **Last Updated:** 2026-12-19 | **Tracks:** agent-spec 2.0.0
 
 Start with the user's failure or the costliest behavior that ordinary tests
 struggle to exercise. Find the implementation, its tests and the promise in the

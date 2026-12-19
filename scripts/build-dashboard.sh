@@ -30,6 +30,7 @@ fi
 args=(status --dashboard --code "$root" --publish)
 if [[ -n "${DASHBOARD_LANG:-}" ]]; then args+=(--lang "$DASHBOARD_LANG"); fi
 if [[ -n "${DASHBOARD_ENTRY:-}" ]]; then args+=(--entry "$DASHBOARD_ENTRY"); fi
+if [[ -n "${DASHBOARD_ROADMAP:-}" ]]; then args+=(--roadmap "$DASHBOARD_ROADMAP"); fi
 add_files() {
   local option=$1 line
   while IFS= read -r line; do

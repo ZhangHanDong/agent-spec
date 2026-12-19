@@ -67,4 +67,4 @@ cargo test --manifest-path "$practice/Cargo.toml" --lib -- tests::rejection_is_m
 总是拒绝的实现同样满足这个单调性，所以仍要保留第 8 个连接的正例。
 对每条关键承诺，能说出「哪个错误会让哪个测试失败」，就比单独报一个全仓覆盖率更有用。
 
-**版本说明** agent-spec 2.0.0-rc.3。`tests/onboarding.rs` 检查包含等号的变异。上面的单调性测试是读者练习，默认运行的连接池示例只含两个边界测试。
+**版本说明** agent-spec 2.0.0。`tests/onboarding.rs` 检查包含等号的变异。上面的单调性测试是读者练习，默认运行的连接池示例只含两个边界测试。

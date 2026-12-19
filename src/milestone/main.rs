@@ -5,6 +5,7 @@ mod bindings;
 mod dashboard;
 mod evidence;
 mod graph;
+mod help;
 mod present;
 mod runner;
 mod spec;
@@ -22,7 +23,7 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
     version,
     about = "Review a milestone with focused acceptance tests.",
     disable_help_subcommand = true,
-    after_help = "Start with 'agent-spec init demo'. Use 'agent-spec report demo' to read the outcome and supporting evidence."
+    after_help = "Start with 'agent-spec status'. Use 'agent-spec init demo' for a new milestone or 'agent-spec status --dashboard' for a live view."
 )]
 struct Cli {
     /// Project root. Only Rust tests require Cargo.toml.
@@ -58,8 +59,9 @@ enum Action {
         #[arg(long, value_enum, default_value = "text")]
         format: SummaryFormat,
     },
-    /// Read progress and evidence freshness or serve a local --dashboard.
+    /// Show project progress, read one milestone or serve a local --dashboard.
     Status {
+        /// ID or milestones/<id>.md. JSON needs one milestone or --dashboard.
         milestone: Option<String>,
         #[arg(long, value_enum, default_value = "text")]
         format: SummaryFormat,
@@ -112,24 +114,47 @@ enum GraphFormat {
 }
 
 fn main() -> ExitCode {
-    run(Cli::parse()).unwrap_or_else(|error| {
+    run(help::parse()).unwrap_or_else(|error| {
         eprintln!("agent-spec: {error}");
         ExitCode::from(2)
     })
 }
 
 fn run(cli: Cli) -> Result<ExitCode> {
-    let root = cli
-        .code
-        .canonicalize()
-        .map_err(|e| format!("{}: {e}", cli.code.display()))?;
-    let load = |id: Option<String>| spec::Milestone::load(&root, id.as_deref());
+    let lang = cli.lang.unwrap_or(Language::En);
+    let root = cli.code.canonicalize().map_err(|e| {
+        format!(
+            "{} {} · {e}",
+            lang.text("Cannot open project", "无法打开项目目录"),
+            cli.code.display()
+        )
+    })?;
+    if !root.is_dir() {
+        return Err(format!(
+            "{} {}",
+            lang.text("Expected a project directory:", "请选择项目目录"),
+            root.display()
+        )
+        .into());
+    }
+    let load = |id: Option<String>| spec::Milestone::load(&root, id.as_deref(), cli.lang);
     let verify = matches!(cli.command, Action::Verify { .. });
     match cli.command {
         Action::Init { id, name } => {
-            let lang = cli.lang.unwrap_or(Language::En);
             spec::init(&root, &id, name.as_deref().unwrap_or(&id), lang)?;
             println!("{} milestones/{id}.md", lang.text("Created", "已创建"));
+            println!(
+                "{} milestones/{id}.md{}",
+                lang.text("Edit", "编辑"),
+                lang.text(
+                    " to describe the goal and acceptance criteria.",
+                    "，写下目标和验收条件。"
+                )
+            );
+            println!(
+                "{} agent-spec status {id}",
+                lang.text("Check progress with", "查看进展请运行")
+            );
         }
         Action::Verify {
             ael: Some(binary),
@@ -137,17 +162,16 @@ fn run(cli: Cli) -> Result<ExitCode> {
             format,
             ..
         } => {
-            return ael::verify(
-                &root,
-                &binary,
-                producer.as_deref(),
-                format,
-                cli.lang.unwrap_or(Language::En),
-            );
+            return ael::verify(&root, &binary, producer.as_deref(), format, lang);
         }
         Action::Status {
             format, dashboard, ..
         } if dashboard.enabled => dashboard::run(root, dashboard, format, cli.lang)?,
+        Action::Status {
+            milestone: None,
+            format: SummaryFormat::Text,
+            dashboard,
+        } => dashboard::overview(root, dashboard, cli.lang)?,
         Action::Verify {
             milestone, format, ..
         }
@@ -182,10 +206,15 @@ fn run(cli: Cli) -> Result<ExitCode> {
             entry,
             format,
         } => {
-            let mut lang = cli.lang.unwrap_or(Language::En);
+            let mut lang = lang;
             let graph = match kind {
                 GraphKind::Tasks if entry.is_some() => {
-                    return Err("--entry requires --kind architecture".into());
+                    return Err(lang
+                        .text(
+                            "--entry requires --kind architecture",
+                            "指定 --entry 时请同时使用 --kind architecture。",
+                        )
+                        .into());
                 }
                 GraphKind::Tasks => {
                     let spec = load(milestone)?;

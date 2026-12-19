@@ -46,4 +46,4 @@ flowchart TD
 日常验收关注这次变更可能破坏的承诺。团队仍可另跑整个工作区的回归测试，或保留既有的合同检查。
 在评审摘要中分开说明这几项结果，避免两项边界通过被读成所有构建都通过。
 
-**版本说明** agent-spec 2.0.0-rc.3。退出码分支见 `src/milestone/main.rs` 的 `run`。本仓库的 `.github/workflows/contract-guard.yml` 用独立步骤展示 `milestone-core` 的报告和图。
+**版本说明** agent-spec 2.0.0。退出码分支见 `src/milestone/main.rs` 的 `run`。本仓库的 `.github/workflows/contract-guard.yml` 用独立步骤展示 `milestone-core` 的报告和图。

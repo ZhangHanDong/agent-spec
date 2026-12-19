@@ -1,5 +1,11 @@
 # One Markdown milestone
 
+Start with `agent-spec status` in the project. Without an ID, text output
+summarizes discovered tasks and reports alongside milestone progress.
+`status --format json` still needs exactly one milestone or an ID. For the
+whole project use `status --dashboard --format json`. If a source cannot be
+read, investigate the file before describing overall progress.
+
 Look in `milestones/` first. Read the goal, acceptance items and linked
 documents. If several milestones match, use the id the user named or the
 one governing the changed behavior. Create a file only for a new outcome.

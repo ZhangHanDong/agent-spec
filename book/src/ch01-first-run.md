@@ -6,9 +6,35 @@
 先猜一下，测试只检查第 8 个连接能否进入，能发现多放进来一个连接吗？
 带着这个问题打开 `examples/pool`。它只有一个判断函数，输入是**当前已经占用的连接数**。
 
+## 在自己的项目里先看进展
+
+在项目根目录运行以下命令。第一条命令会安装稳定版。如果要保留 1.x 命令，先用下文的并行安装方式。
+只看进度不会执行项目测试或新建文件。需要中文命令说明时运行 `agent-spec --lang zh --help`。
+
+```bash
+cargo install --locked agent-spec
+agent-spec --version
+agent-spec status --lang zh
+```
+
+如果目录为空，输入 `agent-spec init demo --lang zh`，编辑 `milestones/demo.md`，再运行 `agent-spec status demo`。
+如果已有 `tasks.md`，先看清单完成数和受阻数。输入 `agent-spec status --dashboard --lang zh` 打开实时看板。
+同一份验收记录可以在终端和浏览器里查看。未执行验证前，待确认项会保持开放。
+
+仍在使用 1.x 命令的项目，可以先在单独的目录安装 2.0，保留原有命令。
+
+```bash
+cargo install --locked --version 2.0.0 --root "$HOME/.agent-spec-v2" agent-spec
+"$HOME/.agent-spec-v2/bin/agent-spec" status --lang zh
+```
+
+旧项目的 `specs/`、`knowledge/` 和历史证据可以保留。在下节的 2.0 源码仓库运行
+`cargo build --locked --features full --bin agent-spec-full`，原有契约检查改用生成的
+`target/debug/agent-spec-full`。历史签字不会自动计入新里程碑。
+
 ## 在副本里运行
 
-已有 2.0 源码的读者直接进入仓库。第一次获取源码时，用 `git clone --branch v2.0.0-rc.3 https://github.com/ZhangHanDong/agent-spec.git` 克隆项目，进入 `agent-spec` 目录并确认根目录的 `Cargo.toml` 写着 `2.0.0-rc.3`。
+已有 2.0 源码的读者直接进入仓库。第一次获取源码时，用 `git clone --branch v2.0.0 https://github.com/ZhangHanDong/agent-spec.git` 克隆项目，进入 `agent-spec` 目录并确认根目录的 `Cargo.toml` 写着 `2.0.0`。
 下列命令适用于 macOS 或 Linux。它们保留全局安装，在临时目录里做实验。
 
 ```bash
@@ -77,4 +103,4 @@ target/debug/agent-spec report capacity --code "$pool"
 刚才的两个断言只检查了两个输入。它们对这一个等号非常敏感，尚未验证并发请求能否同时抢到最后一个空位。
 先学会在[里程碑](ch02-milestone.md)里准确地写下这层区别。
 
-**版本说明** agent-spec 2.0.0-rc.3。示例见 `examples/pool/src/lib.rs` 的 `admits`，自动演练见 `tests/onboarding.rs` 的 `test_capacity_example_detects_boundary_mutation`。
+**版本说明** agent-spec 2.0.0。示例见 `examples/pool/src/lib.rs` 的 `admits`，自动演练见 `tests/onboarding.rs` 的 `test_capacity_example_detects_boundary_mutation`。

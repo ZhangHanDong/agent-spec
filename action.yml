@@ -14,6 +14,9 @@ inputs:
   tasks:
     description: Additional Markdown or JSON lists, one project-relative path per line
     default: ''
+  roadmap:
+    description: Optional delivery plan JSON relative to the project root
+    default: ''
   ael-report:
     description: Final AEL reports or delivery files to publish, one project-relative path per line
     default: ''
@@ -42,6 +45,7 @@ runs:
         DASHBOARD_ROOT: ${{ inputs.root }}
         DASHBOARD_LANG: ${{ inputs.lang }}
         DASHBOARD_TASKS: ${{ inputs.tasks }}
+        DASHBOARD_ROADMAP: ${{ inputs.roadmap }}
         DASHBOARD_AEL_REPORTS: ${{ inputs.ael-report }}
         DASHBOARD_ENTRY: ${{ inputs.entry }}
         DASHBOARD_VERIFY: ${{ inputs.verify }}

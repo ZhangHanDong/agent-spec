@@ -33,6 +33,7 @@ jobs:
       - run: target/debug/agent-spec verify milestone-core
       - run: target/debug/agent-spec verify dashboard
       - run: target/debug/agent-spec verify dashboard-roadmap
+      - run: target/debug/agent-spec verify first-run
       - name: Check the reviewed inputs to the formal models
         run: sha256sum -c scripts/formal/sources.sha256
       - run: target/debug/agent-spec verify capacity --code examples/pool
@@ -44,6 +45,7 @@ jobs:
         with:
           root: examples/pool
           tasks: dashboard.json
+          roadmap: roadmap.json
           ael-report: ael.sample.json
           verify: capacity
       - name: Check the site and verification output
@@ -55,12 +57,14 @@ jobs:
           test -s "$SITE/index.html"
           grep -q '"revision":"sample-pool-v1"' "$SITE/index.html"
           grep -q '"state":"verified"' "$SITE/index.html"
+          grep -q '"id":"pool.admit"' "$SITE/index.html"
       - name: Review the same evidence
         if: always()
         run: |
           target/debug/agent-spec report milestone-core >> "$GITHUB_STEP_SUMMARY"
           target/debug/agent-spec report dashboard >> "$GITHUB_STEP_SUMMARY"
           target/debug/agent-spec report dashboard-roadmap >> "$GITHUB_STEP_SUMMARY"
+          target/debug/agent-spec report first-run >> "$GITHUB_STEP_SUMMARY"
           for kind in tasks architecture; do
             echo '```mermaid' >> "$GITHUB_STEP_SUMMARY"
             if [ "$kind" = architecture ]; then
@@ -101,7 +105,7 @@ jobs:
         run: cargo package --locked -p agent-spec
       - name: Verify the graph packages
         run: cargo package --locked -p agent-spec-code-graph-provider -p rust-atlas
-      - name: Check registry packaging for a release candidate
+      - name: Check registry packaging on the release branch
         if: startsWith(github.ref, 'refs/heads/release/')
         run: |
           cargo publish --dry-run --locked -p rust-atlas --features cli

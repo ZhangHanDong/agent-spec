@@ -22,7 +22,7 @@ tags:
 ## Role
 
 All maintained article and inventory commands use `agent-spec-full wiki`. The default
-`agent-spec graph` and `agent-spec status --dashboard` work without reading
+`agent-spec graph`, `agent-spec status` and `agent-spec status --dashboard` work without reading
 the article index. The CLI can export a standalone dashboard without
 copying Wiki articles into the published directory.
 

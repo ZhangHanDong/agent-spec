@@ -12,7 +12,8 @@ needs a regression test and no new milestone.
 ## Milestones
 
 - Read the goal, acceptance items and linked documents. Run `agent-spec status`
-  for current evidence. When there are several milestones, pass the id.
+  for a project overview. Use `agent-spec status <id>` for one milestone or
+  `agent-spec status --dashboard --format json` for the whole workspace.
 - Create a new file with `agent-spec init <id>`. The headings are `Goal`,
   `Acceptance`, `References` or `目标`, `验收`, `相关文档`.
 - Bind a keyed item to an actual Rust test with `// @spec: <id>/<key>`.

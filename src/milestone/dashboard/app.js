@@ -352,6 +352,13 @@
     main.append(stats);
     return main;
   }
+  function switchView(name) {
+    view = name;
+    path = null;
+    filter = "all";
+    query = "";
+    render();
+  }
   function toolbar() {
     const input = el("input", "search-box");
     input.type = "search";
@@ -367,11 +374,7 @@
     for (const [name,title] of Object.entries(views)) {
       tabs.append(toggle("tab", view === name, title, () => {
         if (name === "ael" || view === "ael") {
-          view = name;
-          path = null;
-          filter = "all";
-          query = "";
-          render();
+          switchView(name);
           return;
         }
         view = name;
@@ -576,10 +579,20 @@
         el("p","",t("Use a milestone or include a test, source or detail in a JSON task list.",
           "读取里程碑，或在 JSON 清单中提供 test、source 或 detail。"))));
     } else if (!totals.all) {
-      box.append(el("div", "empty", icon("list"), el("h2","",t("No tasks yet","还没有任务")),
-        el("p","",t("Add a checkbox to tasks.md in the project root, or point --tasks at an existing list.",
-          "在项目根目录的 tasks.md 中写一条任务，或用 --tasks 指向已有的清单。")),
-        el("code","",t("- [ ] Review the first milestone","- [ ] 评审第一个里程碑"))));
+      const failed = document.querySelector("#warnings .warning:not(#offline)");
+      if (failed || data.roadmap) {
+        box.append(el("div","empty",icon("attention"),el("h2","",failed
+          ? t("Check the source errors above","请检查上面的来源错误")
+          : t("No tasks in this phase","此阶段还没有任务"))));
+      } else {
+        box.append(el("div","empty",icon("list"),el("h2","",t("Start with one outcome","从一项可验收的结果开始")),
+          el("p","",t("In your project, create a milestone and edit milestones/demo.md.",
+            "在项目根目录创建里程碑，然后编辑 milestones/demo.md。")),
+          el("code","",t("agent-spec init demo","agent-spec init demo --lang zh")),
+          el("p","",t("Or add a task to tasks.md. Use --tasks FILE for another list.",
+            "也可以在 tasks.md 中添加任务，或用 --tasks FILE 读取其他清单。")),
+          el("code","",t("- [ ] Review the first milestone","- [ ] 评审第一个里程碑"))));
+      }
     } else if (!rows.length) {
       box.append(el("div", "empty", icon("search"), el("h2","",t("No matching tasks", "没有匹配的任务"))));
     } else if (view === "list") {
@@ -782,7 +795,17 @@
       reportCount + " 份报告 · 独立于任务进度") :
       planTotals ? t("Delivered ","已交付 ") + planTotals.delivered + "/" + planTotals.tasks + " · " + proofCounts(planTotals) :
       path || total;
-    const heading = el("div", "heading", el("h1", "", title), span("caption",caption),
+    const subtitle = span("caption",caption);
+    if (!ael && !path) {
+      const errors = data.projects.reduce((n,p,i) =>
+        n + ((project == null || project === i) ? p.ael_issues?.length || 0 : 0),0);
+      if (reportCount || errors) {
+        const label = errors ? t("AEL source errors: ","AEL 来源错误 ") + errors
+          : t("AEL reports: ","AEL 报告 ") + reportCount;
+        subtitle.append(" · ", button("link report-count",label,() => switchView("ael"),label,icon("right")));
+      }
+    }
+    const heading = el("div", "heading", el("h1", "", title), subtitle,
       ael ? null : button("open-count",open,() => { view = "list"; query = ""; filter = "open"; render(); },open,icon("right")));
     const main = el("main", "main");
     if (example != null) {

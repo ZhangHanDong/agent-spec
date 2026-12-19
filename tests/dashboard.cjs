@@ -177,6 +177,40 @@ test("evidence and architecture keep imported claims separate from verified resu
 
 const report = () => JSON.parse(fs.readFileSync("examples/pool/ael.sample.json","utf8"));
 
+test("first visit distinguishes an empty folder, an unreadable source and a discovered AEL report", t => {
+  const root = fs.mkdtempSync(path.join(tmpdir(), "first-run-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const read = () => load(t,execFileSync(cli, ["status","--dashboard","--output","-"],
+    { cwd:root, encoding:"utf8" }));
+  const empty = read();
+  assert.match(empty.text(".empty"), /agent-spec init demo/);
+  empty.click('.top [data-lang="zh"]');
+  assert.match(empty.text(".empty"), /agent-spec init demo --lang zh/);
+  assert.deepEqual(fs.readdirSync(root), []);
+  fs.mkdirSync(path.join(root,"milestones"));
+  const file = path.join(root,"milestones","bad.md");
+  fs.writeFileSync(file,"# Bad");
+  const broken = read();
+  assert.match(broken.text("#warnings"),/bad\.md/);
+  assert.doesNotMatch(broken.text(".empty"),/agent-spec init/);
+  fs.unlinkSync(file);
+  fs.writeFileSync(path.join(root,"tasks.md"),"- [ ] Deliver");
+  fs.mkdirSync(path.join(root,".agent-spec/ael"),{recursive:true});
+  const source = path.join(root,".agent-spec/ael/report.json");
+  fs.writeFileSync(source,JSON.stringify(report()));
+  const mixed = read();
+  assert.equal(mixed.text(".report-count"),"AEL reports: 1");
+  assert.equal(mixed.text(".ring"),"0%");
+  mixed.click(".report-count");
+  assert.equal(mixed.count(".ael-report"),1);
+  fs.writeFileSync(source,"invalid");
+  const failed = read();
+  failed.click('.top [data-lang="zh"]');
+  assert.match(failed.text(".report-count"),/AEL 来源错误 1/);
+  failed.click(".report-count");
+  assert.match(failed.text("#warnings"),/report\.json/);
+});
+
 async function downloadSnapshot(w, click) {
   let blob;
   w.URL.createObjectURL = file => { blob = file; return "blob:export"; };

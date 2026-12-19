@@ -28,14 +28,22 @@
 
 ## 让页面跟着项目更新
 
-RC3 包含路线图、独立示例、AEL 保障视图和发布功能。安装后，在有里程碑或任务清单的项目根目录启动看板。
+安装稳定版后，在项目根目录执行后两条命令。先读一次进度，再打开实时看板。
 
 ```bash
-cargo install --locked --version 2.0.0-rc.3 agent-spec
+cargo install --locked agent-spec
+agent-spec status --lang zh
 agent-spec status --dashboard --lang zh
 ```
 
-要在一个入口查看本仓库和示例，请先按 `Ctrl+C` 停止上面的服务，再从 RC3 仓库根目录启动。
+终端和看板按同一套规则读取里程碑、任务清单与本地 AEL 报告。仅有清单也能使用。
+空项目可以运行 `agent-spec init demo --lang zh`，或直接写一份 `tasks.md`。
+总览中有 AEL 报告时，点击数量即可查看结论。读取失败时，点击错误数量可以定位报告。
+终端读取到损坏的来源会提示路径并返回 2。看板保留可读内容，显示来源错误。
+
+`status --format json` 仍然读取单个里程碑。脚本要读取全部来源时用 `status --dashboard --format json`。
+
+要在一个入口查看本仓库和示例，请先按 `Ctrl+C` 停止上面的服务，再从 2.0 仓库根目录启动。
 
 ```bash
 agent-spec status --dashboard --lang zh --port 8765 \

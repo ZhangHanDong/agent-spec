@@ -61,6 +61,141 @@ impl Drop for Project {
     }
 }
 
+fn text(p: &Project, args: &[&str], code: i32) -> String {
+    let output = p.cli().args(args).output().unwrap();
+    assert_eq!(output.status.code(), Some(code), "{args:?}: {output:?}");
+    let bytes = if code == 0 {
+        output.stdout
+    } else {
+        output.stderr
+    };
+    String::from_utf8(bytes).unwrap()
+}
+
+// @spec: first-run/start
+#[test]
+fn first_run_guides_without_writing_or_overwriting() {
+    let p = Project::new();
+    assert!(text(&p, &["--lang=zh", "--help"], 0).contains("打开看板"));
+    let help = text(&p, &["status", "--help", "--lang", "zh"], 0);
+    assert!(help.contains("工作区") && help.contains("AEL 最终报告"));
+    assert!(text(&p, &["status", "--lang", "zh", "--port", "9000"], 2).contains("请检查命令"));
+    assert!(
+        text(&p, &["status", "--code", "missing", "--lang", "zh"], 2).contains("无法打开项目目录")
+    );
+    let en = text(&p, &["status"], 0);
+    assert!(en.contains("agent-spec init demo") && en.contains("tasks.md"));
+    let zh = text(&p, &["status", "--lang", "zh"], 0);
+    assert!(zh.contains("里程碑") && zh.contains("agent-spec init demo --lang zh"));
+    assert_eq!(fs::read_dir(&p.0).unwrap().count(), 0);
+    let init = text(&p, &["init", "demo", "--lang", "zh"], 0);
+    assert!(init.contains("编辑 milestones/demo.md") && init.contains("agent-spec status demo"));
+    assert!(text(&p, &["status"], 0).contains("待人工确认"));
+    p.write("milestones/demo.md", "保留原文");
+    let duplicate = text(&p, &["init", "demo", "--lang", "zh"], 2);
+    assert!(duplicate.contains("已存在"));
+    assert_eq!(
+        fs::read_to_string(p.0.join("milestones/demo.md")).unwrap(),
+        "保留原文"
+    );
+}
+
+// @spec: first-run/discover
+#[test]
+fn first_run_finds_the_same_lists_and_reports_as_the_dashboard() {
+    let p = Project::new();
+    p.write("tasks.md", "- [x] Draft\n- [ ] Review");
+    p.write("specs/pay/tasks.md", "- [!] Dependency");
+    p.write("openspec/changes/archive/old/tasks.md", "- [x] Archived");
+    p.write(".kiro/specs/read/tasks.md", "- [x] Read");
+    p.write("private/ael.report.json", "not a report");
+    let status = text(&p, &["status", "--lang", "zh"], 0);
+    assert!(status.contains("清单已完成 2/4") && status.contains("受阻 1"));
+    assert!(status.contains("agent-spec status --dashboard --lang zh"));
+    assert!(!status.contains("init") && !status.contains("验收通过"));
+    p.write(".agent-spec/ael/report.json", SAMPLE);
+    p.write(
+        "milestones/ship.md",
+        "# Ship\n## Goal\nShip\n## Acceptance\n- [ ] Sign off\n## References",
+    );
+    let status = text(&p, &["status"], 0);
+    assert!(status.contains("2/4 tasks complete") && status.contains("AEL reports: 1"));
+    assert!(status.contains("ship") && status.contains("pending") && !status.contains("verified"));
+    let data = p.read(&[]);
+    let project = &data["projects"][0];
+    assert_eq!(project["groups"].as_array().unwrap().len(), 4);
+    assert_eq!(project["ael_reports"].as_array().unwrap().len(), 1);
+    assert!(!p.0.join("target").exists() && !p.0.join(".agent-spec/milestones").exists());
+    assert_eq!(
+        fs::read_to_string(p.0.join(".agent-spec/ael/report.json")).unwrap(),
+        SAMPLE
+    );
+}
+
+// @spec: first-run/scope
+#[test]
+fn first_run_keeps_single_milestone_json_and_explicit_scope() {
+    let p = Project::new();
+    let json = ["status", "--format", "json"];
+    assert!(text(&p, &json, 2).contains("init"));
+    p.write(
+        "milestones/first.md",
+        "# Launch\n## Goal\nShip\n## Acceptance\n- [x] Ready\n## References",
+    );
+    let single: Value = serde_json::from_str(&text(&p, &json, 0)).unwrap();
+    assert_eq!(single["id"], "first");
+    assert_eq!(single["state"], "verified");
+    p.write(
+        "milestones/second.md",
+        "# Next\n## Goal\nReview\n## Acceptance\n- [ ] Check\n## References",
+    );
+    let all = text(&p, &["status"], 0);
+    assert!(
+        all.contains("first")
+            && all.contains("second")
+            && all.contains("agent-spec status --dashboard")
+    );
+    assert!(all.find("pending").unwrap() < all.find("verified").unwrap());
+    let one = text(&p, &["status", "first"], 0);
+    assert!(one.contains("verified") && !one.contains("second"));
+    assert!(text(&p, &json, 2).contains("--dashboard --format json"));
+    assert_eq!(
+        p.read(&[])["projects"][0]["groups"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert!(text(&p, &["status", "missing", "--lang", "zh"], 2).contains("找不到"));
+    assert!(text(&p, &["verify", "--lang", "zh"], 2).contains("指定"));
+    assert!(!p.0.join(".agent-spec").exists());
+}
+
+// @spec: first-run/errors
+#[test]
+fn first_run_reports_bad_sources_instead_of_suggesting_initialization() {
+    let p = Project::new();
+    p.write(
+        "milestones/bad.md",
+        "# 发布\n## 目标\n交付\n## 验收\n- `case` 甲\n- `case` 乙\n## 相关文档",
+    );
+    let problem = text(&p, &["status", "--lang", "zh"], 2);
+    assert!(problem.contains("bad.md") && problem.contains("重复") && problem.contains("case"));
+    assert!(!problem.contains("init"));
+    p.write(".agent-spec/ael/report.json", "invalid");
+    p.write("tasks.md", "- [x] Done");
+    let problem = text(&p, &["status"], 2);
+    assert!(problem.contains("bad.md") && problem.contains("report.json"));
+    assert!(!problem.contains("verified"));
+    assert_eq!(
+        p.read(&[])["projects"][0]["ael_issues"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+}
+
 // @spec: dashboard/sources
 #[test]
 fn dashboard_reads_selected_projects_without_project_dependencies() {

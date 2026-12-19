@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>agent-spec 2.0 RC3 · One milestone, one spec</title>
+  <title>agent-spec 2.0 · One milestone, one spec</title>
   <meta name="description" content="Write a Markdown milestone, bind its acceptance checks to Rust tests and review the evidence with one agent skill.">
   <meta name="theme-color" content="#f8f9f3">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
@@ -22,7 +22,7 @@
 <a class="skip" href="#main" data-zh="跳到正文">Skip to content</a>
 <header>
   <div class="wrap bar">
-    <a class="brand" href="#top"><img src="mark.svg" alt="" width="33" height="33">agent-spec<span class="version">v2.0.0-rc.3</span></a>
+    <a class="brand" href="#top"><img src="mark.svg" alt="" width="33" height="33">agent-spec<span class="version">v2.0.0</span></a>
     <nav aria-label="Main" data-label-zh="主导航">
       <a href="learn.html?lang=en" data-lesson="spec" data-zh="交互教程">Tour</a>
       <a href="dashboard.html?lang=en" data-dashboard data-zh="看板">Dashboard</a>
@@ -186,7 +186,7 @@ Limit the pool to eight connections.
           <code>capacity/eighth · src/lib.rs → tests::admits_eighth<br>capacity/ninth · src/lib.rs → tests::refuses_ninth</code>
         </details>
         <div class="source-foot">
-          <a class="inline" href="https://github.com/ZhangHanDong/agent-spec/tree/v2.0.0-rc.3/examples/pool"><span data-zh="完整示例">Full example</span><svg class="icon"><use href="#out"/></svg></a>
+          <a class="inline" href="https://github.com/ZhangHanDong/agent-spec/tree/v2.0.0/examples/pool"><span data-zh="完整示例">Full example</span><svg class="icon"><use href="#out"/></svg></a>
           <button type="button" id="alternate" data-zh="试试错误条件">Try the broken rule</button>
         </div>
       </div>
@@ -201,7 +201,7 @@ Limit the pool to eight connections.
       <blockquote data-zh="“用 $agent-spec 看看 examples/pool 里 capacity 的进度，先别重新跑测试。”">“Use $agent-spec to review capacity in examples/pool without rerunning tests.”</blockquote>
       <div class="skill-links">
         <a class="inline text-link" href="learn.html?lang=en#skill" data-lesson="skill"><span data-zh="切换任务，看 Agent 怎么选">See how the agent chooses</span><svg class="icon"><use href="#arrow"/></svg></a>
-        <a class="inline text-link" href="https://github.com/ZhangHanDong/agent-spec/blob/v2.0.0-rc.3/skills/agent-spec/SKILL.md"><span data-zh="查看入口技能">Read the skill</span><svg class="icon"><use href="#out"/></svg></a>
+        <a class="inline text-link" href="https://github.com/ZhangHanDong/agent-spec/blob/v2.0.0/skills/agent-spec/SKILL.md"><span data-zh="查看入口技能">Read the skill</span><svg class="icon"><use href="#out"/></svg></a>
         </div>
     </div>
     <div class="routes">
@@ -226,7 +226,7 @@ Limit the pool to eight connections.
         <div class="skill-links">
           <a class="inline" href="agent-spec-dashboard-github.zip" download="agent-spec-dashboard-github.zip"><span data-zh="GitHub Pages 接入包">GitHub Pages kit</span><svg class="icon"><use href="#arrow"/></svg></a>
           <a class="inline" href="agent-spec-dashboard-gitcode.zip" download="agent-spec-dashboard-gitcode.zip"><span data-zh="GitCode 接入包">GitCode kit</span><svg class="icon"><use href="#arrow"/></svg></a>
-          <a class="inline" href="https://github.com/ZhangHanDong/agent-spec/blob/v2.0.0-rc.3/docs/dashboard-publishing.md"><span data-zh="查看发布指南">Publishing guide</span><svg class="icon"><use href="#arrow"/></svg></a>
+          <a class="inline" href="https://github.com/ZhangHanDong/agent-spec/blob/v2.0.0/docs/dashboard-publishing.md"><span data-zh="查看发布指南">Publishing guide</span><svg class="icon"><use href="#arrow"/></svg></a>
         </div>
       </details>
       <details name="routes" id="architecture">
@@ -258,7 +258,7 @@ Limit the pool to eight connections.
             <p id="delivery-note"></p>
           </div>
         </div>
-        <a class="inline" href="https://github.com/ZhangHanDong/agent-spec/blob/v2.0.0-rc.3/docs/ael-evaluation.md"><span data-zh="查看支持的 AEL 版本和方法">AEL setup and scope</span><svg class="icon"><use href="#out"/></svg></a>
+        <a class="inline" href="https://github.com/ZhangHanDong/agent-spec/blob/v2.0.0/docs/ael-evaluation.md"><span data-zh="查看支持的 AEL 版本和方法">AEL setup and scope</span><svg class="icon"><use href="#out"/></svg></a>
       </details>
       <details name="routes" id="formal">
         <summary data-zh="如果两个请求争抢最后一个名额呢？">What if two requests race for the last slot?</summary>
@@ -272,29 +272,32 @@ Limit the pool to eight connections.
     <div class="wrap split">
       <div>
         <p class="eyebrow"><span>03</span><span data-zh="安装">Install</span></p>
-        <h2 data-zh="从一个技能开始。">Start with one skill.</h2>
-        <p data-zh="安装 CLI 需要 Rust 和 Cargo。安装 Agent 技能还需要 Git。文档工具需要 Python 3.9 或更高版本。">Install the CLI with Rust and Cargo. Add Git to install agent skills. Agent Docs uses Python 3.9 or later.</p>
+        <h2 data-zh="先看看你的项目。">Start in your project.</h2>
+        <p data-zh="用 Rust 和 Cargo 安装 2.0。已有任务清单可以直接读。空项目会提示怎样创建第一份规格。安装技能还需要 Git 和 Bash。">Install 2.0 with Rust and Cargo. Read your existing task lists or get a first step in an empty folder. Skill installation also uses Git and Bash.</p>
+        <p class="upgrade" data-zh="还在使用 1.x？切换到「仅 CLI」，勾选并行安装，保留原命令。已有契约可继续用 agent-spec-full 验证。">Using 1.x? Select “CLI only” and install side by side to keep the old command. Existing contracts can still use agent-spec-full.</p>
         <a class="inline text-link" href="#documentation"><span data-zh="只写文档？单独安装 Agent Docs">Only writing docs? Install Agent Docs</span><svg class="icon"><use href="#arrow"/></svg></a>
       </div>
       <div class="install">
         <div class="platforms" role="group" aria-label="Install for" data-label-zh="安装目标">
-          <button type="button" data-client="codex" aria-pressed="true">Codex</button>
+          <button type="button" data-client="cli" aria-pressed="true" data-zh="仅 CLI">CLI only</button>
+          <button type="button" data-client="codex" aria-pressed="false">Codex</button>
           <button type="button" data-client="claude" aria-pressed="false">Claude Code</button>
-          <button type="button" data-client="cli" aria-pressed="false" data-zh="仅 CLI">CLI only</button>
         </div>
         <div class="options">
-          <label><input type="checkbox" id="withDocs">Agent Docs</label>
-          <label><input type="checkbox" id="withAtlas">Rust Atlas</label>
-          <label><input type="checkbox" id="withFormal"><span data-zh="形式化验证技能">Formal skill</span></label>
+          <label><input type="checkbox" id="parallel"><span data-zh="与 1.x 并行安装">Install alongside 1.x</span></label>
+          <label hidden><input type="checkbox" id="skillsOnly"><span data-zh="已有 2.0，仅装技能">I have 2.0 · Skills only</span></label>
+          <label hidden><input type="checkbox" id="withDocs">Agent Docs</label>
+          <label hidden><input type="checkbox" id="withAtlas">Rust Atlas</label>
+          <label hidden><input type="checkbox" id="withFormal"><span data-zh="形式化验证技能">Formal skill</span></label>
         </div>
         <div class="terminal">
           <button class="copy" type="button" data-copy="commands"><svg class="icon"><use href="#copy"/></svg><span data-zh="复制">Copy</span></button>
-          <pre id="commands" tabindex="0">git clone --branch v2.0.0-rc.3 https://github.com/ZhangHanDong/agent-spec.git
-cd agent-spec
-bash install-skills.sh --codex
-agent-spec verify capacity --code examples/pool</pre>
+          <pre id="commands" tabindex="0">cargo install --locked agent-spec
+agent-spec --version
+agent-spec status
+agent-spec status --dashboard</pre>
         </div>
-        <p id="destination" aria-live="polite" data-zh="技能安装到 ~/.codex/skills。AEL、TLA+ 和 Lean 工具按需另装。">Skills go to ~/.codex/skills by default. Install AEL, TLA+ and Lean separately as needed.</p>
+        <p id="destination" aria-live="polite">Run in your project and open the printed local URL. Press Ctrl+C to stop the dashboard.</p>
       </div>
     </div>
   </section>
@@ -345,8 +348,8 @@ agent-spec verify capacity --code examples/pool</pre>
 <footer>
   <div class="wrap bar">
     <a class="brand" href="#top"><img src="mark.svg" alt="" width="28" height="28">agent-spec</a>
-    <span>v2.0.0-rc.3 · MIT</span>
-    <a href="https://github.com/ZhangHanDong/agent-spec/blob/v2.0.0-rc.3/CHANGELOG.md" data-zh="更新日志">Changelog</a>
+    <span>v2.0.0 · MIT</span>
+    <a href="https://github.com/ZhangHanDong/agent-spec/blob/v2.0.0/CHANGELOG.md" data-zh="更新日志">Changelog</a>
     <a href="learn.html?lang=en#challenge" data-lesson="challenge" data-zh="变异实验">Mutation lab</a>
     <a href="book/index.html" data-zh="2.0 中文手册">2.0 guide (中文)</a>
     <a href="https://github.com/ZhangHanDong/agent-spec">GitHub</a>

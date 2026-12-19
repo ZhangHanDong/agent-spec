@@ -7,11 +7,15 @@ graph TD
   milestone__ael["milestone::ael"]
   milestone__bindings["milestone::bindings"]
   milestone__dashboard["milestone::dashboard"]
+  milestone__dashboard__assurance["milestone::dashboard::assurance"]
   milestone__dashboard__server["milestone::dashboard::server"]
   milestone__dashboard__sources["milestone::dashboard::sources"]
+  milestone__dashboard__sources__overview["milestone::dashboard::sources::overview"]
+  milestone__dashboard__sources__roadmap["milestone::dashboard::sources::roadmap"]
   milestone__dashboard__watch["milestone::dashboard::watch"]
   milestone__evidence["milestone::evidence"]
   milestone__graph["milestone::graph"]
+  milestone__help["milestone::help"]
   milestone__main["milestone::main"]
   milestone__present["milestone::present"]
   milestone__runner["milestone::runner"]
@@ -114,9 +118,12 @@ graph TD
   main --> spec_wiki
   main --> test_summary
   main --> vcs
+  milestone__dashboard --> milestone__dashboard__assurance
   milestone__dashboard --> milestone__dashboard__server
   milestone__dashboard --> milestone__dashboard__sources
   milestone__dashboard --> milestone__dashboard__watch
+  milestone__dashboard__sources --> milestone__dashboard__sources__overview
+  milestone__dashboard__sources --> milestone__dashboard__sources__roadmap
   spec_core --> spec_core__ast
   spec_core --> spec_core__error
   spec_core --> spec_core__lint

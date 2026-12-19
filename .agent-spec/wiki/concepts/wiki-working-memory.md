@@ -17,7 +17,8 @@ status: maintained
 Wiki maintenance belongs to `agent-spec-full wiki`. The default graph command reads Rust
 module declarations directly and leaves the tracked Wiki untouched.
 The index points to dashboard source files and tests under Main CLI.
-Use `agent-spec status --dashboard` for current progress. Keep generated
+Use `agent-spec status` for a quick read or `agent-spec status --dashboard`
+for a live view of current progress. Keep generated
 HTML snapshots and cached AEL reports outside the tracked Wiki. Link to
 the milestone or roadmap when recording how a team defines delivery.
 

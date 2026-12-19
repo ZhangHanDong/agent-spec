@@ -27,6 +27,10 @@ source_files:
 ---
 # Patterns
 
+Use `status` for the human project overview. For scripts, keep one milestone
+and the complete workspace as distinct JSON queries. No inferred task or
+assurance status can count as an observed test pass.
+
 The public command reports outcomes in the reader's language. The JSON
 contract keeps original text, verdicts and test locations. The reviewed
 Markdown milestone remains the source for goals and human decisions.

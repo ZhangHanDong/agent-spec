@@ -61,4 +61,4 @@ flowchart LR
 右侧能看到它显式导入的同级模块，例如 `bindings`。这里虚线表示模块声明，实线表示直接导入。
 看板每个 Rust 入口最多展示 128 个直接模块，其他语言的项目可以通过 JSON 清单提供模块依赖。
 
-**版本说明** agent-spec 2.0.0-rc.3。两种关系分别见 `src/milestone/graph.rs` 的 `tasks` 和 `architecture`。`Graph::mermaid` 会缩短长标签，完整文本可用 `--format json` 读取。
+**版本说明** agent-spec 2.0.0。两种关系分别见 `src/milestone/graph.rs` 的 `tasks` 和 `architecture`。`Graph::mermaid` 会缩短长标签，完整文本可用 `--format json` 读取。

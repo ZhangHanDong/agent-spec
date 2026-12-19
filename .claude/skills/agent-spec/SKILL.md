@@ -5,7 +5,7 @@ description: Work with agent-spec milestones, acceptance evidence and project in
 
 # Agent Spec
 
-> **Version:** 2.0.0-rc.3 | **Last Updated:** 2026-12-18 | **Tracks:** agent-spec 2.0.0-rc.3
+> **Version:** 2.0.0 | **Last Updated:** 2026-12-19 | **Tracks:** agent-spec 2.0.0
 
 Start with the result a person should see and the promise that could break.
 Use the reader’s language. Check the
@@ -14,7 +14,10 @@ answers the current question. A tool's presence alone never makes it a gate.
 
 - **Small fix, same promise.** Reproduce the failure and add a focused
   regression test. Reuse existing acceptance checks. No new spec is needed.
-- **Progress or review.** Use `agent-spec status <id>` or `report <id>`.
+- **Progress or review.** Start with `agent-spec status` in the project root.
+  It discovers milestones, task lists and local AEL reports. If there is
+  nothing to read, describe the next step. Create files only when requested.
+  For a specific milestone use `agent-spec status <id>` or `report <id>`.
   Use `graph <id>` for tasks and `graph --kind architecture` for direct Rust
   modules. These views reuse local evidence. A status request needs no build.
 - **Project overview or live dashboard.** Check `agent-spec status --help`
@@ -45,7 +48,10 @@ answers the current question. A tool's presence alone never makes it a gate.
   task can run independently of milestone verification.
 
 Check `agent-spec --version` before using the 2.x CLI in an unfamiliar setup.
-Prefer a matching local build when PATH still resolves to 1.x. If a tool is
+Prefer a matching local build when PATH still resolves to 1.x. Keep existing
+1.x contracts on `agent-spec-full`. Install the skill alone from the checkout
+with `bash install-skills.sh --skills-only` (add `--codex` for Codex).
+If a tool is
 missing, use an available check when useful and identify the remaining gap.
 Lead the handoff with the goal, observed result, remaining questions and
 next action. Keep manual decisions and missing evidence visible. Link to the

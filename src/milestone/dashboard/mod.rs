@@ -6,6 +6,7 @@ mod watch;
 
 use super::{Language, Result, SummaryFormat};
 use clap::Args;
+pub(super) use sources::overview;
 use sources::{Snapshot, Workspace};
 use std::fs::File;
 use std::io::{self, Write};

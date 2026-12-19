@@ -23,8 +23,9 @@ status: draft
 
 The milestone workflow lives in `README.md`. Use `docs/full-workflow.md` for governed
 contract authoring and `docs/full-cli.md` for command details. This split leaves the
-existing requirement corpus intact. The entry skill routes progress questions
-to milestone evidence. The Wiki skill maintains links back to source files.
+existing requirement corpus intact. The entry skill reads `status` before
+choosing a milestone for deeper review. The optional Wiki skill maintains
+links back to source files.
 Keep publication instructions in `docs/dashboard-publishing.md`. Publishing
 a progress snapshot changes no requirement.
 

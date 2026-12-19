@@ -6,6 +6,42 @@ All notable changes to `agent-spec` are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-19
+
+Install the stable CLI with `cargo install --locked agent-spec`. Run
+`agent-spec status` from the project root. Use `--lang zh` for Chinese
+guidance, including `agent-spec status --lang zh --help`.
+
+### Breaking changes from 1.x
+
+- The default executable has five commands for Markdown milestones. For an
+  existing `specs/` and `knowledge/` workflow, build [agent-spec-full](docs/full-cli.md)
+  from the v2.0.0 checkout and update contract automation to call it.
+  [Install alongside 1.x](README.md#upgrading-from-1x) to keep both CLIs.
+- The default installer installs one entry skill. Atlas, formal guidance and
+  independent documentation tools are opt-in. Existing approvals, receipts
+  and archived contracts stay with the workflow that produced them.
+
+### Added
+
+- `status` guides an empty project, displays open milestones first and
+  separates checklist progress from local AEL reports. Select an ID for
+  one milestone. `status --dashboard --format json` reads the whole workspace.
+- The [bilingual dashboard](docs/dashboard.md) follows task files and
+  milestone evidence, displays module dependencies and delivery phases,
+  isolates examples and links to the AEL view. Static snapshots work offline.
+- [Publication templates](docs/dashboard-publishing.md) for GitHub Pages
+  and GitCode support explicit roadmap and AEL inputs. The GitHub Action
+  is available as `ZhangHanDong/agent-spec@v2` or `@v2.0.0`.
+- `bash install-skills.sh --skills-only` copies skills without running
+  Cargo. Add `--codex` for Codex. The [handbook](book/src/SUMMARY.md)
+  and bilingual website cover first use and upgrades.
+
+Only `agent-spec` is published in this release. The optional `rust-atlas
+0.4.0-rc.1` and graph provider `0.1.0` keep their own versions. No Atlas
+rebuild is required from a 2.0 candidate. When upgrading an older Atlas
+installation, follow the [RC1 index instructions](#200-rc1---2026-12-16).
+
 ## [2.0.0-rc.3] - 2026-12-18
 
 Install with `cargo install --locked --version 2.0.0-rc.3 agent-spec`.
@@ -741,7 +777,8 @@ See git history. 0.2.x established the core contract pipeline: `parse`, `lint`,
 `verify`, `lifecycle`, `guard`, `explain`, `stamp`, `contract`, `plan`, `graph`,
 the four verifier layers, run logging, and VCS-aware checkpoints.
 
-[Unreleased]: https://github.com/ZhangHanDong/agent-spec/compare/v2.0.0-rc.3...HEAD
+[Unreleased]: https://github.com/ZhangHanDong/agent-spec/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/ZhangHanDong/agent-spec/compare/v1.4.0...v2.0.0
 [2.0.0-rc.3]: https://github.com/ZhangHanDong/agent-spec/compare/v2.0.0-rc.2...v2.0.0-rc.3
 [2.0.0-rc.2]: https://github.com/ZhangHanDong/agent-spec/compare/v2.0.0-rc.1...v2.0.0-rc.2
 [2.0.0-rc.1]: https://github.com/ZhangHanDong/agent-spec/compare/v1.4.0...v2.0.0-rc.1

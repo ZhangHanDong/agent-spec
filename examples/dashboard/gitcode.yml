@@ -17,7 +17,7 @@ concurrency:
   exceed-action: QUEUE
 env:
   AGENT_SPEC_REPO: https://github.com/ZhangHanDong/agent-spec.git
-  AGENT_SPEC_REF: v2.0.0-rc.3
+  AGENT_SPEC_REF: v2.0.0
 jobs:
   build:
     runs-on: [ubuntu-latest, x64, small]
@@ -28,6 +28,7 @@ jobs:
           DASHBOARD_LANG: zh
           # DASHBOARD_ROOT: crates/app
           # DASHBOARD_TASKS: dashboard.json
+          # DASHBOARD_ROADMAP: roadmap.json
           # DASHBOARD_VERIFY: capacity
           # DASHBOARD_AEL_REPORTS: reports/assurance.json
         run: |

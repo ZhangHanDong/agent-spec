@@ -23,12 +23,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
-      - uses: ZhangHanDong/agent-spec@v2.0.0-rc.3
+      - uses: ZhangHanDong/agent-spec@v2.0.0
         id: dashboard
         with:
           lang: zh
           # root: crates/app
           # tasks: dashboard.json
+          # roadmap: roadmap.json
           # verify: capacity
           # ael-report: reports/assurance.json
       - id: artifact

@@ -66,13 +66,19 @@ fn checkout_instructions_and_template_use_the_cli_release() {
     for file in [
         "README.md",
         "book/src/ch01-first-run.md",
-        "docs/index.html",
         "docs/site.js",
         "docs/ci-templates/contract-guard-minimal.yml",
     ] {
         let text = fs::read_to_string(root.join(file)).unwrap();
         assert!(text.contains(&format!("--branch {tag} ")), "{file}");
     }
+    let site = fs::read_to_string(root.join("docs/index.html")).unwrap();
+    assert!(site.contains(&format!("class=\"version\">{tag}</span>")));
+    assert!(site.contains("cargo install --locked agent-spec"));
+    let workflow = fs::read_to_string(root.join("examples/dashboard/github-pages.yml")).unwrap();
+    assert!(workflow.contains(&format!("uses: ZhangHanDong/agent-spec@{tag}\n")));
+    let gitcode = fs::read_to_string(root.join("examples/dashboard/gitcode.yml")).unwrap();
+    assert!(gitcode.contains(&format!("AGENT_SPEC_REF: {tag}\n")));
     let template =
         fs::read_to_string(root.join("docs/ci-templates/contract-guard-minimal.yml")).unwrap();
     assert!(template.contains("--features full --bin agent-spec-full"));
@@ -143,6 +149,7 @@ fn test_capacity_example_detects_boundary_mutation() {
     compare_handbook();
 }
 
+// @spec: first-run/skill
 #[cfg(unix)]
 #[test]
 fn test_entry_skill_installation_is_selective() {
@@ -173,6 +180,14 @@ fn test_entry_skill_installation_is_selective() {
     assert_eq!(install(&["--full"]).status.code(), Some(2));
     assert!(install(&["--help"]).status.success());
     let calls = home.0.join("commands");
+    assert!(!calls.exists());
+    let codex = home.0.join("codex home/skills");
+    for option in ["--atlas", "--docs-only", "--docs"] {
+        assert_eq!(install(&["--skills-only", option]).status.code(), Some(2));
+    }
+    assert!(install(&["--codex", "--skills-only"]).status.success());
+    assert!(codex.join("agent-spec/SKILL.md").is_file());
+    assert_eq!(fs::read_dir(&codex).unwrap().count(), 1);
     assert!(!calls.exists());
     assert!(install(&[]).status.success());
     let default = home.0.join(".claude/skills");
@@ -207,7 +222,6 @@ fn test_entry_skill_installation_is_selective() {
             .status
             .success()
     );
-    let codex = home.0.join("codex home/skills");
     assert!(codex.join("agent-spec/SKILL.md").is_file());
     assert!(codex.join("agent-spec-formal/SKILL.md").is_file());
     assert_eq!(fs::read_dir(&codex).unwrap().count(), 2);

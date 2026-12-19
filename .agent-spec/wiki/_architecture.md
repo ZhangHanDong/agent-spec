@@ -35,8 +35,8 @@ source_files:
 - Provider: `rust-cargo`
 - Packages: 4
 - Dependencies: 34
-- Modules: 94
-- Module edges: 164
+- Modules: 98
+- Module edges: 167
 
 Reviewed for Atlas D2: committed generations change graph publication, not the
 workspace package or dependency topology summarized above.
@@ -60,6 +60,8 @@ member owns `src/main.rs`, the build script and optional dependencies on
 Rust Atlas and the provider SDK. Its `full` feature builds `agent-spec-full`
 with Git provenance from loose or packed branch references.
 
+The project overview in `src/milestone/dashboard/sources/overview.rs` reads
+the same bounded sources as the dashboard without starting a listener.
 The optional `--roadmap` view groups tasks by phase after the dashboard
 loads the selected projects. The plan references existing evidence by
 project, milestone and key. These references cannot open new sources.

@@ -181,14 +181,14 @@ details a { margin-top: 16px; color: var(--green); }
 .dark { color: #f4f9f3; background: #122f28; }
 .dark .eyebrow, .dark .eyebrow > span:first-child, .dark .text-link, .dark a:hover { color: var(--lime); }
 .dark h2 + p { color: #c3d7cc; }
+.dark .upgrade { color:#c3d7cc; margin-top:16px; font-size:15px; }
 .platforms { display: flex; gap: clamp(18px, 2vw, 32px); border-bottom: 1px solid #49655b; }
 .platforms button { color: #c3d7cc; padding: 12px 0; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .platforms button:hover, .platforms button[aria-pressed="true"] { color: var(--lime); border-color: var(--lime); }
 .options { display: flex; flex-wrap: wrap; gap: 21px; padding: 18px 0; font-size: 15px; }
 .options label { display: flex; align-items: center; gap: 9px; cursor: pointer; }
 .options input { height: 17px; width: 17px; margin: 0; accent-color: var(--lime); color-scheme: dark; }
-.options[hidden] { display: none; }
-.options[hidden] + .terminal { margin-top: 18px; }
+.options label[hidden] { display: none; }
 .terminal { border-radius: 11px; background: #091f19; padding: 14px 23px 23px; border: 1px solid #3f594d; }
 .terminal .copy { display: flex; color: var(--lime); margin-bottom: 8px; }
 .terminal pre, .doc-command pre { white-space: pre-wrap; overflow-wrap: anywhere; }

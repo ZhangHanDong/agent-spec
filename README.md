@@ -1,14 +1,8 @@
-# agent-spec 2.0 RC3
+# agent-spec 2.0
 
-**Release candidate `2.0.0-rc.3`.** Try the new CLI from this checkout
-before upgrading a global installation. The five default commands work with
-Markdown milestones. Existing task contracts use the
-[repository verifier](docs/full-cli.md).
-
-Start with what a person expects to see. One Markdown milestone records the
-goal, observable acceptance criteria and relevant documents. Bind only the
-critical behavior to tests. Read the result in plain language and expand the
-evidence when you need to check it.
+Write the goal, acceptance criteria and references in one Markdown file.
+Bind critical behavior to tests. Read what remains open and inspect the
+evidence behind each result.
 
 [Website source](docs/index.html) · [Interactive tour / 交互教程](docs/learn.html) ·
 [2.0 中文手册](book/src/preface.md) · [目录](book/src/SUMMARY.md) · [Agent skill](skills/agent-spec/SKILL.md) ·
@@ -19,12 +13,53 @@ the admission rule, inspect the stale receipt, verify the boundary, then
 challenge the tests and see why an agent might reach for an optional tool.
 The walkthrough simulates the examples locally and never runs your code.
 
+## Start in your own project
+
+Install the stable CLI with Rust and Cargo. If you use 1.x contracts,
+read [Upgrading from 1.x](#upgrading-from-1x) before replacing your CLI.
+
+```bash
+cargo install --locked agent-spec
+agent-spec --version
+agent-spec status
+```
+
+`status` reads existing milestones, task lists and local AEL reports.
+It never runs tests or creates project files. Try `agent-spec status --lang zh`
+for Chinese or `agent-spec --lang zh --help` for the command guide. Open
+`agent-spec status --dashboard` to follow changes live.
+
+Starting from an empty folder? Run `agent-spec init demo`, edit
+`milestones/demo.md` and run `agent-spec status demo`. A checkbox stays
+open until a person confirms it. For a checklist alone, put
+`- [ ] Review the first release` in `tasks.md` and run `agent-spec status`.
+Neither path requires a Cargo project.
+
+## Upgrading from 1.x
+
+Version 2.0.0 changes the default CLI. A normal Cargo installation can
+replace the 1.x binary. To try 2.0 alongside it, use a separate install root.
+
+```bash
+cargo install --locked --version 2.0.0 --root "$HOME/.agent-spec-v2" agent-spec
+"$HOME/.agent-spec-v2/bin/agent-spec" status
+```
+
+Keep existing `specs/`, `knowledge/` and historical evidence. Build
+[`agent-spec-full`](docs/full-cli.md) from the v2.0.0 checkout for those
+contracts and switch the executable name in contract CI. Start new
+milestones in `milestones/`. Old approvals are never imported as test passes.
+If your shell still reports 1.x, check `command -v agent-spec` and your PATH.
+
+Automation can use `agent-spec status <id> --format json` for a milestone
+or `agent-spec status --dashboard --format json` for the complete workspace.
+
 ## Try a real milestone
 
 With Rust and Cargo installed, run these commands from a fresh checkout.
 
 ```bash
-git clone --branch v2.0.0-rc.3 https://github.com/ZhangHanDong/agent-spec.git
+git clone --branch v2.0.0 https://github.com/ZhangHanDong/agent-spec.git
 cd agent-spec
 cargo build --locked
 target/debug/agent-spec verify capacity --code examples/pool
@@ -67,15 +102,14 @@ approval of the error message, stays separate from automated checks.
 
 ## Track projects in a dashboard
 
-Install the release candidate explicitly to get the dashboard. Run the
-second command from a project with milestones or a task list.
+From the project root, read a summary or open the live board.
 
 ```bash
-cargo install --locked --version 2.0.0-rc.3 agent-spec
+agent-spec status
 agent-spec status --dashboard
 ```
 
-To keep demo tasks out of your progress, use `--example`. From the RC3
+To keep demo tasks out of your progress, use `--example`. From the 2.0
 checkout, start one dashboard with a separate **Examples** section.
 
 ```bash
@@ -136,7 +170,7 @@ from `target/agent-spec-dashboard-*.zip` into the consuming repository.
 
 Choose one installer command from this checkout. Both install the 2.0 CLI
 and the [agent-spec skill](skills/agent-spec/SKILL.md). Make sure Cargo's
-bin directory is on your PATH. Check `agent-spec --version` for `2.0.0-rc.3`.
+bin directory is on your PATH. Check `agent-spec --version` for `2.0.0`.
 
 ```bash
 # Codex
@@ -145,6 +179,11 @@ bash install-skills.sh --codex
 # Claude Code
 bash install-skills.sh
 ```
+
+Already have the CLI? Run `bash install-skills.sh --codex --skills-only`
+from the checkout to copy just the entry skill. Omit `--codex` for Claude
+Code. Add `--formal` for the optional guidance. Restart the agent session
+to load new skills.
 
 Try asking your agent to “Use $agent-spec to show the capacity milestone in
 examples/pool. Tell me which check would catch an off-by-one error.”

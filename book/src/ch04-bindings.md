@@ -67,4 +67,4 @@ CLI 读取 Cargo 元数据，沿已声明的模块查找测试，并按目标和
 工作区的虚拟根目录可能没有自己的包，`--code` 应指向声明测试的包。
 遇到宏生成的名字、自定义测试框架或复杂的模块路径，先确认真实测试能被发现，再决定是否需要独立运行器。
 
-**版本说明** agent-spec 2.0.0-rc.3。`src/milestone/bindings.rs` 的 `resolve` 和 `Modules::items` 负责定位，`src/milestone/runner.rs` 的 `execute` 负责执行。
+**版本说明** agent-spec 2.0.0。`src/milestone/bindings.rs` 的 `resolve` 和 `Modules::items` 负责定位，`src/milestone/runner.rs` 的 `execute` 负责执行。

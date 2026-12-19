@@ -7,7 +7,9 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::time::SystemTime;
 
+mod overview;
 mod roadmap;
+pub(crate) use overview::overview;
 
 pub(super) struct Workspace {
     roadmap: Option<PathBuf>,
@@ -283,6 +285,10 @@ impl Workspace {
     }
 
     pub fn read(&self) -> Snapshot {
+        self.snapshot(true)
+    }
+
+    fn snapshot(&self, include_architecture: bool) -> Snapshot {
         let mut language = self.language;
         let mut projects = Vec::new();
         for (i, root) in self.roots.iter().enumerate() {
@@ -327,12 +333,14 @@ impl Workspace {
             } else if !self.publish {
                 project.discover_reports(root);
             }
-            let entry = if i == 0 { self.entry.as_deref() } else { None };
-            match graph::dependencies(root, entry) {
-                Ok(graph) => project.architecture = graph,
-                Err(e) => {
-                    project.architecture_error =
-                        Some(e.to_string().replace(root.to_string_lossy().as_ref(), "."))
+            if include_architecture {
+                let entry = if i == 0 { self.entry.as_deref() } else { None };
+                match graph::dependencies(root, entry) {
+                    Ok(graph) => project.architecture = graph,
+                    Err(e) => {
+                        project.architecture_error =
+                            Some(e.to_string().replace(root.to_string_lossy().as_ref(), "."))
+                    }
                 }
             }
             if i == 0 {
@@ -516,7 +524,8 @@ impl Project {
         if path.parent() == Some(Path::new("milestones"))
             && path.extension().is_some_and(|s| s == "md")
         {
-            let spec = spec::Milestone::load(root, Some(path.to_str().ok_or("invalid path")?))?;
+            let spec =
+                spec::Milestone::load(root, Some(path.to_str().ok_or("invalid path")?), *language)?;
             language.get_or_insert(spec.language);
             let (state, items) = match evidence::read(root, &spec, false) {
                 Ok(view) => (view.state, view.items),

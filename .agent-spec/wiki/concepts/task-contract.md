@@ -21,7 +21,7 @@ Use `agent-spec-full contract` for `.spec.md`. The default milestone headings an
 acceptance list are documented in `README.md`. Keep their receipts independent of
 contract acceptance and trace records.
 
-The dashboard can read a sibling `specs/*/tasks.md` checklist. Its checkmarks
+Both `status` and the dashboard can read a sibling `specs/*/tasks.md` checklist. Its checkmarks
 describe progress in that file. Use the contract's lifecycle report to review
 the results of its executable scenarios with `agent-spec-full lifecycle`.
 The dashboard's AEL tab shows separately scoped obligations. Changing the

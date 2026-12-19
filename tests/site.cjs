@@ -140,14 +140,26 @@ for (const lang of ["en", "zh"]) {
     click("#withFormal");
     assert.ok(text("#commands").includes("--atlas --formal --docs"));
     click('[data-client="cli"]');
-    const version = text(".version").slice(1);
+    const langFlag = lang === "zh" ? " --lang zh" : "";
     assert.equal(text("#commands"), [
-      "cargo install --locked --version " + version + " agent-spec",
+      "cargo install --locked agent-spec",
       "agent-spec --version",
-      "agent-spec status --dashboard" + (lang === "zh" ? " --lang zh" : ""),
+      "agent-spec status" + langFlag,
+      "agent-spec status --dashboard" + langFlag,
     ].join("\n"));
+    click("#parallel");
+    const parallel = text("#commands").split("\n");
+    assert.ok(parallel[0].includes('--root "$HOME/.agent-spec-v2"'));
+    assert.ok(parallel.slice(1).every(c => c.startsWith('"$HOME/.agent-spec-v2/bin/agent-spec" ')));
     click('[data-client="codex"]');
     assert.ok(text("#commands").includes("--codex --atlas --formal --docs"));
+    click("#skillsOnly");
+    assert.ok(text("#commands").includes("--codex --skills-only --formal"));
+    assert.doesNotMatch(text("#commands"), /--atlas|--docs|agent-spec verify/);
+    click('[data-client="claude"]');
+    assert.ok(text("#commands").includes("bash install-skills.sh --skills-only --formal"));
+    click("#skillsOnly");
+    assert.ok(text("#commands").includes("--atlas --formal --docs"));
     for (const [change, task, gaps] of [
       ["before", "2/4", "21"],
       ["after", "4/4", "20"],

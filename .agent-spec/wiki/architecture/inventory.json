@@ -3,9 +3,9 @@
   "root": ".",
   "packages": [
     {
-      "id": "path+.#2.0.0-rc.3",
+      "id": "path+.#2.0.0",
       "name": "agent-spec",
-      "version": "2.0.0-rc.3",
+      "version": "2.0.0",
       "path": ".",
       "language": "rust",
       "kind": "workspace-member"
@@ -19,9 +19,9 @@
       "kind": "workspace-member"
     },
     {
-      "id": "path+crates/contract-tools#2.0.0-rc.3",
+      "id": "path+crates/contract-tools#2.0.0",
       "name": "agent-spec-contract-tools",
-      "version": "2.0.0-rc.3",
+      "version": "2.0.0",
       "path": "crates/contract-tools",
       "language": "rust",
       "kind": "workspace-member"
@@ -369,6 +369,11 @@
       "kind": "rust-module"
     },
     {
+      "name": "milestone::dashboard::assurance",
+      "path": "src/milestone/dashboard/assurance.rs",
+      "kind": "rust-module"
+    },
+    {
       "name": "milestone::dashboard::server",
       "path": "src/milestone/dashboard/server.rs",
       "kind": "rust-module"
@@ -376,6 +381,16 @@
     {
       "name": "milestone::dashboard::sources",
       "path": "src/milestone/dashboard/sources.rs",
+      "kind": "rust-module"
+    },
+    {
+      "name": "milestone::dashboard::sources::overview",
+      "path": "src/milestone/dashboard/sources/overview.rs",
+      "kind": "rust-module"
+    },
+    {
+      "name": "milestone::dashboard::sources::roadmap",
+      "path": "src/milestone/dashboard/sources/roadmap.rs",
       "kind": "rust-module"
     },
     {
@@ -391,6 +406,11 @@
     {
       "name": "milestone::graph",
       "path": "src/milestone/graph.rs",
+      "kind": "rust-module"
+    },
+    {
+      "name": "milestone::help",
+      "path": "src/milestone/help.rs",
       "kind": "rust-module"
     },
     {
@@ -928,6 +948,12 @@
     },
     {
       "from": "milestone::dashboard",
+      "to": "milestone::dashboard::assurance",
+      "kind": "declares",
+      "source": "src/milestone/dashboard/mod.rs"
+    },
+    {
+      "from": "milestone::dashboard",
       "to": "milestone::dashboard::server",
       "kind": "declares",
       "source": "src/milestone/dashboard/mod.rs"
@@ -943,6 +969,18 @@
       "to": "milestone::dashboard::watch",
       "kind": "declares",
       "source": "src/milestone/dashboard/mod.rs"
+    },
+    {
+      "from": "milestone::dashboard::sources",
+      "to": "milestone::dashboard::sources::overview",
+      "kind": "declares",
+      "source": "src/milestone/dashboard/sources.rs"
+    },
+    {
+      "from": "milestone::dashboard::sources",
+      "to": "milestone::dashboard::sources::roadmap",
+      "kind": "declares",
+      "source": "src/milestone/dashboard/sources.rs"
     },
     {
       "from": "spec_core",

@@ -9,7 +9,11 @@
 
 ## 安装一个入口
 
-在 agent-spec 仓库根目录选一条命令。两条都会安装 2.0 CLI，可能替换当前的 `agent-spec`。
+已经安装 2.0 CLI 时，在 agent-spec 仓库根目录用 `bash install-skills.sh --codex --skills-only`
+只复制入口技能。Claude Code 用户省略 `--codex`。需要形式化验证指引时可加 `--formal`。
+这个模式不编译 CLI，也不会替换现有命令。
+
+如果还没安装 CLI，在同一目录选下面一条命令。两条都会安装 2.0 CLI，可能替换当前的 `agent-spec`。
 只想写文档时可以直接使用[独立安装](ch12-docs.md)。
 
 ```bash
@@ -22,7 +26,7 @@ bash install-skills.sh
 
 默认复制一个 `agent-spec` 技能。Codex 读 `$CODEX_HOME/skills`，未设置时使用 `~/.codex/skills`。
 Claude Code 使用 `~/.claude/skills`。可用 `AGENT_SPEC_SKILLS_DIR` 指定其他目标。
-重新打开会话后，先用 `agent-spec --version` 确认命令行解析到了 2.0.0-rc.3。
+重新打开会话后，先用 `agent-spec --version` 确认命令行解析到了 2.0.0。
 
 ## 怎样向 Agent 提问
 
@@ -54,4 +58,4 @@ TLC、Lean 和 AEL 程序仍由项目准备。同时使用文档工程可加 `--
 Skill 是 Agent 读取的操作指引。具体执行仍由 Agent 按任务和授权选择，CLI 不会因为目录里多了一个技能就启动它。
 想知道选择是否合适，可以让 Agent 在交付时说明测试覆盖的承诺、没检查的部分及仍须人判断的事项。
 
-**版本说明** agent-spec 2.0.0-rc.3。入口在 `skills/agent-spec/SKILL.md`，按需读取的文件在同目录的 `references/`。安装范围由 `install-skills.sh` 决定。
+**版本说明** agent-spec 2.0.0。入口在 `skills/agent-spec/SKILL.md`，按需读取的文件在同目录的 `references/`。安装范围由 `install-skills.sh` 决定。

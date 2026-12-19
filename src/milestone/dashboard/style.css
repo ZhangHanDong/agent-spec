@@ -154,7 +154,9 @@ progress::-moz-progress-bar {background:var(--green-line); border-radius:10px}
 .empty {padding:68px 12px; text-align:center; color:var(--muted); border-radius:14px; border:1px dashed var(--line)}
 .empty .icon {width:30px; height:30px; color:var(--brand)}
 .empty h2 {font-size:19px; color:var(--ink); margin:14px auto 8px}
-.empty code {display:inline-block; margin-top:15px; background:var(--soft); padding:10px}
+.empty code {display:inline-block; max-width:100%; overflow-wrap:anywhere; background:var(--soft); padding:10px}
+.empty p {margin:16px auto 8px; overflow-wrap:anywhere}
+.report-count {font:inherit; vertical-align:baseline}
 dialog {margin:0 0 0 auto; max-height:none; height:100%; width:480px; max-width:100%; border:none; background:var(--base); color:var(--ink); padding:0 30px 48px; box-shadow:-4px 0 35px #0d302412; overflow-wrap:anywhere}
 dialog::backdrop {background:#1228224d}
 body:has(dialog[open]) {overflow:hidden}

@@ -10,7 +10,7 @@
   let zh = language === "zh" || (!language && navigator.language.startsWith("zh"));
   let broken = false;
   let view = "spec";
-  let client = "codex";
+  let client = "cli";
   let addedTests = true;
   let fromZip = false;
   const localize = (en, cn) => zh ? cn : en;
@@ -204,37 +204,49 @@
     showDocumentation();
     const cli = client === "cli";
     each("[data-client]", el => el.setAttribute("aria-pressed", el.dataset.client === client));
-    each(".options input", el => { el.disabled = cli; });
-    one(".options").hidden = cli;
+    const parallel = cli && one("#parallel").checked;
+    const skillsOnly = !cli && one("#skillsOnly").checked;
+    each(".options input", el => {
+      el.disabled = cli ? el.id !== "parallel" : el.id === "parallel" ||
+        (skillsOnly && ["withDocs","withAtlas"].includes(el.id));
+      el.closest("label").hidden = el.disabled;
+    });
+    const withDocs = !skillsOnly && one("#withDocs").checked;
     const flags = [
       client === "codex" && "--codex",
-      one("#withAtlas").checked && "--atlas",
+      skillsOnly && "--skills-only",
+      !skillsOnly && one("#withAtlas").checked && "--atlas",
       one("#withFormal").checked && "--formal",
-      one("#withDocs").checked && "--docs"
+      withDocs && "--docs"
     ].filter(Boolean);
+    const bin = parallel ? '"$HOME/.agent-spec-v2/bin/agent-spec"' : "agent-spec";
+    const lang = zh ? " --lang zh" : "";
     const commands = cli ? [
-      "cargo install --locked --version 2.0.0-rc.3 agent-spec",
-      "agent-spec --version",
-      "agent-spec status --dashboard" + (zh ? " --lang zh" : "")
+      parallel ? 'cargo install --locked --version 2.0.0 --root "$HOME/.agent-spec-v2" agent-spec'
+        : "cargo install --locked agent-spec",
+      bin + " --version",
+      bin + " status" + lang,
+      bin + " status --dashboard" + lang
     ] : [
-      "git clone --branch v2.0.0-rc.3 https://github.com/ZhangHanDong/agent-spec.git",
+      "git clone --branch v2.0.0 https://github.com/ZhangHanDong/agent-spec.git",
       "cd agent-spec",
       ["bash install-skills.sh", ...flags].join(" "),
-      ...(one("#withDocs").checked ? ['export PATH="$HOME/.local/bin:$PATH"', "agent-docs check README.md"] : []),
-      "agent-spec verify capacity --code examples/pool"
+      ...(withDocs ? ['export PATH="$HOME/.local/bin:$PATH"', "agent-docs check README.md"] : []),
+      "agent-spec --version",
+      ...(skillsOnly ? [] : ["agent-spec verify capacity --code examples/pool"])
     ];
     one("#commands").textContent = commands.join("\n");
     const directory = client === "codex" ? "~/.codex/skills" : "~/.claude/skills";
     one("#destination").textContent = cli
       ? localize("Run these commands in your project. Open the local URL printed by the CLI. Press Ctrl+C to stop.",
                  "在你的项目根目录运行这些命令。打开终端打印的本机地址，按 Ctrl+C 停止看板。")
-      : localize(`Skills go to ${directory} by default. Install AEL, TLA+ and Lean separately as needed.`,
-                 `技能默认安装到 ${directory}。AEL、TLA+ 和 Lean 工具按需另装。`);
+      : localize(`Skills go to ${directory} by default. Restart your agent session to load them.`,
+                 `技能默认安装到 ${directory}。重新打开 Agent 会话即可加载。`);
   }
 
   function translate() {
     document.documentElement.lang = zh ? "zh-Hans" : "en";
-    document.title = localize(initialTitle, "agent-spec 2.0 RC3 · 一个里程碑，一份规格");
+    document.title = localize(initialTitle, "agent-spec 2.0 · 一个里程碑，一份规格");
     description.content = localize(initialDescription, "用 Markdown 写下里程碑，绑定关键 Rust 测试，让 Agent 按需选择检查并展示验收证据。");
     translations.forEach((en, el) => { el.textContent = localize(en, el.dataset.zh); });
     each("[data-label-zh]", el => {

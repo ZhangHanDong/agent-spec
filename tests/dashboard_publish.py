@@ -58,10 +58,25 @@ class Publish(unittest.TestCase):
         self.command("bash", BUILD, self.site, code=2)
         self.assertEqual(self.snapshot(), data)
 
+    def test_explicit_roadmap_uses_the_selected_project(self):
+        project = self.repo / "Demo"
+        (project / "milestones").mkdir(parents=True)
+        pool = ROOT / "examples/pool"
+        shutil.copy(pool / "milestones/capacity.md", project / "milestones/capacity.md")
+        shutil.copy(pool / "roadmap.json", project / "release plan.json")
+        self.command("bash", BUILD, self.site, DASHBOARD_ROOT="Demo",
+                     DASHBOARD_ROADMAP="release plan.json")
+        html = (self.site / "index.html").read_text()
+        plan = json.loads(html.split('id="snapshot">')[1].split("</script>")[0])["roadmap"]
+        self.assertEqual(plan["totals"]["tasks"], 1)
+        self.assertEqual(plan["totals"]["delivered"], 0)
+        self.assertFalse((project / ".agent-spec").exists())
+
     def test_invalid_inputs_stop_before_upload(self):
         (self.repo / "tasks.md").write_text("- [ ] Review")
         (self.repo / "outside").symlink_to(self.root, target_is_directory=True)
         for env in [dict(DASHBOARD_ROOT="outside"), dict(DASHBOARD_AEL_REPORTS="not-found.json"),
+                    dict(DASHBOARD_ROADMAP="invalid.json"), dict(DASHBOARD_ROADMAP="../plan.json"),
                     dict(DASHBOARD_ROOT=".."), dict(DASHBOARD_VERIFY="x;touch injected"),
                     dict(DASHBOARD_TASKS="$(touch injected).md"), dict(DASHBOARD_LANG="fr")]:
             self.command("bash", BUILD, self.site, code=2, **env)

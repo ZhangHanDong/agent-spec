@@ -58,7 +58,12 @@ Limit the pool to eight connections.
 用顶栏的「中文 / EN」切换语言，再点「查看报告原文」核对 `release` 对应的规则。
 这里的关键缺口由 AEL 报告给出，勾选任务不会补齐证据。
 
-用 `status --dashboard` 可以在本机跟进多个项目。RC3 的 `--example` 可以将演示数据与工作区进度分开。
+不带标识运行 `agent-spec status`，可以先看本项目的进度。多个里程碑按未通过项在前的顺序列出。
+清单完成数和 AEL 报告数量单独展示。指定 `agent-spec status capacity` 仍只看该里程碑。
+单里程碑 JSON 使用 `agent-spec status capacity --format json`，查看完整工作区使用 `agent-spec status --dashboard --format json`。
+
+用 `status --dashboard` 可以在本机跟进多个项目。点击总览中的 AEL 报告数量可以查看保障详情。
+`--example` 可以将演示数据与工作区进度分开。
 先在当前仓库中运行 `cargo build --locked`，确认 `target/debug/agent-spec status --help` 列出 `--example`。
 
 ```bash
@@ -117,4 +122,4 @@ CARGO_TARGET_DIR="$(mktemp -d)" target/debug/agent-spec verify capacity --code "
 输入指纹回答「记录对应哪些文件」，构建缓存还会影响「测试程序实际编译了什么」。
 [附录 A](appendix-a-reference.md)列出其他状态及应对方法。要把同一份结果交给 CI，见[第 11 章](ch11-ci.md#保留第一次验证的结论)。
 
-**版本说明** agent-spec 2.0.0-rc.3。文件收集见 `src/milestone/runner.rs` 的 `inputs`。记录校验和状态计算见 `src/milestone/evidence.rs` 的 `read` 与 `valid_items`，人读报告见 `src/milestone/present.rs`。
+**版本说明** agent-spec 2.0.0。文件收集见 `src/milestone/runner.rs` 的 `inputs`。记录校验和状态计算见 `src/milestone/evidence.rs` 的 `read` 与 `valid_items`，人读报告见 `src/milestone/present.rs`。

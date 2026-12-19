@@ -28,7 +28,9 @@ status: draft
 
 The default installer ships one `agent-spec` skill and the five-command CLI.
 `--atlas`, `--formal` and `--docs` select optional tools. `--docs-only` installs
-the documentation skill and command without a Rust build. For an existing
+the documentation skill and command without a Rust build. With an existing
+CLI, `--skills-only` copies the entry skill and optional formal guidance.
+For an existing
 contract, consult `skills/agent-spec-tool-first/SKILL.md` in this repository
 and build `agent-spec-full` with `cargo build --locked --features full`.
 
@@ -40,7 +42,10 @@ Reports put the original goal and open work ahead of the expandable test
 evidence. The goal heading selects the display language. Changing `--lang`
 leaves authored text, manual decisions and JSON evidence intact.
 
-Install the dashboard CLI with `cargo install --locked --version 2.0.0-rc.3 agent-spec`.
+Install the stable CLI with `cargo install --locked agent-spec`.
+Plain `status` shares the dashboard source reader, skips architecture discovery
+and server startup, and guides new users when there are no sources. A selected
+milestone and the single-milestone JSON path retain their original scope.
 `status --dashboard` aggregates milestones, Markdown checklists and task JSON
 for one or more projects. It listens on loopback unless the caller requests
 `--output` or `--format json`. The architecture view reads direct Rust module
@@ -53,7 +58,7 @@ The resolver uses selected projects and loaded checklists. It reports ambiguous
 project names and unreadable milestone sources before counting a delivery.
 Manual checks shared across tasks leave unfinished manual-only tasks open.
 
-In RC3, `--example DIR` adds an isolated entry to the same
+In 2.0, `--example DIR` adds an isolated entry to the same
 dashboard. The JSON response separates `examples` from `projects`. Switching
 views and exporting a selection never combines the two.
 

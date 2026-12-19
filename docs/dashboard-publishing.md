@@ -9,8 +9,9 @@
 
 两套模板都从指定的 agent-spec 源码构建 CLI，业务项目可以只有 Markdown 或 JSON。
 首次使用请核对所选提交包含 [action.yml](../action.yml) 和 [生成脚本](../scripts/build-dashboard.sh)。
-`2.0.0-rc.3` 提供 `--publish`。GitHub 和 GitCode 模板都使用标签 `v2.0.0-rc.3`。
-若项目要求不可变引用，请把 GitHub 的 `@v2.0.0-rc.3` 和 GitCode 的 `AGENT_SPEC_REF` 固定到同一个经审核的完整提交号。
+GitHub 和 GitCode 模板固定在正式版 `v2.0.0`。GitHub 工作流也可以写
+`uses: ZhangHanDong/agent-spec@v2`，跟进 2.x 的稳定版本。
+若项目要求不可变引用，请把 GitHub 的 `@v2.0.0` 和 GitCode 的 `AGENT_SPEC_REF` 固定到同一个经审核的完整提交号。
 GitCode 可以将 `AGENT_SPEC_REPO` 换成可访问的同版本镜像。
 
 ## 直接使用接入包
@@ -66,7 +67,7 @@ target/debug/agent-spec status --dashboard --publish --lang zh \
 可以把下列步骤放在构建官网之后、上传 Pages 制品之前。这里假设官网目录为 `public/`。
 
 ```yaml
-- uses: ZhangHanDong/agent-spec@v2.0.0-rc.3
+- uses: ZhangHanDong/agent-spec@v2.0.0
   id: dashboard
   with:
     lang: zh
@@ -111,6 +112,7 @@ target/debug/agent-spec status --dashboard --publish --lang zh \
 | `root` | `DASHBOARD_ROOT` | 工作区内的项目目录，默认 `.` |
 | `lang` | `DASHBOARD_LANG` | `zh` 或 `en` |
 | `tasks` | `DASHBOARD_TASKS` | 额外的 Markdown 或 JSON 清单，每行一个相对于项目的路径 |
+| `roadmap` | `DASHBOARD_ROADMAP` | 按交付阶段显示任务，指定项目内的[路线图 JSON](dashboard.md#按交付阶段查看任务) |
 | `entry` | `DASHBOARD_ENTRY` | Rust 模块图入口，相对于项目 |
 | `ael-report` | `DASHBOARD_AEL_REPORTS` | 项目内的最终 AEL 报告或 `ael-delivery/1`，每行一个路径 |
 | `verify` | `DASHBOARD_VERIFY` | 要实际验收的里程碑 ID，每行一个。会运行项目测试 |

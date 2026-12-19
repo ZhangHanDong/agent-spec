@@ -40,6 +40,7 @@ cargo build --locked -p rust-atlas --features cli
 target/debug/agent-spec verify milestone-core
 target/debug/agent-spec verify dashboard
 target/debug/agent-spec verify dashboard-roadmap
+target/debug/agent-spec verify first-run
 python3 tests/dashboard_publish.py
 target/debug/agent-spec verify capacity --code examples/pool
 site_tests="$(mktemp -d)"
@@ -59,15 +60,15 @@ package file lists so fixtures, runtime state, build output, and secrets are not
 included. Use `--allow-dirty` only in the release PR worktree; the merge commit
 and tagged checkout must be clean.
 
-## Release candidates
+## Stable releases and candidates
 
-Use `release/<version>` for a candidate. A push runs the full workspace,
+Use `release/<version>` for a release. A push runs the full workspace,
 contract, documentation, registry dry-run and offline site checks. Check
 the exact commit before publication. The production Pages job stays on
 `main`. Fast-forward `main` to the tested release commit to deploy the
-site. The crate and GitHub release remain prereleases.
+site. Only a version with a prerelease suffix is a GitHub prerelease.
 
-Publish only `agent-spec 2.0.0-rc.3` for this candidate. The published
+Publish only `agent-spec 2.0.0` for this release. The published
 `rust-atlas 0.4.0-rc.1` and graph provider `0.1.0` are unchanged. Verify
 the source archives and run both dry runs with registry access.
 
@@ -76,12 +77,18 @@ cargo publish --dry-run --locked -p rust-atlas --features cli
 cargo publish --dry-run --locked -p agent-spec
 ```
 
-After the gates pass, publish the updated crate. Sign the tag for the
-same commit, then mark the GitHub release as a pre-release. Include
+After the gates pass, publish the updated crate. Sign the version tag for
+the same commit. For the stable release, point the GitHub Action's `v2`
+tag at that commit and mark the release as latest. Leave `v2` unchanged
+for candidates. Include
 `target/agent-spec-site.zip`, `docs/agent-docs.zip`, the sample
 `docs/dashboard.html` as `agent-spec-dashboard.html`, both
 `target/agent-spec-dashboard-{github,gitcode}.zip` kits and `SHA256SUMS`.
-Verify the deployed site and dashboard after merging into `main`.
+Verify the deployed site, book, kits and dashboard after merging into `main`.
+Download the published crate and compare its SHA-256 with the packaged
+archive. From outside the repository, run `cargo install --locked agent-spec`
+with an isolated install root. Check the default version and try an empty
+directory, an existing checklist and a fresh Rust project.
 
 ## Publish Order
 
